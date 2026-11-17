@@ -1,0 +1,73 @@
+/* Design tokens. Zone tokens are swapped at runtime from the current world's palette. */
+:root {
+  --ui-parchment: #e8d9b5;
+  --ui-parchment-shade: #b79f72;
+  --ui-brass: #b8893a;
+  --ui-brass-hi: #f2cc6b;
+  --ui-brass-dark: #5c4420;
+  --ui-coral: #d9614e;
+  --ui-ink: #0d1418;
+  --ui-ink-2: #18242b;
+  --ui-ink-3: #22303a;
+  --ui-rune-glow: #5ff2e0;
+  --team-player: #35e0c8;
+  --team-enemy: #ff4d5e;
+  --good: #6fd08c;
+  --bad: #ff7a6b;
+  --mana: #7fc8ff;
+
+  --cost-1: #9aa5ad;
+  --cost-2: #6fd08c;
+  --cost-3: #4fa3ff;
+  --cost-4: #c13cff;
+  --cost-5: #f2cc6b;
+  --tier-silver: #c9d3dc;
+  --tier-gold: #f2cc6b;
+  --tier-prismatic: #ff8fd8;
+
+  /* Zone palette (default: Hadal Trench). */
+  --zone-top: #1e3b5c;
+  --zone-mid: #0c1a2b;
+  --zone-base: #05070d;
+  --zone-accent-a: #39ff9e;
+  --zone-accent-b: #c13cff;
+
+  --font-display: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  --font-ui: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  --fs-xs: 11px;
+  --fs-s: 13px;
+  --fs-m: 15px;
+  --fs-l: 19px;
+  --fs-xl: 28px;
+  --fs-title: clamp(40px, 7vw, 86px);
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 18px;
+  --sp-5: 28px;
+
+  --radius-frame: 9px 4px 9px 4px;
+  --frame-border: 2px solid var(--ui-brass);
+  --frame-shadow: 0 3px 12px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(242, 204, 107, 0.15);
+  --panel-bg: linear-gradient(160deg, rgba(24, 36, 43, 0.94), rgba(13, 20, 24, 0.96));
+  --parchment-bg: linear-gradient(170deg, #efe2c1, #d9c393 60%, #c8ae79);
+  --glow-rune: 0 0 10px rgba(95, 242, 224, 0.55);
+
+  --dock-h: 17vh;
+  --dock-min-h: 136px;
+  --slot: clamp(40px, min(5.6vw, 6.4vh), 76px);
+  --card-w: clamp(118px, 12.5vw, 176px);
+
+  --z-stage: 0;
+  --z-overlay: 2;
+  --z-hud: 5;
+  --z-dock: 6;
+  --z-banner: 8;
+  --z-modal: 20;
+  --z-tooltip: 30;
+  --z-ghost: 40;
+
+  --t-fast: 120ms;
+  --t-med: 260ms;
+}

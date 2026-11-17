@@ -1,0 +1,144 @@
+// Serializable run state. Every core command reads and mutates this plain object.
+import type { Outcome, RunFlag } from '../content/story';
+
+export interface UnitInstance {
+  uid: number;
+  defId: string;
+  star: number;
+  items: string[];
+}
+
+/** A unit on the player's half of the board. Row 0 is the front line, row 3 the back. */
+export interface BoardSlot {
+  unit: UnitInstance;
+  col: number;
+  row: number;
+}
+
+export const Phase = {
+  Choice: 'choice',
+  Plan: 'plan',
+  Combat: 'combat',
+  Result: 'result',
+  Ended: 'ended',
+} as const;
+export type Phase = (typeof Phase)[keyof typeof Phase];
+
+export const RunOutcome = { Victory: 'victory', Defeat: 'defeat' } as const;
+export type RunOutcome = (typeof RunOutcome)[keyof typeof RunOutcome];
+
+export const PendingKind = {
+  Augment: 'augment',
+  Drift: 'drift',
+  Story: 'story',
+  Carrier: 'carrier',
+} as const;
+export type PendingKind = (typeof PendingKind)[keyof typeof PendingKind];
+
+export interface DriftOption {
+  unitId: string;
+  itemId: string;
+}
+
+/** A decision the player must make before the plan phase continues. */
+export type Pending =
+  | { kind: typeof PendingKind.Augment; options: string[]; relic: boolean }
+  | { kind: typeof PendingKind.Drift; options: DriftOption[] }
+  | { kind: typeof PendingKind.Story; storyId: string; beat: number; choiceIds: string[]; auto: boolean }
+  | { kind: typeof PendingKind.Carrier; storyId: string };
+
+export interface StoryProgress {
+  storyId: string;
+  /** Global round index of each beat. */
+  beatRounds: number[];
+  progress: number;
+  /** Times each choice was picked, for per-pick scaling text and the codex. */
+  picks: Record<string, number>;
+  carrierUid: number | null;
+  done: boolean;
+}
+
+export interface FlagValue {
+  value: number;
+  /** Last round index on which the flag is active. */
+  untilRound: number;
+  ref?: string;
+}
+
+/** A fight that replaces a round's authored wave (story fights, realms, secret bosses). */
+export interface FightOverride {
+  roundIndex: number;
+  waveId: string;
+  worldId?: string;
+  win: Outcome[];
+  lose: Outcome[];
+}
+
+export interface RunStats {
+  roundsWon: number;
+  roundsLost: number;
+  bossesKilled: number;
+  goldEarned: number;
+  storiesSeen: string[];
+}
+
+export interface RunState {
+  seed: number;
+  rngState: { shop: number; loot: number; combat: number; events: number };
+  roundIndex: number;
+  phase: Phase;
+  outcome: RunOutcome | null;
+  gold: number;
+  xp: number;
+  level: number;
+  hull: number;
+  maxHull: number;
+  /** Positive for a win streak, negative for a loss streak. */
+  streak: number;
+  bench: Array<UnitInstance | null>;
+  board: BoardSlot[];
+  shop: { slots: Array<string | null>; locked: boolean; freeRerolls: number };
+  pool: Record<string, number>;
+  inventory: string[];
+  augments: string[];
+  interestCapBonus: number;
+  tidePowerUses: number;
+  flags: Partial<Record<RunFlag, FlagValue>>;
+  /** World id and wave id chosen for each round when the run was created. */
+  route: string[];
+  waves: string[];
+  stories: StoryProgress[];
+  overrides: FightOverride[];
+  pending: Pending[];
+  nextUid: number;
+  /** Meta unlock ids owned when the run started, plus ones earned during it. */
+  unlocked: string[];
+  earnedUnlocks: string[];
+  stats: RunStats;
+}
+
+export const FailReason = {
+  WrongPhase: 'wrongPhase',
+  NoGold: 'noGold',
+  BenchFull: 'benchFull',
+  BoardFull: 'boardFull',
+  EmptySlot: 'emptySlot',
+  MaxLevel: 'maxLevel',
+  ItemsFull: 'itemsFull',
+  Invalid: 'invalid',
+} as const;
+export type FailReason = (typeof FailReason)[keyof typeof FailReason];
+
+export type CommandResult = { ok: true } | { ok: false; reason: FailReason };
+
+export const OK: CommandResult = { ok: true };
+
+export function fail(reason: FailReason): CommandResult {
+  return { ok: false, reason };
+}
+
+/** Every unit the player owns, board first so merges keep board positions. */
+export function ownedUnits(state: RunState): UnitInstance[] {
+  const benchUnits = state.bench.filter((unit): unit is UnitInstance => unit !== null);
+  return [...state.board.map((slot) => slot.unit), ...benchUnits];
+}

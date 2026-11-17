@@ -1,0 +1,69 @@
+/* Game screen, "Single dock" layout: board full-bleed, traits top-left, stage and Hull top-centre,
+   items floating on the right edge, one bottom dock for gold, XP, bench, shop and reroll. */
+.game { position: absolute; inset: 0; }
+.stage-host { position: absolute; inset: 0; z-index: var(--z-stage); }
+.stage-host canvas { display: block; }
+.board-overlay { position: absolute; inset: 0; z-index: var(--z-overlay); pointer-events: none; }
+.cell { position: absolute; pointer-events: auto; border-radius: 50%; background: transparent; border: 0; padding: 0; cursor: pointer; transform: translate(-50%, -50%); }
+.cell--target { background: radial-gradient(ellipse at center, rgba(95, 242, 224, 0.28), transparent 70%); }
+.cell--occupied { cursor: grab; }
+
+.hud-traits { position: absolute; z-index: var(--z-hud); left: 1%; top: 2%; width: 30%; max-height: 60vh; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.trait-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border: 1px solid rgba(184, 137, 58, 0.5); border-radius: 14px; font-size: var(--fs-s);
+  background: rgba(13, 20, 24, 0.78); color: var(--ui-parchment-shade); pointer-events: auto; cursor: help; }
+.trait-chip > span:first-child { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--trait, var(--ui-ink-3)); filter: saturate(0.3); }
+.trait-chip--active { color: #fff; border-color: var(--trait); box-shadow: 0 0 8px color-mix(in srgb, var(--trait) 55%, transparent); }
+.trait-chip--active > span:first-child { filter: none; }
+.trait-chip__count { color: var(--ui-brass-hi); font-variant-numeric: tabular-nums; }
+
+.hud-center { position: absolute; z-index: var(--z-hud); left: 35%; top: 1.5%; width: 30%; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
+.stage-label { font-family: var(--font-display); font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 2px 4px #000; letter-spacing: 0.08em; }
+.hull-bar { width: 100%; }
+.hull-bar .progress__fill { background: linear-gradient(90deg, var(--ui-coral), var(--ui-brass-hi)); }
+.wave-label { font-size: var(--fs-s); color: var(--ui-parchment); text-shadow: 0 1px 3px #000; }
+.timer { font-size: var(--fs-m); color: var(--ui-rune-glow); text-shadow: var(--glow-rune); font-variant-numeric: tabular-nums; }
+.augments { display: flex; gap: 4px; pointer-events: auto; }
+.augments > span { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--ui-brass); border-radius: 50%; background: rgba(13, 20, 24, 0.85); font-size: 14px; cursor: help; }
+.phase-track { display: flex; gap: 6px; }
+.phase-pip { width: 34px; height: 6px; border-radius: 3px; background: rgba(255, 77, 94, 0.25); border: 1px solid var(--team-enemy); }
+.phase-pip--done { background: var(--team-enemy); box-shadow: 0 0 8px var(--team-enemy); }
+
+.items-rail { position: absolute; z-index: var(--z-hud); right: 1%; top: 12%; width: 6.5%; min-width: 54px; max-height: 52vh; display: flex; flex-direction: column; gap: 5px; align-items: center; overflow: auto; }
+.item-slot { position: relative; width: 46px; height: 46px; display: grid; place-items: center; font-size: 24px; border: 2px solid var(--ui-coral); border-radius: 8px;
+  background: radial-gradient(circle at 35% 30%, #4a2a22, #1d0f0c); box-shadow: 0 2px 6px #000; cursor: grab; touch-action: none; }
+.item-slot:hover { filter: brightness(1.3); }
+.item-pips { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 1px; font-size: 11px; pointer-events: none; }
+
+.dock { position: absolute; z-index: var(--z-dock); left: 0; right: 0; bottom: 0; height: max(var(--dock-h), var(--dock-min-h)); display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3); align-items: center;
+  padding: var(--sp-2) var(--sp-3); background: linear-gradient(180deg, rgba(13, 20, 24, 0.55), rgba(13, 20, 24, 0.95) 22%); border-top: 2px solid var(--ui-brass); box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.6); }
+.dock__econ { display: flex; flex-direction: column; gap: 6px; min-width: 130px; }
+.gold { font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 0 6px rgba(242, 204, 107, 0.5); }
+.level { font-size: var(--fs-s); }
+.dock__middle { position: relative; }
+.shop-card .gold { font-size: var(--fs-s); line-height: 1.3; }
+.dock__actions { display: flex; flex-direction: column; gap: 6px; }
+.bench { display: flex; gap: 5px; justify-content: center; margin-bottom: 6px; }
+.bench-slot { position: relative; width: var(--slot); height: var(--slot); border: 1px dashed rgba(184, 137, 58, 0.55); border-radius: 8px; background: rgba(0, 0, 0, 0.35); padding: 2px; cursor: grab; touch-action: none; }
+.bench-slot.cell--target { border-color: var(--ui-rune-glow); background: rgba(95, 242, 224, 0.15); }
+.shop { display: flex; gap: 6px; justify-content: center; }
+.shop-card { position: relative; width: var(--card-w); height: calc(var(--slot) * 0.95); display: grid; grid-template-columns: calc(var(--slot) * 0.8) 1fr; gap: 4px; align-items: center; padding: 3px; text-align: left; cursor: pointer;
+  grid-template-rows: 100%; overflow: hidden; border: 2px solid var(--cost); border-radius: var(--radius-frame); background: linear-gradient(160deg, color-mix(in srgb, var(--cost) 22%, #0d1418), #0d1418); box-shadow: 0 2px 6px #000; }
+.shop-card:hover { filter: brightness(1.2); transform: translateY(-2px); }
+.shop-card--empty { visibility: hidden; }
+.shop-card--owned { box-shadow: 0 0 10px var(--ui-brass-hi), 0 2px 6px #000; }
+.shop-card__text { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.shop-card__name, .shop-card__traits { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-card__name { font-size: var(--fs-s); color: #fff; line-height: 1.2; }
+.shop-card__traits { font-size: 10px; color: var(--ui-parchment-shade); line-height: 1.3; }
+.sell-zone { position: absolute; inset: 0; z-index: 2; display: none; place-items: center; font-size: var(--fs-l); color: var(--bad); background: rgba(40, 8, 10, 0.85); border: 2px dashed var(--bad); border-radius: var(--radius-frame); }
+.sell-zone--active { display: grid; }
+
+.combat-bar { position: absolute; z-index: var(--z-hud); right: 1%; top: 2%; display: flex; gap: 5px; align-items: center; }
+.key-hints { position: absolute; z-index: var(--z-hud); left: 50%; bottom: calc(max(var(--dock-h), var(--dock-min-h)) + 4px); transform: translateX(-50%); font-size: var(--fs-xs); color: var(--ui-parchment-shade); text-shadow: 0 1px 2px #000; pointer-events: none; }
+
+.banner { position: absolute; z-index: var(--z-banner); left: 50%; top: 38%; transform: translate(-50%, -50%) scale(0.9); padding: var(--sp-3) var(--sp-5); text-align: center; pointer-events: none; opacity: 0;
+  font-family: var(--font-display); font-size: var(--fs-xl); color: var(--ui-brass-hi); text-shadow: 0 2px 8px #000; transition: opacity var(--t-med), transform var(--t-med);
+  background: radial-gradient(ellipse at center, rgba(13, 20, 24, 0.85), transparent 70%); }
+.banner--show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.banner--boss { color: #fff; font-size: calc(var(--fs-xl) * 1.4); text-shadow: 0 0 18px var(--team-enemy), 0 2px 8px #000; }
+.banner small { display: block; font-size: var(--fs-m); color: var(--ui-parchment); }

@@ -1,0 +1,71 @@
+// Title screen over a living backdrop, and the end-of-run screen.
+import { Sfx } from '../../audio/sounds';
+import { RunOutcome } from '../../core/run/state';
+import { WorldId } from '../../data/ids';
+import { t, text } from '../../i18n';
+import { Cls } from '../classes';
+import { button } from '../components/basic';
+import { applyZoneTokens, ScreenId, type AppContext, type NavArgs, type Screen } from '../context';
+import { h } from '../dom';
+
+/** Worlds the title screen cycles through, one per visit. */
+const TITLE_WORLDS = [WorldId.SunlitShallows, WorldId.BioluminescentCaverns, WorldId.SunkenRuins, WorldId.StormDomain, WorldId.HadalTrench] as const;
+let titleVisits = 0;
+
+export function titleScreen(ctx: AppContext): Screen {
+  const world = ctx.content.worlds.get(TITLE_WORLDS[titleVisits++ % TITLE_WORLDS.length] ?? WorldId.SunlitShallows);
+  ctx.scene.setWorld(world);
+  ctx.scene.setBoss(null);
+  applyZoneTokens(world);
+  ctx.audio.setDepth(world.depth);
+  const saved = ctx.saves.loadRun();
+  const go = (screen: ScreenId, args?: NavArgs) => () => {
+    ctx.audio.unlock();
+    ctx.audio.play(Sfx.Click);
+    ctx.navigate(screen, args);
+  };
+  const menu = h(
+    'div',
+    { cls: Cls.Menu },
+    saved ? button(t('title.continue'), go(ScreenId.Game, { resume: saved }), { primary: true }) : null,
+    button(t('title.newRun'), go(ScreenId.Game), { primary: !saved }),
+    button(`${t('title.unlocks')} · ${t('title.pearls', { n: ctx.meta.pearls })}`, go(ScreenId.Unlocks)),
+    button(t('title.codex'), go(ScreenId.Codex)),
+    button(t('title.settings'), go(ScreenId.Settings, { back: ScreenId.Title })),
+    ctx.platform.canQuit ? button('✕', () => ctx.platform.quit(), { small: true }) : null,
+  );
+  const el = h('div', { cls: [Cls.Screen, Cls.Title] }, h('div', {}, h('h1', { cls: Cls.Logo, text: t('app.title') }), h('p', { cls: Cls.Tagline, text: t('app.subtitle') }), menu));
+  ctx.root.append(el);
+  el.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+  return { dispose: () => el.remove() };
+}
+
+export function endScreen(ctx: AppContext, args: NavArgs): Screen {
+  const ended = args.ended;
+  const victory = ended?.state.outcome === RunOutcome.Victory;
+  const stats = ended?.state.stats;
+  const unlocked = (ended?.state.earnedUnlocks ?? []).map((id) => {
+    const target = ctx.content.unlocks.get(id).targetId;
+    const name = ctx.content.units.has(target) ? text.unit(target) : ctx.content.worlds.has(target) ? text.worldName(target) : ctx.content.bosses.has(target) ? text.boss(target) : text.augment(target);
+    return h('p', { text: t('end.unlocked', { name }) });
+  });
+  ctx.audio.play(victory ? Sfx.Victory : Sfx.Defeat);
+  const el = h(
+    'div',
+    { cls: [Cls.Screen, Cls.End, victory && Cls.EndVictory] },
+    h(
+      'div',
+      { cls: Cls.Panel },
+      h('h1', { text: t(victory ? 'end.victory' : 'end.defeat') }),
+      h('p', { text: t(victory ? 'end.victoryText' : 'end.defeatText') }),
+      h('div', { cls: Cls.Divider }),
+      stats ? h('p', { text: t('end.stats', { won: stats.roundsWon, lost: stats.roundsLost, bosses: stats.bossesKilled, gold: stats.goldEarned }) }) : null,
+      h('p', { cls: Cls.Gold, text: t('end.pearls', { n: ended?.pearls ?? 0 }) }),
+      ...unlocked,
+      button(t('end.title'), () => ctx.navigate(ScreenId.Title), { primary: true }),
+    ),
+  );
+  ctx.root.append(el);
+  el.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+  return { dispose: () => el.remove() };
+}

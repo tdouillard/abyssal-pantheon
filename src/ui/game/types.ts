@@ -1,0 +1,34 @@
+// Drag payloads and drop targets on the game screen, and the commands the views call.
+import { Zone, type SlotRef } from '../../core/roster';
+import { Attr } from '../classes';
+
+export const PayloadKind = { Unit: 'unit', Item: 'item' } as const;
+export const TargetKind = { Slot: 'slot', Sell: 'sell' } as const;
+export const DropZone = { Bench: 'bench', Board: 'board', Sell: 'sell' } as const;
+
+export type Payload = { kind: typeof PayloadKind.Unit; ref: SlotRef; uid: number } | { kind: typeof PayloadKind.Item; index: number };
+export type Target = { kind: typeof TargetKind.Slot; ref: SlotRef } | { kind: typeof TargetKind.Sell };
+
+/** Reads a drop target from the data attributes the views put on slots and cells. */
+export function decodeTarget(el: HTMLElement): Target | null {
+  const zone = el.getAttribute(Attr.Drop);
+  const index = Number(el.getAttribute(Attr.Index));
+  if (zone === DropZone.Sell) return { kind: TargetKind.Sell };
+  if (zone === DropZone.Bench) return { kind: TargetKind.Slot, ref: { zone: Zone.Bench, index } };
+  if (zone === DropZone.Board) {
+    return { kind: TargetKind.Slot, ref: { zone: Zone.Board, col: Number(el.getAttribute(Attr.Col)), row: Number(el.getAttribute(Attr.Row)) } };
+  }
+  return null;
+}
+
+/** Commands the dock, HUD and keyboard trigger. Implemented by the game screen. */
+export interface GameCommands {
+  buy(slot: number): void;
+  reroll(): void;
+  buyXp(): void;
+  lock(): void;
+  fight(): void;
+  cycleSpeed(): void;
+  tidePower(): void;
+  menu(): void;
+}

@@ -1,0 +1,27 @@
+/* Title, codex, settings, Pearl Shrine and end screens. Backgrounds use the zone tokens. */
+.screen { position: absolute; inset: 0; z-index: var(--z-modal); overflow: auto; padding: var(--sp-5);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--zone-top) 55%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--zone-mid) 85%, transparent), color-mix(in srgb, var(--zone-base) 95%, transparent)); }
+.title-screen { display: grid; place-items: center; text-align: center; background: radial-gradient(ellipse at 50% 30%, transparent, rgba(5, 7, 13, 0.6) 70%); }
+.title-logo { margin: 0; font-family: var(--font-display); font-size: var(--fs-title); letter-spacing: 0.08em; color: var(--ui-brass-hi);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--zone-accent-a) 60%, transparent), 0 4px 10px #000; }
+.title-tagline { margin: var(--sp-2) 0 var(--sp-5); color: var(--ui-parchment); font-style: italic; text-shadow: 0 2px 6px #000; }
+.menu { display: flex; flex-direction: column; gap: var(--sp-2); align-items: stretch; width: min(320px, 80vw); margin: 0 auto; }
+.menu .btn { min-height: 44px; font-size: var(--fs-l); }
+
+.codex, .settings { max-width: 1100px; margin: 0 auto; }
+.codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-2); }
+.codex-entry { display: flex; gap: var(--sp-2); padding: var(--sp-2); border: 1px solid rgba(184, 137, 58, 0.5); border-radius: var(--radius-frame); background: rgba(13, 20, 24, 0.75); font-size: var(--fs-s); }
+.codex-entry img { width: 56px; height: 56px; flex: none; border-radius: 6px; }
+.codex-entry b { color: #fff; display: block; }
+.codex-entry--locked { opacity: 0.45; filter: grayscale(1); }
+
+.setting-row { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-bottom: 1px solid rgba(184, 137, 58, 0.25); }
+.setting-row input[type='range'] { width: 200px; accent-color: var(--ui-brass-hi); }
+.setting-row input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--ui-brass-hi); }
+.unlock-row { display: grid; grid-template-columns: 64px 1fr auto; gap: var(--sp-3); align-items: center; padding: var(--sp-2); border-bottom: 1px solid rgba(184, 137, 58, 0.25); }
+.unlock-row img { width: 64px; height: 64px; border-radius: 6px; }
+
+.end-screen { display: grid; place-items: center; text-align: center; background: radial-gradient(ellipse at center, rgba(40, 6, 12, 0.7), rgba(5, 7, 13, 0.95)); }
+.end-screen--victory { background: radial-gradient(ellipse at center, color-mix(in srgb, var(--zone-accent-a) 22%, transparent), rgba(5, 7, 13, 0.95)); }
+.end-screen h1 { font-family: var(--font-display); font-size: calc(var(--fs-title) * 0.7); margin: 0; color: var(--ui-brass-hi); text-shadow: 0 4px 12px #000; }

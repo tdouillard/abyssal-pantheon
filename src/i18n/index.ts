@@ -1,0 +1,44 @@
+// i18n entry: typed UI keys via t(), and content-text helpers keyed by content ids.
+import { AUGMENT_TEXT, ITEM_NAMES, TRAIT_TEXT } from './en/gear';
+import { STORY_TEXT, type StoryText } from './en/stories';
+import { UI, type UiKey } from './en/ui';
+import { UNIT_NAMES } from './en/units';
+import { BOSS_TEXT, WORLD_TEXT } from './en/worlds';
+
+export type { UiKey };
+export type Params = Record<string, string | number>;
+
+const MISSING = '???';
+
+/** Fills `{name}` placeholders. Unknown placeholders are left visible so they get noticed. */
+export function format(template: string, params: Params = {}): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in params ? String(params[key]) : match));
+}
+
+/** Interface text by typed key. */
+export function t(key: UiKey, params?: Params): string {
+  return format(UI[key], params);
+}
+
+export const text = {
+  unit: (id: string): string => UNIT_NAMES[id]?.[0] ?? MISSING,
+  ability: (id: string): string => UNIT_NAMES[id]?.[1] ?? MISSING,
+  trait: (id: string): string => TRAIT_TEXT[id]?.[0] ?? MISSING,
+  traitDesc: (id: string): string => TRAIT_TEXT[id]?.[1] ?? MISSING,
+  item: (id: string): string => ITEM_NAMES[id] ?? MISSING,
+  augment: (id: string): string => AUGMENT_TEXT[id]?.[0] ?? MISSING,
+  augmentDesc: (id: string): string => AUGMENT_TEXT[id]?.[1] ?? MISSING,
+  worldName: (id: string): string => WORLD_TEXT[id]?.[0] ?? MISSING,
+  worldStyle: (id: string): string => WORLD_TEXT[id]?.[1] ?? MISSING,
+  worldMood: (id: string): string => WORLD_TEXT[id]?.[2] ?? MISSING,
+  worldRule: (id: string): string => WORLD_TEXT[id]?.[3] ?? MISSING,
+  boss: (id: string): string => BOSS_TEXT[id]?.name ?? MISSING,
+  bossPhase: (id: string, index: number): string => BOSS_TEXT[id]?.phases[index] ?? MISSING,
+  bossPart: (id: string, partId: string): string => BOSS_TEXT[id]?.parts[partId] ?? MISSING,
+  story: (id: string): StoryText | undefined => STORY_TEXT[id],
+} as const;
+
+/** True when a lookup produced the missing marker (used by the completeness test). */
+export function isMissing(value: string | undefined): boolean {
+  return value === undefined || value === MISSING;
+}
