@@ -3,16 +3,15 @@ import { Quality, type Settings } from '../../config/settings';
 import { buyUnlock, canBuyUnlock } from '../../core/meta';
 import { UnlockKind } from '../../core/content/story';
 import { t, text, type UiKey } from '../../i18n';
-import { unitPortrait } from '../../render/unitArt';
+import { PORTRAIT_BG, unitPortrait } from '../../render/unitArt';
 import { Cls } from '../classes';
 import { button, panel, tabs } from '../components/basic';
 import { confirmModal } from '../components/overlay';
 import { ScreenId, type AppContext, type NavArgs, type Screen } from '../context';
 import { h, img, replace } from '../dom';
 
-const PORTRAIT_BG = '#1d2a33';
-type BoolKey = 'postfx' | 'particles' | 'impactFlashes' | 'planTimer';
-type VolumeKey = 'masterVolume' | 'musicVolume' | 'sfxVolume';
+type BoolKey = 'postfx' | 'particles' | 'impactFlashes' | 'planTimer' | 'skipTextAnimation';
+type VolumeKey = 'masterVolume' | 'musicVolume' | 'ambienceVolume' | 'sfxVolume';
 
 function row(label: string, control: HTMLElement): HTMLElement {
   return h('label', { cls: Cls.SettingRow }, h('span', { text: label }), control);
@@ -25,25 +24,48 @@ function checkbox(ctx: AppContext, key: BoolKey): HTMLInputElement {
   return input;
 }
 
-function slider(ctx: AppContext, key: VolumeKey): HTMLInputElement {
-  const input = h('input', { attrs: { type: 'range', min: 0, max: 1, step: 0.05 } });
+const PERCENT = 100;
+const SLIDER = { min: 0, max: 1, step: 0.05 } as const;
+
+/** Volume slider with a percent readout; the fill share drives the track gradient. */
+function slider(ctx: AppContext, key: VolumeKey): HTMLElement {
+  const input = h('input', { attrs: { type: 'range', ...SLIDER } });
+  const readout = h('span', { cls: Cls.SliderValue });
+  const sync = (): void => {
+    const percent = Math.round(Number(input.value) * PERCENT);
+    readout.textContent = `${percent}%`;
+    input.style.setProperty('--fill', `${percent}%`);
+  };
   input.value = String(ctx.settings[key]);
-  input.addEventListener('input', () => ctx.updateSettings({ [key]: Number(input.value) } as Partial<Settings>));
-  return input;
+  input.addEventListener('input', () => {
+    ctx.updateSettings({ [key]: Number(input.value) } as Partial<Settings>);
+    sync();
+  });
+  sync();
+  return h('span', { cls: Cls.SliderGroup }, input, readout);
 }
 
-export function settingsScreen(ctx: AppContext, args: NavArgs): Screen {
+/** The adjustable settings rows, shared by the Settings screen and the in-run Menu overlay. */
+export function settingsRows(ctx: AppContext): HTMLElement[] {
   const qualities = Object.values(Quality).map((id) => ({ id, label: t(`settings.quality.${id}`) }));
-  const body = panel(
-    t('settings.title'),
+  return [
     row(t('settings.quality'), tabs(qualities, ctx.settings.quality, (quality) => ctx.updateSettings({ quality }))),
     row(t('settings.volume'), slider(ctx, 'masterVolume')),
     row(t('settings.music'), slider(ctx, 'musicVolume')),
+    row(t('settings.ambience'), slider(ctx, 'ambienceVolume')),
     row(t('settings.sfx'), slider(ctx, 'sfxVolume')),
     row(t('settings.postfx'), checkbox(ctx, 'postfx')),
     row(t('settings.particles'), checkbox(ctx, 'particles')),
     row(t('settings.shake'), checkbox(ctx, 'impactFlashes')),
     row(t('settings.timer'), checkbox(ctx, 'planTimer')),
+    row(t('settings.skipText'), checkbox(ctx, 'skipTextAnimation')),
+  ];
+}
+
+export function settingsScreen(ctx: AppContext, args: NavArgs): Screen {
+  const body = panel(
+    t('settings.title'),
+    ...settingsRows(ctx),
     h('div', { cls: Cls.Divider }),
     button(t('settings.reset'), () =>
       confirmModal(t('settings.reset'), t('settings.resetConfirm'), t('confirm.yes'), t('confirm.no'), () => {

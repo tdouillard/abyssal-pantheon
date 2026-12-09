@@ -4,6 +4,7 @@ import { Registry } from '../utils/registry';
 import { AUGMENTS } from './augments';
 import { BOSSES } from './bosses';
 import { ITEMS } from './items';
+import { SPEAKERS } from './speakers';
 import { STAGES } from './stages';
 import { STORIES } from './stories';
 import { TRAITS } from './traits';
@@ -26,6 +27,7 @@ export function createContent(): Content {
     bosses: new Registry('boss', BOSSES),
     worlds: new Registry('world', WORLDS),
     stories: new Registry('story', STORIES),
+    speakers: new Registry('speaker', SPEAKERS),
     unlocks: new Registry('unlock', UNLOCKS),
     stages: STAGES,
   };

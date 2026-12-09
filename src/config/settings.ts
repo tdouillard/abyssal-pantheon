@@ -3,47 +3,57 @@
 export const Quality = { Low: 'low', Medium: 'medium', High: 'high' } as const;
 export type Quality = (typeof Quality)[keyof typeof Quality];
 
+/** Where the unit profile opens: a side panel next to the board, or a centred modal. */
+export const ProfileLayout = { Panel: 'panel', Modal: 'modal' } as const;
+export type ProfileLayout = (typeof ProfileLayout)[keyof typeof ProfileLayout];
+
 export interface QualityPreset {
   /** Device pixel ratio cap for the canvas. */
   readonly maxResolution: number;
-  /** Painted sprite texture resolution. */
-  readonly spriteResolution: number;
-  readonly brushwork: boolean;
   readonly particles: number;
   readonly postfx: boolean;
+  /** Stepped pixel bloom around emissive parts. */
   readonly glows: boolean;
-  /** Width of generated backdrops (height follows the screen aspect). */
-  readonly backdropWidth: number;
 }
 
 export const QUALITY_PRESETS: Record<Quality, QualityPreset> = {
-  [Quality.Low]: { maxResolution: 1, spriteResolution: 1, brushwork: false, particles: 0, postfx: false, glows: false, backdropWidth: 960 },
-  [Quality.Medium]: { maxResolution: 1.5, spriteResolution: 1.5, brushwork: true, particles: 50, postfx: true, glows: true, backdropWidth: 1440 },
-  [Quality.High]: { maxResolution: 2, spriteResolution: 2, brushwork: true, particles: 140, postfx: true, glows: true, backdropWidth: 1920 },
+  [Quality.Low]: { maxResolution: 1, particles: 0, postfx: false, glows: false },
+  [Quality.Medium]: { maxResolution: 1.5, particles: 40, postfx: true, glows: true },
+  [Quality.High]: { maxResolution: 2, particles: 90, postfx: true, glows: true },
 };
 
 export interface Settings {
   quality: Quality;
   masterVolume: number;
   musicVolume: number;
+  ambienceVolume: number;
   sfxVolume: number;
   /** Individual toggles that override the preset (for low-end devices). */
   postfx: boolean;
   particles: boolean;
   impactFlashes: boolean;
   planTimer: boolean;
+  profileLayout: ProfileLayout;
+  /** Shows story text at once instead of typing it. Reduced motion forces this on. */
+  skipTextAnimation: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   quality: Quality.High,
   masterVolume: 0.7,
-  musicVolume: 0.45,
+  musicVolume: 0.5,
+  ambienceVolume: 0.7,
   sfxVolume: 0.8,
   postfx: true,
   particles: true,
   impactFlashes: true,
   planTimer: true,
+  profileLayout: ProfileLayout.Panel,
+  skipTextAnimation: false,
 };
+
+/** Story scene pacing: typewriter speed and how many lines the backlog keeps. */
+export const STORY_SCENE = { msPerChar: 35, backlogSize: 10 } as const;
 
 /** Seconds per plan phase, and the speed options during combat. */
 export const PACING = {

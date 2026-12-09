@@ -21,6 +21,7 @@ describe('i18n completeness', () => {
     for (const boss of content.bosses.all()) {
       boss.phases.forEach((_, index) => expect(isMissing(text.bossPhase(boss.id, index)), `${boss.id} ${index}`).toBe(false));
       boss.parts.forEach((part) => expect(isMissing(text.bossPart(boss.id, part.partId)), part.partId).toBe(false));
+      boss.phases.flatMap((phase) => phase.hazards).forEach((hazard) => expect(isMissing(text.hazard(hazard.id)), hazard.id).toBe(false));
     }
   });
 

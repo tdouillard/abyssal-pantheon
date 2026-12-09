@@ -6,12 +6,13 @@ import { Phase } from '../../core/run/state';
 import { hexToScreen, TILT } from '../../render/layout';
 import { Attr, Cls } from '../classes';
 import type { DragManager } from '../components/drag';
+import { onInspect } from '../components/inspect';
 import type { AppContext } from '../context';
-import { unitTooltip } from '../describe';
+import { unitTooltip } from '../tooltips';
 import { t, text } from '../../i18n';
-import { h, toggle } from '../dom';
+import { h, replace, toggle } from '../dom';
 import { unitBadge } from './dock';
-import { DropZone, PayloadKind, type Payload, type Target } from './types';
+import { DropZone, PayloadKind, type GameCommands, type Payload, type Target } from './types';
 
 const CELL_SCALE = 1.5;
 /** Cells reach up over the sprite's body, in hex radii. */
@@ -26,6 +27,7 @@ export class BoardCells {
     private readonly ctx: AppContext,
     private readonly run: Run,
     private readonly drag: DragManager<Payload, Target>,
+    commands: Pick<GameCommands, 'inspect' | 'hoverUnit'>,
   ) {
     for (let row = 0; row < BOARD.playerRows; row++) {
       for (let col = 0; col < BOARD.cols; col++) {
@@ -36,6 +38,12 @@ export class BoardCells {
           const slot = this.slotAt(col, row);
           return slot ? unitTooltip(ctx.content, ctx.content.units.get(slot.unit.defId), slot.unit.star, slot.unit.items) : null;
         });
+        onInspect(cell, () => {
+          const slot = this.slotAt(col, row);
+          if (slot) commands.inspect(slot.unit.uid);
+        });
+        cell.addEventListener('pointerenter', () => commands.hoverUnit(this.slotAt(col, row)?.unit.uid ?? null));
+        cell.addEventListener('pointerleave', () => commands.hoverUnit(null));
         this.cells.push(cell);
         this.el.append(cell);
       }
@@ -50,7 +58,7 @@ export class BoardCells {
   private setupSource(cell: HTMLButtonElement, col: number, row: number): void {
     const payload = (): Payload | null => {
       const slot = this.slotAt(col, row);
-      if (!slot || this.run.state.phase === Phase.Combat) return null;
+      if (!slot) return null;
       return { kind: PayloadKind.Unit, ref: { zone: Zone.Board, col, row }, uid: slot.unit.uid };
     };
     this.drag.source(cell, payload, () => {
@@ -61,10 +69,11 @@ export class BoardCells {
 
   /** Positions cells over the hexes and marks which ones hold units. */
   render(): void {
-    const layout = this.ctx.scene.layout;
+    const layout = this.ctx.scene.screenLayout;
     const size = layout.radius * CELL_SCALE;
-    const combat = this.run.state.phase === Phase.Combat;
-    toggle(this.el, Cls.Hidden, combat);
+    // During a fight the sprites on the board are the live fight; each cell shows a small chip of the
+    // unit planned for it, so the next round's formation can still be rearranged.
+    const fighting = this.run.state.phase === Phase.Combat;
     this.cells.forEach((cell) => {
       const col = Number(cell.getAttribute(Attr.Col));
       const row = Number(cell.getAttribute(Attr.Row));
@@ -75,6 +84,7 @@ export class BoardCells {
       cell.style.height = `${size * TILT + layout.radius * CELL_EXTRA_HEIGHT}px`;
       const slot = this.slotAt(col, row);
       toggle(cell, Cls.CellOccupied, slot !== undefined);
+      replace(cell, fighting && slot ? h('div', { cls: Cls.CellChip, title: t('hud.nextRound') }, unitBadge(this.ctx, slot.unit)) : null);
       cell.setAttribute('aria-label', slot ? t('aria.unit', { name: text.unit(slot.unit.defId), star: slot.unit.star }) : t('aria.boardCell', { col: col + 1, row: row + 1 }));
     });
   }

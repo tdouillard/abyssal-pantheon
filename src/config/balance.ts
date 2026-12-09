@@ -93,6 +93,14 @@ export const STORY = {
   madnessFull: 3,
 } as const;
 
+/** Story spine: one Wick beat per zone, plus a final chapter for the hidden ending. */
+export const SPINE = {
+  /** Wick beats, one per zone; chapter n lands in stage n - 1. */
+  zoneChapters: 3,
+  /** Chapter number set by the hidden ending. */
+  hiddenChapter: 4,
+} as const;
+
 export const META = {
   pearlsPerRound: 2,
   pearlsPerBoss: 10,

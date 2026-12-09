@@ -1,16 +1,18 @@
 // Codex: everything discovered so far (crew, traits, items, augments, worlds, bosses, stories).
+import { SPINE } from '../../config/balance';
+import { chapterKey } from '../../core/content/story';
 import { UnitRole } from '../../core/content/unit';
 import { completedItems, components } from '../../core/items';
 import { t, text } from '../../i18n';
-import { unitPortrait } from '../../render/unitArt';
+import { PORTRAIT_BG, unitPortrait } from '../../render/unitArt';
 import { Cls } from '../classes';
 import { button, panel, tabs } from '../components/basic';
 import { ScreenId, type AppContext, type Screen } from '../context';
-import { describeBundle, itemTooltip, traitTooltip, unitTooltip } from '../describe';
+import { describeBundle } from '../describe';
+import { itemTooltip, traitTooltip, unitTooltip } from '../tooltips';
 import { h, img, replace, type Child } from '../dom';
 
-const PORTRAIT_BG = '#1d2a33';
-const CodexTab = { Units: 'units', Traits: 'traits', Items: 'items', Augments: 'augments', Worlds: 'worlds', Bosses: 'bosses', Stories: 'stories' } as const;
+const CodexTab = { Units: 'units', Traits: 'traits', Items: 'items', Augments: 'augments', Worlds: 'worlds', Bosses: 'bosses', Stories: 'stories', Chapters: 'chapters' } as const;
 type CodexTab = (typeof CodexTab)[keyof typeof CodexTab];
 
 function entry(icon: Child, title: string, body: Child, locked = false): HTMLElement {
@@ -58,13 +60,19 @@ function entries(ctx: AppContext, tab: CodexTab): HTMLElement[] {
         const words = text.story(story.id);
         return entry(h('span', { cls: Cls.CardIcon, text: story.icon }), words?.title ?? story.id, `${words?.hook ?? ''} ${words?.payoff ?? ''}`, !meta.codex.stories.includes(story.id));
       });
+    case CodexTab.Chapters:
+      return Array.from({ length: SPINE.hiddenChapter }, (_, index) => chapterKey(index + 1)).map((key) =>
+        entry(h('span', { cls: Cls.CardIcon, text: '🏮' }), text.chapterTitle(key), text.chapterBody(key), !meta.codex.chapters.includes(key)),
+      );
   }
 }
+
+const tabLabel = (tab: CodexTab): string => (tab === CodexTab.Chapters ? text.chaptersLabel : t(`codex.${tab}`));
 
 export function codexScreen(ctx: AppContext): Screen {
   const grid = h('div', { cls: Cls.CodexGrid });
   const show = (tab: CodexTab): void => replace(grid, ...entries(ctx, tab));
-  const strip = tabs(Object.values(CodexTab).map((id) => ({ id, label: t(`codex.${id}`) })), CodexTab.Units, show);
+  const strip = tabs(Object.values(CodexTab).map((id) => ({ id, label: tabLabel(id) })), CodexTab.Units, show);
   show(CodexTab.Units);
   const body = panel(t('codex.title'), strip, grid, h('div', { cls: Cls.Divider }), button(t('codex.back'), () => ctx.navigate(ScreenId.Title), { primary: true }));
   const el = h('div', { cls: Cls.Screen }, h('div', { cls: Cls.Codex }, body));

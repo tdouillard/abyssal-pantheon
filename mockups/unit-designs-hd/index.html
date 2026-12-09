@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mockup · HD unit designs</title>
+<!-- Final look: painted-stack sprites with brush texture. Flat jointed SVG rigs here only judge poses, timing and FX density. -->
+<style>
+:root {
+  --ui-ink: #0d1418; --ui-ink-2: #18242b; --ui-brass: #b8893a; --ui-brass-hi: #f2cc6b; --ui-parchment: #e8d9b5;
+  --team-player: #35e0c8; --team-enemy: #ff4d5e; --mana: #7fc8ff; --good: #6fd08c;
+  --zone-top: #1e3b5c; --zone-mid: #0c1a2b; --zone-base: #05070d;
+  --t-tidecaller: #35c8e0; --t-abyssal: #8a5cf0; --t-coral: #ff7e6b; --t-storm: #f2d24b; --t-spirit: #9ad8ff;
+  --t-diver: #d9a441; --t-leviathan: #4fa3a0; --t-siren: #ff6f91; --t-drowned: #8fa3b8; --t-serpent: #39d98a;
+  --cost-2: #6fd08c; --cost-3: #4fa3ff; --cost-4: #c13cff; --cost-5: #f2cc6b;
+  --font: 'Palatino Linotype', Palatino, Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); color: var(--ui-parchment); background: var(--zone-base); overflow: hidden; }
+header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; background: var(--ui-ink-2); border-bottom: 2px solid var(--ui-brass); }
+header b { color: var(--ui-brass-hi); margin-right: 8px; }
+button { font: inherit; font-size: 13px; color: var(--ui-parchment); background: var(--ui-ink); border: 1px solid var(--ui-brass); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+button.on, button:hover { background: var(--ui-brass); color: var(--ui-ink); }
+#stage { position: relative; height: calc(100vh - 52px); min-height: 560px; overflow: hidden;
+  background: radial-gradient(ellipse at 30% -10%, #3d7fa0 0, transparent 45%), linear-gradient(var(--zone-top), var(--zone-mid) 55%, var(--zone-base)); }
+#stage::before { content: ''; position: absolute; inset: 0; opacity: .25;
+  background: repeating-linear-gradient(105deg, transparent 0 60px, #ffffff10 60px 64px, transparent 64px 140px); animation: shaft 9s linear infinite; }
+@keyframes shaft { to { background-position: 280px 0; } }
+#ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 400; }
+.unit { position: absolute; width: 140px; height: 150px; transform: translate(-50%, -100%) scale(var(--size, 1)); transform-origin: 50% 100%; cursor: pointer; }
+.unit > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 2px var(--team-player)) drop-shadow(0 3px 0 #0008); }
+.enemy > svg { filter: drop-shadow(0 0 2px var(--team-enemy)) drop-shadow(0 3px 0 #0008); }
+.unit.glow > svg { filter: drop-shadow(0 0 10px var(--c)) brightness(1.35); }
+.ring { position: absolute; left: 15%; right: 15%; bottom: -8px; height: 18px; border-radius: 50%; border: 3px solid var(--team-player); box-shadow: 0 0 10px var(--team-player); background: #0006; }
+.enemy .ring { border-color: var(--team-enemy); box-shadow: 0 0 10px var(--team-enemy); }
+.unit.sel .ring { border-style: dashed; }
+.bars { position: absolute; left: 20%; right: 20%; top: -14px; height: 7px; background: var(--ui-ink); border: 1px solid #000; }
+.bars i { display: block; height: 4px; background: var(--team-player); transition: width .2s; }
+.enemy .bars i { background: var(--team-enemy); }
+.bars u { display: block; height: 2px; background: var(--mana); }
+.tag { position: absolute; top: -32px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; color: var(--ui-brass-hi); text-shadow: 0 1px 2px #000; }
+.flash .root * { fill: #fff !important; stroke: #fff !important; }
+.ghost { opacity: .5; } .ghost * { fill: var(--c) !important; stroke: var(--c) !important; }
+.silhouette .root * { fill: #000 !important; stroke: #000 !important; }
+.num { position: absolute; z-index: 450; pointer-events: none; font-weight: bold; font-size: 22px; color: #ffe2b8; text-shadow: 0 2px 0 #000, 0 0 6px #000; }
+.num.crit { font-size: 32px; color: #ffd23f; }
+#card { position: absolute; right: 12px; bottom: 12px; width: 300px; padding: 10px 12px; font-size: 13px; z-index: 500; background: #0d1418e8; border: 2px solid var(--ui-brass); border-radius: 6px; }
+#card h3 { margin: 0 0 2px; color: var(--ui-brass-hi); font-size: 19px; } #card p { margin: 5px 0; line-height: 1.35; }
+#card { width: 360px; } #card .ep { font-style: italic; opacity: .8; }
+#card .sw i { display: inline-block; width: 22px; height: 14px; margin-right: 4px; border: 1px solid #000; border-radius: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <b>Unit designs · HD</b>
+  <button data-s="idle">Idle</button><button data-s="walk">Walk</button><button data-s="attack">Attack combo</button>
+  <button data-s="cast">Cast</button><button data-s="hit">Hit</button><button data-s="death">Death</button>
+  <span style="width:16px"></span>
+  <button id="auto" class="on">Auto-battle</button><button id="sil">Silhouette check</button>
+  <button class="spd on" data-v="1">1x</button><button class="spd" data-v="2">2x</button><button class="spd" data-v="0.25">Slow-mo</button>
+</header>
+<div id="stage"><svg id="ov"><defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg></div>
+<script>
+// Rig: <g data-p=name data-o="pivotX,pivotY">. Clip keys: root [t, f(0..1 toward target), y, rot, sx, sy], part [t, rot, tx, ty, scale]; trailing 'o' = snap ease.
+const P = (n, ox, oy, s) => `<g data-p="${n}" data-o="${ox},${oy}">${s}</g>`;
+const RIM = '#5ff2e0';
+const PAINT = (id) => `<filter id="${id}-paint" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/>
+  <feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.18" result="g"/>
+  <feComposite in="g" in2="d" operator="in" result="gm"/><feBlend in="gm" in2="d" mode="multiply"/></filter>`;
+const GLOW = (id) => `<filter id="${id}-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+const bez = (p, t) => { const u = 1 - t; return [0, 1].map((k) => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k]); };
+function taper(p, w0, w1, n = 18) {
+  const L = [], R = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, a = bez(p, Math.max(0, t - .01)), b = bez(p, Math.min(1, t + .01)), c = bez(p, t);
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2;
+    L.push([c[0] - (dy / len) * w, c[1] + (dx / len) * w]); R.push([c[0] + (dy / len) * w, c[1] - (dx / len) * w]);
+  }
+  return 'M' + [...L, ...R.reverse()].map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L') + 'Z';
+}
+const barn = (x, y, r = 1.4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#d8d0bb"/><circle cx="${x}" cy="${y}" r="${r * .45}" fill="#3a3530"/>`;
+const kelp = (d, w = 1.3) => `<path d="${d}" stroke="#2f6b4a" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+const rim = (d, c = RIM, w = .8) => `<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" opacity=".75" stroke-linecap="round"/>`;
+const chain = (x0, y0, x1, y1, n) => Array.from({ length: n }, (_, i) => {
+  const t = (i + .5) / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t, a = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
+  return `<ellipse cx="${x}" cy="${y}" rx="${i % 2 ? 1.9 : 2.2}" ry="${i % 2 ? .8 : 1.3}" transform="rotate(${a} ${x} ${y})" fill="none" stroke="${i % 2 ? '#5a6064' : '#8d9599'}" stroke-width="1.1"/>`;
+}).join('');
+const tent = (i, pts, s = 1) => P('t' + i, pts[0][0], pts[0][1], `<path d="${taper(pts, 7 * s, 1.2)}" fill="url(#vo-tent)"/><path d="${taper(pts, 2 * s, .3)}" fill="#4a2c66" transform="translate(.9 .9)"/>`
+  + [.3, .45, .6, .75].map((t) => { const [x, y] = bez(pts, t); return `<circle cx="${x + 1.5}" cy="${y + 1.5}" r="${1 - t * .6}" fill="#ff7be6" opacity=".85"/>`; }).join('')
+  + `<circle cx="${pts[3][0]}" cy="${pts[3][1]}" r="2.2" fill="#ff3dcb" filter="url(#vo-glow)"/>`);
+const ART = {
+  morrow: `<defs><linearGradient id="mv-coat" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#2e4566"/><stop offset=".55" stop-color="#1a2840"/><stop offset="1" stop-color="#0c1322"/></linearGradient>
+    <linearGradient id="mv-skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9bbab4"/><stop offset="1" stop-color="#3e5552"/></linearGradient>
+    <linearGradient id="mv-brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d98a"/><stop offset=".5" stop-color="#b8893a"/><stop offset="1" stop-color="#5c4420"/></linearGradient>
+    <linearGradient id="mv-rust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c47a45"/><stop offset=".5" stop-color="#7a4425"/><stop offset="1" stop-color="#3a2014"/></linearGradient>
+    <radialGradient id="mv-soul"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#9ffcf2"/><stop offset="1" stop-color="#5ff2e0" stop-opacity="0"/></radialGradient>${PAINT('mv')}${GLOW('mv')}</defs><g filter="url(#mv-paint)">`
+    + P('coatTail', -8, -50, `<path d="M-14 -54 C-24 -40 -32 -20 -40 -2 L-33 -6 L-31 2 L-24 -5 L-19 1 L-13 -9 L-6 -48 Z" fill="url(#mv-coat)"/><path d="M-26 -30 C-28 -20 -30 -12 -33 -6" stroke="#0a101c" stroke-width="1" fill="none"/>
+      ${barn(-30, -14, 1.6)}${barn(-27, -10, 1)}${barn(-22, -24, 1.2)}${kelp('M-36 -3 q-2 6 1 11')}${kelp('M-24 -5 q1 5 -1 9', 1)}${rim('M-40 -2 L-33 -6 L-31 2')}`)
+    + P('armL', -14, -74, `<path d="M-18 -78 C-23 -68 -25 -59 -25 -50 L-18 -50 C-17 -59 -14 -67 -11 -73Z" fill="#16233a"/><path d="M-26 -52 h9 l1 4 h-11z" fill="url(#mv-brass)"/>
+      <path d="M-25 -48 l-2 9 2.5 -2.5 1 6 2 -5.5 2 4.5 1 -6.5 2.5 2 -1.5 -7z" fill="#6f8c88"/><path d="M-25 -46 l6 1 M-25 -43 l5 1.5" stroke="#c9bfa6" stroke-width=".9"/>`)
+    + P('legL', -5, -36, `<path d="M-10 -37 L-2 -37 L-4 -7 L-10 -7Z" fill="#141d2c"/><path d="M-14 -9 h12 l1 9 h-15z" fill="#2a1f18"/><path d="M-14 -9 h12" stroke="#4a3a2a" stroke-width="1"/><rect x="-9" y="-7" width="3" height="2" fill="url(#mv-brass)"/>`)
+    + P('legR', 5, -36, `<path d="M2 -37 L10 -37 L9 -7 L3 -7Z" fill="#1c2840"/><path d="M1 -9 h12 l2 9 h-15z" fill="#33261c"/><rect x="5" y="-7" width="3" height="2" fill="url(#mv-brass)"/>${rim('M10 -37 L9 -8')}`)
+    + P('torso', 0, -40, `<path d="M-17 -79 C-21 -62 -19 -47 -15 -35 L16 -35 C20 -47 21 -63 17 -79 C8 -84 -8 -84 -17 -79Z" fill="url(#mv-coat)"/><path d="M-7 -77 L7 -77 L9 -45 L-9 -45Z" fill="#2c3f3c"/>
+      <g stroke="#d8d0bb" stroke-width="1.4" fill="none" stroke-linecap="round"><path d="M-6 -71 q6 3 12 0"/><path d="M-7 -66 q7 3 14 0"/><path d="M-7 -61 q7 3 14 0"/><path d="M-6 -56 q6 3 12 0"/><path d="M0 -75 v24" stroke-width="1"/></g>
+      <circle cx="0" cy="-62" r="9" fill="url(#mv-soul)" filter="url(#mv-glow)"/><rect x="-4" y="-67" width="8" height="10" rx="1.5" fill="none" stroke="#6b4a1a" stroke-width="1"/><path d="M-1.3 -67 v10 M1.3 -67 v10" stroke="#6b4a1a" stroke-width=".6"/>
+      <circle cx="-1" cy="-63" r=".8" fill="#fff"/><circle cx="1.5" cy="-60" r=".6" fill="#bffcf2"/>
+      <path d="M-17 -79 L-7 -77 L-10 -50 L-16 -43Z" fill="#1a2840"/><path d="M17 -79 L7 -77 L10 -50 L16 -43Z" fill="#26395a"/><path d="M-7 -77 L-10 -50 M7 -77 L10 -50" stroke="url(#mv-brass)" stroke-width="1"/>
+      ${[-66, -58, -50].map((y) => `<circle cx="12.5" cy="${y}" r="1.3" fill="url(#mv-brass)"/>`).join('')}
+      <path d="M-16 -43 Q0 -39 16 -45 L16 -38 Q0 -33 -16 -36Z" fill="#2f7a6a"/><path d="M-12 -38 L-16 -21 L-12.5 -23 L-10.5 -19 L-8 -36Z" fill="#256356"/>
+      ${barn(-13, -70, 1.8)}${barn(-10, -74, 1.1)}${barn(14, -56, 1.3)}<path d="M-18 -82 l-2 -7 2.5 2.5 1 -6 2 6 2.5 -4 -1 7z" fill="#e8c8b8"/>
+      <path d="M-22 -81 q6 -6 13 -1 l-1 4 q-6 -2 -12 1z" fill="url(#mv-brass)"/><path d="M-21 -78 v3 M-18 -78.5 v3 M-15 -78.5 v3" stroke="#b8893a" stroke-width=".7"/>
+      <path d="M9 -82 q7 -5 13 0 l-1 4 q-6 -3 -11 0z" fill="url(#mv-brass)"/>${rim('M17 -79 C21 -63 20 -47 16 -35')}`)
+    + P('head', 0, -80, `<rect x="-3" y="-85" width="6" height="7" fill="#3e5552"/><path d="M-7 -97 C-8 -89 -6 -83 0 -81 C6 -82 8 -88 8 -96Z" fill="url(#mv-skin)"/><path d="M-6 -91 q3 4 6 4 q-4 -2 -6 -10z" fill="#2c3f3c" opacity=".7"/>
+      <path d="M-1 -88 l3 1" stroke="#2c3f3c" stroke-width=".8"/><ellipse cx="0" cy="-92.5" rx="1.7" ry=".9" fill="#9ffcff" filter="url(#mv-glow)"/><ellipse cx="5" cy="-92.5" rx="1.5" ry=".8" fill="#9ffcff" filter="url(#mv-glow)"/>
+      ${kelp('M-2 -81 q-1 5 1 9', 1)}${kelp('M2 -81 q2 5 0 10', 1)}
+      <path d="M-19 -96 Q-10 -101 0 -100 Q12 -101 21 -96 Q14 -94 8 -95 L6 -105 Q0 -113 -8 -107 L-10 -96 Q-14 -96 -19 -96Z" fill="#121a28"/><path d="M-9 -99 Q0 -102 7 -99 L7 -97 Q0 -100 -9 -97Z" fill="url(#mv-rust)"/>
+      <circle cx="-4" cy="-102" r="1.7" fill="#d8d0bb"/><path d="M-5 -102 h2" stroke="#3a3530" stroke-width=".5"/>${kelp('M-17 -96 q-2 8 1 14', 1.5)}${kelp('M17 -95 q2 6 -1 12', 1.3)}${rim('M6 -105 Q0 -113 -8 -107')}${rim('M8 -95 L21 -96')}`)
+    + P('armR', 14, -74, `<path d="M12 -79 C18 -71 22 -63 24 -55 L18 -53 C16 -61 12 -67 8 -73Z" fill="url(#mv-coat)"/>${rim('M12 -79 C18 -71 22 -63 24 -55')}<path d="M17 -56 h8 l1 4 h-10z" fill="url(#mv-brass)"/>`
+      + P('anchor', 22, -48, `${chain(22, -48, 33, -21, 8)}<circle cx="33" cy="-19" r="2.6" fill="none" stroke="url(#mv-rust)" stroke-width="1.6"/><path d="M33 -17 L39 1" stroke="url(#mv-rust)" stroke-width="4" stroke-linecap="round"/>
+        <path d="M28 -14 L41 -17.5" stroke="#3a2a1e" stroke-width="3" stroke-linecap="round"/><path d="M27 -6 Q35 9 51 -4 L48 -1 Q37 5 30 -4Z" fill="url(#mv-rust)"/><path d="M27 -6 l-3 -6 7 3z M51 -4 l3 -6 -7 3z" fill="#4a2a1a"/>
+        <circle cx="36" cy="-6" r="1.6" fill="#4fa38a" opacity=".8"/><circle cx="44" cy="0" r="1.2" fill="#4fa38a" opacity=".8"/>${barn(31, -3, 1.1)}${rim('M30 -4 Q37 5 48 -1', RIM, .7)}`)
+      + `<path d="M18 -52 q4 -1 7 1 l0 6 q-4 2 -7 0z" fill="#6f8c88"/><path d="M18 -49 h7" stroke="#3e5552" stroke-width=".6"/>`) + '</g>',
+  vhal: `<defs><linearGradient id="vo-nacre" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6eed8"/><stop offset=".45" stop-color="#c9b48a"/><stop offset="1" stop-color="#5e4e38"/></linearGradient>
+    <linearGradient id="vo-nacre2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eaf6f2"/><stop offset=".5" stop-color="#dccbf2"/><stop offset="1" stop-color="#c9b48a"/></linearGradient>
+    <radialGradient id="vo-eye" cx=".45" cy=".45"><stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#ff9cf4"/><stop offset=".55" stop-color="#e11fc4"/><stop offset="1" stop-color="#3a0636"/></radialGradient>
+    <radialGradient id="vo-flesh"><stop offset="0" stop-color="#7a1663"/><stop offset="1" stop-color="#12030f"/></radialGradient>
+    <linearGradient id="vo-tent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2250"/><stop offset="1" stop-color="#0e0816"/></linearGradient>${PAINT('vo')}${GLOW('vo')}</defs><g filter="url(#vo-paint)">`
+    + P('finL', -24, -70, `<path d="M-24 -70 C-40 -84 -52 -78 -56 -66 C-48 -68 -44 -64 -46 -58 C-38 -62 -32 -60 -28 -56Z" fill="#7a5fa0" opacity=".55"/><path d="M-26 -68 L-52 -70 M-27 -65 L-46 -62 M-27 -62 L-40 -58" stroke="#d6c4ff" stroke-width=".7" opacity=".8"/>`)
+    + tent(4, [[-18, -46], [-40, -50], [-52, -70], [-62, -60]], .9) + tent(0, [[-14, -40], [-30, -20], [-50, -30], [-58, -8]]) + tent(1, [[-6, -38], [-10, -18], [-28, -6], [-34, 4]]) + tent(2, [[2, -38], [4, -16], [-6, -2], [2, 6]])
+    + P('shell', 0, -60, `<path d="M-34 -60 C-38 -86 -14 -104 8 -98 C26 -94 34 -78 32 -62 C30 -46 18 -38 2 -38 C-18 -38 -32 -46 -34 -60Z" fill="url(#vo-nacre)"/>
+      <g stroke="#8a7656" stroke-width="1.2" fill="none"><path d="M-28 -60 C-30 -80 -10 -94 8 -90"/><path d="M-20 -58 C-22 -74 -6 -84 8 -80"/><path d="M-12 -56 C-12 -66 -2 -72 8 -70"/><path d="M-30 -70 l8 2 M-26 -84 l8 4 M-14 -96 l4 7 M2 -99 l0 8"/></g>
+      <g stroke="#fbf5e4" stroke-width=".6" fill="none" opacity=".8"><path d="M-24 -66 q2 -4 6 -3 q-3 2 -2 5"/><path d="M-14 -82 q3 -3 6 -1 q-3 1 -2 4"/><path d="M-4 -92 q3 -2 6 0"/></g>
+      <path d="M-10 -100 l-4 -10 8 7 2 -12 5 12 6 -8 -2 11z" fill="url(#vo-nacre2)"/><path d="M8 -84 C22 -84 32 -72 32 -60 C32 -48 22 -42 10 -44 C14 -54 14 -72 8 -84Z" fill="url(#vo-flesh)"/>
+      ${[[10, -80], [12, -74], [13, -68], [13, -62], [13, -56], [12, -50]].map(([x, y]) => `<path d="M${x} ${y} l5 1.5 -5 1.5z" fill="#f3ead2"/>`).join('')}${[[30, -70], [32, -62], [30, -54]].map(([x, y]) => `<path d="M${x} ${y} l-4 1.5 4 1.5z" fill="#f3ead2"/>`).join('')}
+      <path d="M-4 -50 l6 -4 4 3 6 -5 M-26 -52 l5 -3 3 4 M-6 -88 l4 3 5 -2" stroke="#c77cff" stroke-width=".9" fill="none" filter="url(#vo-glow)"/>
+      ${[[-16, -74], [-8, -86], [-20, -62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#ff5ae0" filter="url(#vo-glow)"/><circle cx="${x + .5}" cy="${y - .5}" r=".7" fill="#fff"/>`).join('')}
+      ${rim('M-34 -62 C-38 -86 -14 -104 8 -98', '#9ffcf2', 1)}${rim('M-32 -50 C-24 -40 -10 -38 2 -38', '#ff7be6', .7)}`)
+    + P('eye', 21, -63, `<ellipse cx="21" cy="-63" rx="9.5" ry="12" fill="url(#vo-eye)" filter="url(#vo-glow)"/>` + P('pupil', 21, -63, `<ellipse cx="22" cy="-63" rx="1.8" ry="8.5" fill="#14020f"/>`) + `<ellipse cx="18" cy="-68" rx="2.6" ry="1.6" fill="#fff" opacity=".85"/>`)
+    + P('lid', 9, -84, `<path d="M8 -87 C21 -90 33 -81 35 -68 L29 -70 C25 -77 17 -81 8 -81Z" fill="url(#vo-nacre2)" stroke="#6f5e44" stroke-width=".8"/><path d="M12 -85 C20 -86 28 -80 31 -72" stroke="#fff" stroke-width=".6" fill="none" opacity=".7"/>
+      ${[[16, -86], [24, -83], [30, -77]].map(([x, y]) => `<path d="M${x} ${y} l1 -5 2 5z" fill="#efe4c8"/>`).join('')}`)
+    + P('jaw', 9, -44, `<path d="M9 -47 C20 -45 28 -49 33 -55 L31 -46 C25 -40 16 -38 7 -40Z" fill="url(#vo-nacre)" stroke="#6f5e44" stroke-width=".6"/>${[[14, -46], [20, -46.5], [26, -49]].map(([x, y]) => `<path d="M${x} ${y} l1 -4 2 4z" fill="#f3ead2"/>`).join('')}`)
+    + P('finR', 4, -44, `<path d="M4 -44 C0 -32 -8 -26 -16 -24 C-10 -30 -8 -34 -10 -38 C-4 -38 0 -42 2 -46Z" fill="#9a7fc0" opacity=".5"/>`)
+    + tent(3, [[8, -40], [20, -22], [16, -6], [30, 0]]) + tent(5, [[12, -42], [34, -34], [40, -14], [54, -18]], 1.05) + '</g>',
+  boneEater: `<g transform="scale(-1 1)"><path d="M-60 -40 q40 -60 100 -20 q-30 30 -100 20z" fill="#d8d0bb"/>${[0, 1, 2, 3].map((i) => `<path d="M${-10 - i * 14} -52 v34" stroke="#d8d0bb" stroke-width="5"/>`).join('')}
+    <circle cx="26" cy="-48" r="5" fill="var(--team-enemy)"/>${P('jaw', 10, -34, `<path d="M10 -34 L62 -30 L22 -20z" fill="#c4bba4"/>`)}</g>`,
+};
+const legs = (n, a, b) => [[a, 0], [a + .07, n], [a + .14, -n], [a + .21, n], [a + .28, -n], [b, 0]];
+const splay = (s) => [[0, 0], [.3, -10 * s], [.45, 10 * s, 'o'], [1.1, -25 * s], [1.45, 25 * s, 'o'], [1.9, 0]];
+const UNITS = [
+  { id: 'morrow', name: 'Captain Morrow Vane', epithet: 'The Brinebound Reaver', kind: 'Humanoid · drowned privateer', cost: 4, traits: 'Drowned Knight · Tidecaller', role: 'Fighter, melee', trait: '--t-tidecaller', fx: 'rust', size: 2.1, mid: 50, x: 36, y: 88,
+    palette: ['#2e4566', '#0c1322', '#9bbab4', '#b8893a', '#7a4425', '#5ff2e0'], key: 'Tricorn hat dripping kelp, glowing soul-lantern caged in his open ribcage, anchor-flail on a long chain',
+    desc: 'Lunging anchor sweep, two overhead flail spins, leaping anchor smash, chain-yank retreat', ability: 'Soul Tithe: hurls the anchor at the lowest-HP enemy; if it dies, its soul joins his lantern (+15% attack damage, stacks)',
+    lore: 'He sold his crew’s souls to the tide for one more voyage. The tide keeps receipts.',
+    sway: [['anchor', 6], ['coatTail', 4], ['head', 2]], cast: { armR: -150, anchor: -180, head: -10 },
+    attack: { root: [[0, 0], [.25, 0, 4, -6, 1.08, .88], [.45, .85, 0, 12, 1.1, .95, 'o'], [.55, .9, 0, 4], [.75, .95, 0, -4], [.95, .95, 0, 4], [1.1, .95, -30, -6, .94, 1.12], [1.3, 1, 0, 10, 1.2, .8, 'o'], [1.5, 1], [1.6, 1, 0, -6], [1.85, .1, -10, -10], [2.1, 0]],
+      parts: { anchor: [[0, 0], [.25, 80], [.45, 120], [.55, -100, 0, 0, 1, 'o'], [.75, -460], [.95, -820], [1.1, -900], [1.3, -765, 0, 0, 1, 'o'], [1.6, -765], [1.85, -720]],
+        armR: [[0, 0], [.25, 40], [.45, 50], [.55, -50, 0, 0, 1, 'o'], [.7, -80], [.95, -80], [1.1, -150], [1.3, -40, 0, 0, 1, 'o'], [1.5, -30], [1.8, 0]],
+        armL: [[0, 0], [.25, 30], [.55, -30], [1.1, -60], [1.3, 20], [1.8, 0]], head: [[0, 0], [.25, -8], [.55, 10], [1.1, -12], [1.3, 12, 'o'], [1.8, 0]],
+        coatTail: [[0, 0], [.25, 10], [.45, 35], [.55, 15], [1.1, -20], [1.3, 30, 'o'], [1.6, 40], [2.1, 0]], torso: [[0, 0], [.25, -6], [.55, 8, 'o'], [1.1, -10], [1.3, 12, 'o'], [1.8, 0]],
+        legL: [[0, 0], [.25, 15], [.45, -25], [.6, 0], [1.1, -20], [1.3, 15, 'o'], [1.6, 20], [1.8, -20], [2.1, 0]], legR: [[0, 0], [.25, -15], [.45, 25], [.6, 0], [1.1, 20], [1.3, -15, 'o'], [1.6, -20], [1.8, 20], [2.1, 0]] },
+      ev: [[.25, 'dust'], [.25, 'ghost', .25], [.55, 'arc', 22, -46, 44, 150, -10, 9], [.55, 'hit', 1], [.62, 'arc', 22, -46, 44, 0, -330, 7], [.75, 'hit', .6], [.82, 'arc', 22, -46, 44, 0, -330, 7], [.95, 'hit', .6],
+        [1.1, 'burst', 'soul', 0, -61, 8], [1.3, 'arc', 22, -46, 48, -100, 40, 12], [1.3, 'hit', 2.2], [1.3, 'ripple'], [1.3, 'burst', 'soul', 0, -61, 14], [1.6, 'ghost', .3], [1.85, 'dust']] } },
+  { id: 'vhal', name: "Vhal'Ourun", epithet: 'Eye of the Trench', kind: 'Mythic · eldritch horror', cost: 5, traits: 'Abyssal · Spirit', role: 'Mage, range 4', trait: '--t-abyssal', fx: 'void', size: 2, mid: 62, float: true, mouth: ['eye', 31, -63], x: 20, y: 54,
+    palette: ['#f6eed8', '#c9b48a', '#3a2250', '#0e0816', '#e11fc4', '#9ffcf2'], key: 'Nautilus-helm shell cracked open on one huge magenta eye, six tapered tentacles with glowing tips',
+    desc: 'Eye charges and fires a lance, two tentacle-lash void orbs, then the shell splits wide for a full-power beam', ability: 'Unblinking: channels a beam across the board for 2.5 s, dealing magic damage and shredding 30% magic resist',
+    lore: 'It does not hunt. It looks, and whatever it looks at comes down to it.',
+    sway: [...[0, 1, 2, 3, 4, 5].map((i) => ['t' + i, 6]), ['lid', 3], ['finL', 8], ['finR', 8]], cast: { lid: -50, jaw: 30, t5: -50, t3: -40 },
+    attack: { root: [[0, 0], [.3, 0, -10, -4, 1.04, 1.04], [.45, -.04, -6, 6, 1, 1, 'o'], [.6, 0, -8], [.7, -.02, -8, 3, 1, 1, 'o'], [.85, -.02, -8, 3, 1, 1, 'o'], [1.1, 0, -16, -10, 1.06, 1.06], [1.45, -.07, -8, 10, 1.12, .9, 'o'], [1.9, 0]],
+      parts: { lid: [[0, 0], [.3, -25], [.45, -30], [.6, -10], [1.1, -45], [1.45, -50, 'o'], [1.7, -10], [1.9, 0]], jaw: [[0, 0], [.3, 10], [.6, 0], [1.1, 25], [1.45, 30], [1.7, 0]],
+        pupil: [[0, 0, 0, 0, 1], [.3, 0, 0, 0, .5], [.45, 0, 2, 0, 1.3, 'o'], [.6, 0, 0, 0, 1], [1.1, 0, 0, 0, .4], [1.45, 0, 2, 0, 1.5, 'o'], [1.8, 0, 0, 0, 1]],
+        eye: [[0, 0, 0, 0, 1], [.3, 0, 0, 0, 1.1], [.45, 0, 0, 0, .95, 'o'], [1.1, 0, 0, 0, 1.2], [1.45, 0, 0, 0, .9, 'o'], [1.8, 0, 0, 0, 1]],
+        t5: [[0, 0], [.55, -40, -4], [.7, 25, 14, 0, 1.1, 'o'], [.85, 0], [1.1, -50], [1.45, 30, 6, 0, 1, 'o'], [1.9, 0]], t3: [[0, 0], [.6, -35], [.85, 30, 10, 0, 1.1, 'o'], [1, 0], [1.1, -40], [1.45, 25, 'o'], [1.9, 0]],
+        t0: splay(1), t1: splay(-1), t2: splay(1), t4: splay(-1), shell: [[0, 0], [.3, -4], [.45, 4, 'o'], [1.1, -8], [1.45, 6, 'o'], [1.9, 0]],
+        finL: [[0, 0], [.3, 20], [.45, -10], [1.1, 30], [1.45, -15], [1.9, 0]], finR: [[0, 0], [.3, -15], [.45, 10], [1.1, -25], [1.45, 15], [1.9, 0]] },
+      ev: [[.1, 'charge'], [.3, 'charge'], [.45, 'shot', 'beam', 1], [.7, 'shot', 'void', .6], [.85, 'shot', 'void', .6], [1, 'charge'], [1.15, 'charge'], [1.25, 'glow', 1], [1.45, 'shot', 'beam', 2.2], [1.45, 'shake', .8], [1.6, 'glow', 0]] } },
+];
+const BOSS = { id: 'boneEater', name: 'Bone Eater', enemy: true, trait: '--team-enemy', fx: 'rock', size: 2, mid: 45, x: 82, y: 66, sway: [['jaw', 6]], cast: {},
+  attack: { root: [[0, 0], [.3, 0, 0, -8, .95, 1.05], [.45, 1, 0, 6, 1.1, .92, 'o'], [.7, 1], [1, 0]], parts: { jaw: [[0, 0], [.3, 35], [.45, 0, 'o'], [.6, 30], [.7, 0, 'o'], [1, 0]] },
+    ev: [[.45, 'hit', 1.2], [.45, 'arc', -40, -40, 50, -140, -220, 8], [.7, 'hit', .6, 'spark']] } };
+const ALL = [BOSS, ...UNITS];
+const PK = { spark: ['#fff3b0', 140, 40, 2.5, .3], coral: ['#ff7e6b', 150, 160, 4, .6], rock: ['#7a6650', 170, 260, 5, .7], dust: ['#9c8f7a', 50, -20, 8, .7],
+  ink: ['#3a1d66', 140, 160, 5, .6], venom: ['#39d98a', 130, 150, 3.5, .6], bubble: ['#bfeaff', 80, -110, 4, .9, true], feather: ['#e6eef2', 90, 50, 4, 1],
+  pearl: ['#ffffff', 110, 0, 2.5, .5], bolt: ['#7df4ff', 170, 0, 2, .3], water: ['#7fe7ff', 120, 60, 3, .5], rust: ['#a0623a', 140, 180, 3.5, .6],
+  void: ['#ff3dcb', 130, 40, 3, .5], soul: ['#5ff2e0', 90, -60, 2.5, .8], beam: ['#ff7be6', 160, 0, 2.5, .35], harpoon: ['#d9a441', 60, 0, 1.5, .25], lure: ['#ffe680', 90, -20, 3, .6] };
+const PROJ = { ink: ['#5b2aa8', 8, 120], pearl: ['#ffffff', 6, 60], water: ['#7fe7ff', 7, 50], harpoon: ['#d9a441', 4, 6], lure: ['#ffe680', 11, 30], void: ['#ff3dcb', 6, 70] };
+function beam(a, b, m) {
+  [['#ff3dcb', 14 * m, .35], ['#ff7be6', 6 * m, .9], ['#fff', 2 * m, 1]].forEach(([c, w, op]) => anim(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', opacity: op, filter: 'url(#glow)' }),
+    [{ opacity: op, strokeWidth: `${w * .3}px` }, { opacity: op, strokeWidth: `${w}px`, offset: .15 }, { opacity: op * .6, offset: .5 }, { opacity: op, offset: .65 }, { opacity: 0, strokeWidth: `${w * .2}px` }], 420 * Math.max(1, m * .7)));
+  screenFlash('#ff3dcb');
+}
+function tether(a, b) { anim(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#d9a441', 'stroke-width': 2.5, 'stroke-dasharray': '5 3' }), [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 900); }
+const stage = document.getElementById('stage'), ov = document.getElementById('ov'), card = document.createElement('div');
+const NS = 'http://www.w3.org/2000/svg', VB = 140 / 120;
+let speed = 1, selected = UNITS[1];
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+function svgEl(tag, attrs, parent = ov) { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); parent.appendChild(el); return el; }
+function anim(el, frames, ms, opts = {}) { const a = el.animate(frames, { duration: ms / speed, easing: 'cubic-bezier(.15,.7,.4,1)', ...opts }); if (!opts.fill) a.onfinish = () => el.remove(); return a; }
+
+/* ---------- clips ---------- */
+const ease = (u, snap) => snap ? 1 - (1 - u) ** 4 : u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+function sample(keys, t, defs) {
+  const val = (k) => defs.map((d, i) => (typeof k[i + 1] === 'number' ? k[i + 1] : d));
+  if (!keys || !keys.length) return defs;
+  if (t <= keys[0][0]) return val(keys[0]);
+  for (let i = 1; i < keys.length; i++) {
+    const b = keys[i];
+    if (t > b[0]) continue;
+    const a = keys[i - 1], u = ease((t - a[0]) / (b[0] - a[0] || 1), b.at(-1) === 'o'), va = val(a), vb = val(b);
+    return va.map((x, j) => x + (vb[j] - x) * u);
+  }
+  return val(keys.at(-1));
+}
+const swing = (amp, d, s) => [[0, -amp * s], [d / 2, amp * s], [d, -amp * s]];
+function clips(u) {
+  const sway = (k, d) => Object.fromEntries(u.sway.map(([n, a], i) => [n, swing(a * k, d, i % 2 ? 1 : -1)]));
+  const fy = u.float ? -10 : 0;
+  const pose = (k) => Object.fromEntries(Object.entries(u.cast).map(([n, a]) => [n, [[0, 0], [.3, a * k], [.9, a * k], [1, -a * .3 * k, 'o'], [1.3, 0]]]));
+  const c = {
+    idle: { loop: true, root: [[0, 0, 0, 0, 1, 1], [1.2, 0, fy, 0, 1.02, .97], [2.4, 0, 0, 0, 1, 1]], parts: sway(1, 2.4) },
+    walk: { root: [[0, 0], [.25, .06, -8, 4], [.5, .12], [.75, .06, -8, -4], [1, 0]],
+      parts: { ...sway(2.5, .5), legL: swing(20, .5, 1), legR: swing(20, .5, -1), legs: swing(14, .25, 1), wing: swing(30, .25, 1) } },
+    attack: u.attack,
+    cast: { root: [[0, 0], [.3, 0, -28, 0, 1.05, 1.05], [.9, 0, -32, 0, 1.08, 1.08], [1, 0, 4, 0, 1.2, .8, 'o'], [1.3, 0]], parts: pose(1),
+      ev: [[.15, 'glow', 1], [.2, 'charge'], [.5, 'charge'], [1, 'aura'], [1, 'burst', u.fx, 0, -u.mid, 24], [1, 'castHit'], [1.25, 'glow', 0]] },
+    death: { root: [[0, 0], [.12, 0, -12, -8, 1.1, .9], [.6, 0, 8, 80, .8, .8]], ev: [[.05, 'burst', 'ink', 0, -30, 14], [.1, 'fade'], [1.6, 'revive']] },
+  };
+  for (const [name, clip] of Object.entries(c)) {
+    clip.name = name;
+    const times = [...(clip.root || []), ...Object.values(clip.parts || {}).flat(), ...(clip.ev || [])].map((k) => k[0]);
+    clip.dur = clip.dur ?? Math.max(...times);
+  }
+  return c;
+}
+
+/* ---------- units ---------- */
+function mount(u) {
+  u.k = VB * u.size; u.color = css(u.trait); u.hp = 1; u.mp = Math.random() * .5; u.alive = true; u.kick = 0; u.hold = 0;
+  u.el = document.createElement('div');
+  u.el.className = `unit${u.enemy ? ' enemy' : ''}`;
+  u.el.style.cssText = `left:${u.x}%;top:${u.y}%;--size:${u.size};z-index:${u.y};--c:${u.color}`;
+  u.el.innerHTML = `<div class="ring"></div><svg viewBox="-60 -110 120 120"><g class="root">${ART[u.id]}<circle data-m="center" cx="0" cy="${-u.mid}" r=".1" fill="none"/><circle data-m="feet" cx="0" cy="0" r=".1" fill="none"/></g><g class="fxl"></g></svg>
+    <div class="bars"><i style="width:100%"></i>${u.enemy ? '' : '<u></u>'}</div><div class="tag">${u.enemy ? u.name : '★'.repeat(1 + (u.cost > 3))}</div>`;
+  stage.appendChild(u.el);
+  u.svg = u.el.querySelector('svg'); u.rootEl = u.el.querySelector('.root'); u.fxl = u.el.querySelector('.fxl');
+  u.parts = [...u.el.querySelectorAll('[data-p]')].map((el) => ({ n: el.dataset.p, el, o: el.dataset.o.split(',').map(Number) }));
+  if (u.mouth) svgEl('circle', { 'data-m': 'mouth', cx: u.mouth[1], cy: u.mouth[2], r: .1, fill: 'none' }, u.el.querySelector(`[data-p="${u.mouth[0]}"]`));
+  u.mk = (m) => u.el.querySelector(`[data-m="${u.mouth || m !== 'mouth' ? m : 'center'}"]`);
+  u.clips = clips(u);
+  u.el.onclick = () => select(u);
+  setClip(u, 'idle');
+  mana(u);
+}
+function pt(u, m) { const r = u.mk(m).getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2 }; }
+function setClip(u, name) {
+  u.clip = u.clips[name]; u.t = -1e-6; u.ghostUntil = -1;
+  u.el.style.zIndex = name === 'idle' ? u.y : 300;
+}
+function act(u, name) {
+  if (!u.alive && name !== 'idle') return;
+  u.target = u.enemy ? pick(UNITS.filter((x) => x.alive)) : BOSS;
+  if (u.target) {
+    const a = pt(u, 'feet'), b = pt(u.target, 'feet'), dir = Math.sign(b.x - a.x) || 1, stop = u.enemy ? 70 : 110 + 45 * u.size;
+    u.reach = { x: (b.x - dir * stop - a.x) / u.k, y: (b.y - a.y) / u.k };
+  }
+  setClip(u, name);
+  if (name === 'attack') { u.mp = Math.min(1, u.mp + .34); mana(u); }
+  if (name === 'cast') { u.mp = 0; mana(u); }
+}
+function step(u, dt) {
+  if (u.hold > 0) u.hold -= dt;
+  else {
+    const prev = u.t, c = u.clip;
+    u.t += dt * speed;
+    for (const e of c.ev || []) if (e[0] > prev && e[0] <= u.t) EV[e[1]](u, ...e.slice(2));
+    if (u.t >= c.dur && u.clip === c) { if (c.loop) u.t %= c.dur; else setClip(u, 'idle'); }
+  }
+  if (u.t < u.ghostUntil && u.t - (u.lastGhost ?? -1) > .03) { ghost(u); u.lastGhost = u.t; }
+  u.kick *= Math.exp(-dt * 12);
+  pose(u);
+}
+function pose(u) {
+  const c = u.clip, r = u.reach ?? { x: 0, y: 0 };
+  const [f, y, rot, sx, sy] = sample(c.root, u.t, [0, 0, 0, 1, 1]);
+  const x = f * r.x + u.kick, yy = f * r.y + y + (u.float ? -12 : 0);
+  u.pos = { x, y: yy };
+  u.rootEl.setAttribute('transform', `translate(${x} ${yy}) translate(0 ${-u.mid}) rotate(${rot}) translate(0 ${u.mid}) scale(${sx} ${sy})`);
+  for (const { n, el, o } of u.parts) {
+    const [pr, tx, ty, s] = sample(c.parts?.[n], u.t, [0, 0, 0, 1]);
+    el.setAttribute('transform', `translate(${tx + o[0]} ${ty + o[1]}) rotate(${pr}) scale(${s}) translate(${-o[0]} ${-o[1]})`);
+  }
+}
+const bars = (u) => (u.el.querySelector('.bars i').style.width = `${Math.max(0, u.hp) * 100}%`);
+const mana = (u) => { const m = u.el.querySelector('.bars u'); if (m) m.style.width = `${u.mp * 100}%`; };
+
+/* ---------- fx ---------- */
+function particles(p, kind, n, scale = 1) {
+  const [c, sp, g, r, life, hollow] = PK[kind] ?? PK.spark;
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), d = sp * rnd(.4, 1.2) * scale;
+    const dx = Math.cos(a) * d, dy = kind === 'dust' ? -Math.abs(Math.sin(a)) * d * .3 : Math.sin(a) * d;
+    const el = svgEl('circle', { cx: p.x, cy: p.y, r: r * rnd(.6, 1.4) * scale, fill: hollow ? 'none' : c, stroke: hollow ? c : 'none', 'stroke-width': 1.5 });
+    anim(el, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${dx * .7}px,${dy * .7}px)`, opacity: .9, offset: .5 }, { transform: `translate(${dx}px,${dy + g}px)`, opacity: 0 }], life * 1000);
+  }
+}
+function converge(p, col) {
+  for (let i = 0; i < 10; i++) {
+    const a = rnd(0, Math.PI * 2), d = rnd(30, 60), el = svgEl('circle', { cx: p.x + Math.cos(a) * d, cy: p.y + Math.sin(a) * d, r: 2.5, fill: col, filter: 'url(#glow)' });
+    anim(el, [{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translate(${-Math.cos(a) * d}px,${-Math.sin(a) * d}px)`, opacity: .2 }], 260, { easing: 'ease-in' });
+  }
+}
+function impact(p, mult, col) {
+  const star = Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2 + rnd(0, .4), r = (i % 2 ? 10 : 34) * mult; return `${p.x + Math.cos(a) * r},${p.y + Math.sin(a) * r}`; }).join(' ');
+  anim(svgEl('polygon', { points: star, fill: '#fff8d0' }), [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], 110, { easing: 'steps(2)' });
+  anim(svgEl('circle', { cx: p.x, cy: p.y, r: 6, fill: 'none', stroke: col, 'stroke-width': 4, filter: 'url(#glow)' }), [{ r: '6px', opacity: 1 }, { r: `${50 * mult}px`, opacity: 0 }], 300);
+}
+function ripple(p, col) { anim(svgEl('ellipse', { cx: p.x, cy: p.y, rx: 10, ry: 3, fill: 'none', stroke: col, 'stroke-width': 4 }), [{ rx: '10px', ry: '3px', opacity: 1 }, { rx: '160px', ry: '45px', opacity: 0 }], 550); }
+function shake(amt) { stage.animate([0, 1, 2, 3, 4].map((i) => ({ transform: `translate(${rnd(-1, 1) * amt * 12 / (i + 1)}px,${rnd(-1, 1) * amt * 10 / (i + 1)}px)` })).concat([{ transform: 'none' }]), { duration: 260 / speed }); }
+function screenFlash(col) { anim(svgEl('rect', { x: 0, y: 0, width: '100%', height: '100%', fill: col }), [{ opacity: .22 }, { opacity: 0 }], 140); }
+function lightning(a, b, col) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+  const pts = Array.from({ length: 10 }, (_, i) => { const k = i / 9, j = i && i < 9 ? rnd(-22, 22) : 0; return `${a.x + (b.x - a.x) * k + nx * j},${a.y + (b.y - a.y) * k + ny * j}`; }).join(' ');
+  [[col, 7], ['#fff', 2]].forEach(([c, w]) => anim(svgEl('polyline', { points: pts, fill: 'none', stroke: c, 'stroke-width': w, filter: 'url(#glow)' }), [{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: .6 }, { opacity: 0 }], 280, { easing: 'steps(5)' }));
+  screenFlash(col);
+}
+function fly(a, b, kind, onArrive) {
+  const [col, r, lift] = PROJ[kind], el = svgEl('circle', { r, fill: col, stroke: '#fff', 'stroke-width': 1.5, filter: 'url(#glow)' });
+  const c = { x: (a.x + b.x) / 2 + rnd(-40, 40), y: Math.min(a.y, b.y) - lift * rnd(.6, 1.3) };
+  let k = 0, last = performance.now(), trail = 0;
+  (function frame(now) {
+    k += ((now - last) / 1000) * speed / .38; last = now;
+    const q = Math.min(1, k), x = (1 - q) ** 2 * a.x + 2 * (1 - q) * q * c.x + q * q * b.x, y = (1 - q) ** 2 * a.y + 2 * (1 - q) * q * c.y + q * q * b.y;
+    el.setAttribute('cx', x); el.setAttribute('cy', y);
+    if (now - trail > 25) { particles({ x, y }, kind, 1, .35); trail = now; }
+    if (q < 1) requestAnimationFrame(frame); else { el.remove(); onArrive(); }
+  })(last);
+}
+function ghost(u) { const g = u.rootEl.cloneNode(true); g.classList.add('ghost'); g.style.setProperty('--c', u.color); u.rootEl.before(g); anim(g, [{ opacity: .5 }, { opacity: 0 }], 260); }
+function arc(u, cx, cy, r, a0, a1, w) {
+  const x = u.pos.x + cx, y = u.pos.y + cy, span = Math.max(-359, Math.min(359, a1 - a0)), e = a0 + span, rad = Math.PI / 180;
+  const d = `M${x + r * Math.cos(a0 * rad)} ${y + r * Math.sin(a0 * rad)} A${r} ${r} 0 ${Math.abs(span) > 180 ? 1 : 0} ${span > 0 ? 1 : 0} ${x + r * Math.cos(e * rad)} ${y + r * Math.sin(e * rad)}`;
+  const len = (r * Math.abs(span) * rad).toFixed(1);
+  [[u.color, w * 1.8, .6], ['#fff', w * .5, 1]].forEach(([c, sw, op]) => {
+    const p = svgEl('path', { d, fill: 'none', stroke: c, 'stroke-width': sw, 'stroke-linecap': 'round', opacity: op, 'stroke-dasharray': len, filter: 'url(#glow)' }, u.fxl);
+    anim(p, [{ strokeDashoffset: len, opacity: op }, { strokeDashoffset: 0, opacity: op, offset: .3 }, { strokeDashoffset: 0, opacity: 0 }], 320);
+  });
+}
+function number(p, amount, crit) {
+  const n = document.createElement('div');
+  n.className = `num${crit ? ' crit' : ''}`; n.textContent = amount; n.style.left = `${p.x + rnd(-20, 20)}px`; n.style.top = `${p.y - 30}px`;
+  stage.appendChild(n);
+  anim(n, [{ transform: 'translate(-50%,0) scale(1.6)' }, { transform: 'translate(-50%,-18px) scale(1)', offset: .2 }, { transform: 'translate(-50%,-60px)', opacity: 0 }], 850);
+}
+function hit(u, mult = 1, kind = u.fx, ranged = false) {
+  const t = u.target;
+  if (!t || !t.alive) return;
+  const at = pt(t, 'center'), from = pt(u, 'feet'), crit = mult >= 1.5;
+  impact(at, mult, u.color); particles(at, kind, Math.round(7 * mult) + 3);
+  number(at, Math.round((50 + (u.cost ?? 4) * 22) * mult * rnd(.9, 1.1)), crit);
+  t.hold = Math.min(.14, .05 * mult); if (!ranged) u.hold = t.hold;
+  t.kick += (Math.sign(at.x - from.x) || 1) * 10 * mult / t.k;
+  t.el.classList.add('flash'); setTimeout(() => t.el.classList.remove('flash'), 70 / speed);
+  if (crit) { shake(.3 * mult); ripple(pt(t, 'feet'), u.color); }
+  t.hp -= t.enemy ? .02 * mult : .12 * mult;
+  if (t.enemy && t.hp <= 0) t.hp = 1;
+  bars(t);
+  if (!t.enemy && t.hp <= 0) { t.alive = false; setClip(t, 'death'); }
+}
+const EV = {
+  hit: (u, m, k) => hit(u, m, k),
+  arc, ghost: (u, d) => (u.ghostUntil = u.t + d), shake: (u, a) => shake(a),
+  dust: (u) => particles(pt(u, 'feet'), 'dust', 6),
+  ripple: (u) => ripple(pt(u.target, 'feet'), u.color),
+  burst: (u, kind, x, y, n) => { const f = pt(u, 'feet'); particles({ x: f.x + x * u.k, y: f.y + y * u.k }, kind, n); },
+  charge: (u) => converge(pt(u, 'mouth'), u.color),
+  glow: (u, on) => u.el.classList.toggle('glow', !!on),
+  aura: (u) => { const p = pt(u, 'center'); [0, 120].forEach((d) => anim(svgEl('circle', { cx: p.x, cy: p.y, r: 10, fill: 'none', stroke: u.color, 'stroke-width': 5, filter: 'url(#glow)' }), [{ r: '10px', opacity: 1 }, { r: '150px', opacity: 0 }], 600, { delay: d / speed })); },
+  castHit: (u) => { hit(u, 2.2, u.fx, true); screenFlash(u.color); },
+  shot: (u, kind, m) => {
+    if (!u.target?.alive) return;
+    const a = pt(u, 'mouth'), b = pt(u.target, 'center');
+    if (kind === 'beam') { beam(a, b, m); hit(u, m, 'beam', true); return; }
+    if (kind === 'harpoon') tether(a, b);
+    if (kind === 'bolt') { lightning(a, b, u.color); hit(u, m, 'bolt', true); } else fly(a, b, kind, () => hit(u, m, kind, true));
+  },
+  fade: (u) => (u.fadeAnim = u.svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600 / speed, fill: 'forwards' })),
+  revive: (u) => { u.fadeAnim?.cancel(); u.alive = true; u.hp = 1; bars(u); particles(pt(u, 'center'), 'bubble', 10); },
+};
+
+/* ---------- UI ---------- */
+function select(u) {
+  if (u.enemy) return;
+  UNITS.forEach((x) => x.el.classList.toggle('sel', x === u));
+  selected = u;
+  card.innerHTML = `<h3>${u.name}</h3><p class="ep">${u.epithet} · ${u.kind}</p><p style="color:var(--cost-${u.cost})">${u.cost} gold · ${u.traits} · ${u.role}</p>
+    <p class="sw">${u.palette.map((c) => `<i style="background:${c}" title="${c}"></i>`).join('')}</p><p><b>Silhouette hook:</b> ${u.key}</p>
+    <p><b>Combo (${u.clips.attack.dur.toFixed(1)} s):</b> ${u.desc}</p><p><b>Ability:</b> ${u.ability}</p><p class="ep">“${u.lore}”</p>`;
+}
+ALL.forEach(mount);
+card.id = 'card'; stage.appendChild(card); select(selected);
+document.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => {
+  const s = b.dataset.s;
+  if (s === 'hit') { BOSS.target = selected; hit(BOSS, 1, 'spark'); } else if (s === 'death') { selected.alive = false; setClip(selected, 'death'); } else act(selected, s);
+}));
+const auto = document.getElementById('auto');
+auto.onclick = () => auto.classList.toggle('on');
+document.getElementById('sil').onclick = (e) => { e.target.classList.toggle('on'); stage.classList.toggle('silhouette'); };
+document.querySelectorAll('.spd').forEach((b) => (b.onclick = () => { document.querySelectorAll('.spd').forEach((x) => x.classList.toggle('on', x === b)); speed = Number(b.dataset.v); }));
+let last = performance.now();
+requestAnimationFrame(function tick(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; ALL.forEach((u) => step(u, dt)); requestAnimationFrame(tick); });
+(function loop() {
+  if (auto.classList.contains('on')) {
+    const free = UNITS.filter((u) => u.alive && u.clip.name === 'idle');
+    if (Math.random() < .18 && BOSS.clip.name === 'idle') act(BOSS, 'attack');
+    else if (free.length) { const u = pick(free); act(u, u.mp >= 1 ? 'cast' : 'attack'); }
+  }
+  setTimeout(loop, 650 / speed);
+})();
+</script>
+</body>
+</html>

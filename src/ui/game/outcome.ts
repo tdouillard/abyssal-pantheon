@@ -1,14 +1,19 @@
-// Round results and the end of a run: banner text, achievements, banking pearls and leaving the game.
+// Round results and the end of a run: combat sounds, banner text, achievements, banking pearls and leaving the game.
+import { Sfx } from '../../audio/sounds';
 import { MERGE } from '../../config/balance';
+import { bossForecast } from '../../core/combat/bossForecast';
+import type { CombatSim } from '../../core/combat/sim';
+import { EventKind, type CombatEvent } from '../../core/combat/types';
 import type { Content } from '../../core/content';
 import type { WaveDef } from '../../core/content/wave';
 import { bankRun } from '../../core/meta';
 import type { RoundReport } from '../../core/run/rounds';
 import { ownedUnits, RunOutcome, type RunState } from '../../core/run/state';
 import { BossId } from '../../data/ids';
-import { t } from '../../i18n';
+import { t, text } from '../../i18n';
 import { Achievement } from '../../platform/platform';
 import { ScreenId, type AppContext } from '../context';
+import type { Hud } from './hud';
 
 const BOSS_ACHIEVEMENT: Record<string, Achievement> = {
   [BossId.Kraken]: Achievement.KrakenSlain,
@@ -39,4 +44,21 @@ export function finishRun(ctx: AppContext, state: RunState): void {
   ctx.saves.clearRun();
   ctx.saveMeta();
   ctx.navigate(ScreenId.End, { ended: { state, pearls } });
+}
+
+/** Sounds, boss-phase banners and the boss band readout for the combat events of one frame. */
+export function reactToCombat(ctx: AppContext, hud: Hud, events: readonly CombatEvent[], sim: CombatSim): void {
+  for (const event of events) {
+    if (event.kind === EventKind.Damage) ctx.audio.play(event.crit ? Sfx.Crit : Sfx.Hit);
+    else if (event.kind === EventKind.Cast) ctx.audio.play(Sfx.Cast);
+    else if (event.kind === EventKind.Death) ctx.audio.play(Sfx.Death);
+    else if (event.kind === EventKind.Hazard) ctx.audio.play(Sfx.Hazard);
+    else if (event.kind === EventKind.Phase && sim.sim.boss) {
+      const boss = sim.sim.boss.def;
+      ctx.audio.bossPhase(boss.id);
+      hud.setBossPhase(event.index);
+      if (event.index > 0) hud.showBanner(text.bossPhase(boss.id, event.index), t('tip.phase', { n: event.index + 1, name: text.boss(boss.id) }), true);
+    }
+  }
+  if (sim.sim.boss) hud.setBossForecast(bossForecast(sim.sim));
 }

@@ -11,7 +11,8 @@ import {
   type WorldDef,
 } from '../core/content/world';
 import { add, blind, buff, magic, mul, sec, stun } from './fx';
-import { HazardId, UnitId, WorldId as W } from './ids';
+import { HazardId, UnitId, WorldId as W, type WorldId } from './ids';
+import { gradeOf } from './worldGrades';
 
 const hazard = (id: string, every: number, telegraph: number, pattern: HazardPattern, count: number, effects: HazardDef['effects']): BoardRule => ({
   kind: R.Hazard,
@@ -34,11 +35,11 @@ const ROWS: Row[] = [
   [W.SargassoGraveyard, M.Ship, ['#D9C9A0', '#8A6A3A', '#2E2114', '#E0563A', '#8FD0B0'], 0.1, { kind: R.Features, feature: F.Wreck, count: 6, value: 0 }],
   [W.StormDomain, M.Pyramid, ['#6B4FC4', '#3A2470', '#1A0F33', '#3DF0FF', '#FFD23F'], 0, hazard(HazardId.Lightning, 6, 1.25, HazardPattern.Densest, 1, [magic(280)])],
   [W.WhalefallMeadow, M.Bones, ['#F5C6D0', '#6A7FB0', '#141C3A', '#FFE08A', '#FF7A9E'], 0.75, { kind: R.HealLowest, everyTicks: sec(1), pctMaxHp: 0.02 }],
-  [W.BioluminescentCaverns, M.Coral, ['#151A3A', '#0A0D22', '#03040C', '#00F5D4', '#F15BB5'], 0.8, { kind: R.Features, feature: F.Glow, count: 6, value: 20 }],
+  [W.BioluminescentCaverns, M.Coral, ['#1A2150', '#141A42', '#05061A', '#00F5D4', '#F15BB5'], 0.8, { kind: R.Features, feature: F.Glow, count: 6, value: 20 }],
   [W.PoseidonsVault, M.Ruins, ['#E0A458', '#1B2A6B', '#0A1030', '#F2CC6B', '#E8552D'], 1, { kind: R.Features, feature: F.Treasure, count: 4, value: 0 }, true],
   [W.InkSea, M.Tentacle, ['#E9E4D8', '#8C8A84', '#161616', '#D7263D', '#3F7CAC'], 0.35, hazard(HazardId.InkCloud, 5, 1, HazardPattern.Random, 4, [blind(2)])],
   [W.MirrorLagoon, M.Jelly, ['#FFD6E8', '#B8A9F0', '#3B2F7A', '#FFF3B0', '#7DE2D1'], 0.15, { kind: R.Mirror }],
-  [W.BloodTide, M.Kelp, ['#FF9B85', '#B3243B', '#2B0A14', '#FFD23F', '#4DE1C1'], 0.65, { kind: R.GlobalMods, mods: [add(S.Omnivamp, 15)] }],
+  [W.BloodTide, M.Kelp, ['#E8806E', '#6A1B3A', '#1A0610', '#FFD23F', '#4DE1C1'], 0.65, { kind: R.GlobalMods, mods: [add(S.Omnivamp, 15)] }],
   [W.SleepersThreshold, M.Tentacle, ['#4A2F7A', '#221238', '#0A0612', '#B6FF3D', '#FF3DCB'], 0.95, { kind: R.Charm, everyTicks: sec(6), durationTicks: sec(3) }],
   [W.TiamatsBrine, M.Vents, ['#E3C98A', '#3F8F8A', '#1F2E2B', '#2DE0C0', '#E26D3D'], 0.9, { kind: R.Features, feature: F.Brine, count: 5, value: 0 }],
 ];
@@ -48,6 +49,7 @@ export const WORLDS: readonly WorldDef[] = ROWS.map(([id, motif, [top, mid, base
   id,
   motif,
   palette: { top, mid, base, accentA, accentB },
+  grade: gradeOf(id as WorldId),
   depth,
   rule,
   realm,

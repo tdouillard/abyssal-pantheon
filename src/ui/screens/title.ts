@@ -2,11 +2,13 @@
 import { Sfx } from '../../audio/sounds';
 import { RunOutcome } from '../../core/run/state';
 import { WorldId } from '../../data/ids';
-import { t, text } from '../../i18n';
+import { t } from '../../i18n';
 import { Cls } from '../classes';
 import { button } from '../components/basic';
 import { applyZoneTokens, ScreenId, type AppContext, type NavArgs, type Screen } from '../context';
 import { h } from '../dom';
+import { unlockTargetName } from '../game/requirements';
+import { openVoyage } from '../game/voyage';
 
 /** Worlds the title screen cycles through, one per visit. */
 const TITLE_WORLDS = [WorldId.SunlitShallows, WorldId.BioluminescentCaverns, WorldId.SunkenRuins, WorldId.StormDomain, WorldId.HadalTrench] as const;
@@ -17,7 +19,7 @@ export function titleScreen(ctx: AppContext): Screen {
   ctx.scene.setWorld(world);
   ctx.scene.setBoss(null);
   applyZoneTokens(world);
-  ctx.audio.setDepth(world.depth);
+  ctx.audio.setZone(world.id, world.depth);
   const saved = ctx.saves.loadRun();
   const go = (screen: ScreenId, args?: NavArgs) => () => {
     ctx.audio.unlock();
@@ -45,8 +47,7 @@ export function endScreen(ctx: AppContext, args: NavArgs): Screen {
   const victory = ended?.state.outcome === RunOutcome.Victory;
   const stats = ended?.state.stats;
   const unlocked = (ended?.state.earnedUnlocks ?? []).map((id) => {
-    const target = ctx.content.unlocks.get(id).targetId;
-    const name = ctx.content.units.has(target) ? text.unit(target) : ctx.content.worlds.has(target) ? text.worldName(target) : ctx.content.bosses.has(target) ? text.boss(target) : text.augment(target);
+    const name = unlockTargetName(ctx.content, ctx.content.unlocks.get(id).targetId);
     return h('p', { text: t('end.unlocked', { name }) });
   });
   ctx.audio.play(victory ? Sfx.Victory : Sfx.Defeat);
@@ -62,6 +63,8 @@ export function endScreen(ctx: AppContext, args: NavArgs): Screen {
       stats ? h('p', { text: t('end.stats', { won: stats.roundsWon, lost: stats.roundsLost, bosses: stats.bossesKilled, gold: stats.goldEarned }) }) : null,
       h('p', { cls: Cls.Gold, text: t('end.pearls', { n: ended?.pearls ?? 0 }) }),
       ...unlocked,
+      stats ? button(t('voyage.title'), () => openVoyage(ctx.content, stats)) : null,
+      ' ',
       button(t('end.title'), () => ctx.navigate(ScreenId.Title), { primary: true }),
     ),
   );

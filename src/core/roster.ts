@@ -4,6 +4,7 @@ import type { Content } from './content';
 import { AugmentEffectKind } from './content/augment';
 import { augmentSum } from './economy';
 import {
+  canManage,
   fail,
   FailReason,
   OK,
@@ -52,7 +53,7 @@ function setAt(state: RunState, ref: SlotRef, unit: UnitInstance | null): void {
 
 /** Moves a unit, swapping with whatever occupies the destination. */
 export function moveUnit(state: RunState, content: Content, from: SlotRef, to: SlotRef): CommandResult {
-  if (state.phase !== Phase.Plan && state.phase !== Phase.Choice) return fail(FailReason.WrongPhase);
+  if (!canManage(state) && state.phase !== Phase.Choice) return fail(FailReason.WrongPhase);
   if (!validRef(from) || !validRef(to)) return fail(FailReason.Invalid);
   const moving = unitAt(state, from);
   if (!moving) return fail(FailReason.EmptySlot);

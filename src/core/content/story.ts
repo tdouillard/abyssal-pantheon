@@ -21,6 +21,7 @@ export const OutcomeKind = {
   Progress: 'progress',
   Realm: 'realm',
   ReplaceBoss: 'replaceBoss',
+  Chapter: 'chapter',
 } as const;
 export type OutcomeKind = (typeof OutcomeKind)[keyof typeof OutcomeKind];
 
@@ -38,6 +39,7 @@ export const RunFlag = {
   SkipWave: 'skipWave',
   StormCurse: 'stormCurse',
   CarrierHaste: 'carrierHaste',
+  WickLamp: 'wickLamp',
 } as const;
 export type RunFlag = (typeof RunFlag)[keyof typeof RunFlag];
 
@@ -48,7 +50,8 @@ type AmountKinds =
   | typeof OutcomeKind.Components
   | typeof OutcomeKind.CompletedItems
   | typeof OutcomeKind.InterestCap
-  | typeof OutcomeKind.Progress;
+  | typeof OutcomeKind.Progress
+  | typeof OutcomeKind.Chapter;
 
 export type Outcome =
   | { kind: AmountKinds; amount: number }
@@ -77,6 +80,10 @@ export interface ChoiceRequirement {
   readonly minGold?: number;
   /** Id of a choice of this story that must have been picked earlier. */
   readonly picked?: string;
+  /** Meta unlock owned at the start of the run or earned during it (the hidden-ending gate). */
+  readonly unlock?: string;
+  /** Run flag that must be active (for example Wick's lamp). */
+  readonly flag?: RunFlag;
 }
 
 /** Text lives at `story.<id>.choice.<choiceId>.label|outcome`. */
@@ -88,17 +95,33 @@ export interface StoryChoice {
   readonly ends?: boolean;
 }
 
-export const AnchorKind = { World: 'world', Boss: 'boss', Run: 'run' } as const;
+export const AnchorKind = { World: 'world', Boss: 'boss', Run: 'run', StageRound: 'stageRound' } as const;
 export type AnchorKind = (typeof AnchorKind)[keyof typeof AnchorKind];
 
 /** Where in the run the first beat lands. Beat offsets are added to it. */
 export type StoryAnchor =
   | { kind: typeof AnchorKind.World; worldIds: readonly string[] }
   | { kind: typeof AnchorKind.Boss; bossWaveId: string }
-  | { kind: typeof AnchorKind.Run };
+  | { kind: typeof AnchorKind.Run }
+  /** A fixed round of a stage (both 0-based), so beats survive changes to zone length. */
+  | { kind: typeof AnchorKind.StageRound; stage: number; round: number };
+
+/** CSS custom properties a speaker's portrait frame may use (design tokens, never hex). */
+export const AccentToken = { Brass: '--ui-brass-hi', ZoneA: '--zone-accent-a', ZoneB: '--zone-accent-b', Rune: '--ui-rune-glow' } as const;
+export type AccentToken = (typeof AccentToken)[keyof typeof AccentToken];
+
+/** Someone who talks in a story. The name lives in i18n at `speaker.<id>`; the portrait is generated from `portraitKey`. */
+export interface SpeakerDef {
+  readonly id: string;
+  /** Asset manifest key, for example `ui/portrait-wick`. */
+  readonly portraitKey: string;
+  readonly accent: AccentToken;
+}
 
 /** One event round of a story. Text lives at `story.<id>.beat.<n>`. */
 export interface StoryBeat {
+  /** Overrides the story's speaker for this beat only. */
+  readonly speaker?: string;
   /** Round offset from the story's anchor. */
   readonly offset: number;
   readonly choices: readonly StoryChoice[];
@@ -111,13 +134,23 @@ export interface StoryBeat {
 /** Text lives at `story.<id>.title|zone|length|hook|payoff`. */
 export interface StoryDef {
   readonly id: string;
+  /** Default speaker of every beat. */
+  readonly speaker: string;
   readonly icon: string;
   readonly accent: string;
   readonly gradient: readonly [string, string];
   readonly anchor: StoryAnchor;
   readonly beats: readonly StoryBeat[];
   readonly triggers?: ReadonlyArray<{ readonly on: StoryTrigger; readonly add: number }>;
+  /** Marks a spine story: always scheduled and exempt from STORY.maxPerRun. */
+  readonly spine?: { readonly chapter: number };
 }
+
+/** Speaker of a beat: its own override, else the story's. */
+export const beatSpeaker = (story: StoryDef, beat: number): string => story.beats[beat]?.speaker ?? story.speaker;
+
+/** Codex id of a spine chapter (1-based), shared by the run stats and the meta codex. */
+export const chapterKey = (chapter: number): string => `chapter${chapter}`;
 
 export const UnlockKind = { Unit: 'unit', Augment: 'augment', Realm: 'realm', Codex: 'codex' } as const;
 export type UnlockKind = (typeof UnlockKind)[keyof typeof UnlockKind];

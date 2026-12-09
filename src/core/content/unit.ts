@@ -5,19 +5,85 @@ import type { BaseStats } from './stats';
 export const UnitRole = { Shop: 'shop', Enemy: 'enemy', Summon: 'summon', BossPart: 'bossPart', Reward: 'reward' } as const;
 export type UnitRole = (typeof UnitRole)[keyof typeof UnitRole];
 
-export const BodyShape = { Humanoid: 'humanoid', Robed: 'robed', Beast: 'beast', Serpent: 'serpent', Construct: 'construct', Blob: 'blob' } as const;
-export type BodyShape = (typeof BodyShape)[keyof typeof BodyShape];
+/** Which model builder assembles the unit's pixel rig. */
+export const BodyPlan = {
+  Humanoid: 'humanoid',
+  Brute: 'brute',
+  Robed: 'robed',
+  Serpent: 'serpent',
+  Fish: 'fish',
+  Crab: 'crab',
+  Blob: 'blob',
+} as const;
+export type BodyPlan = (typeof BodyPlan)[keyof typeof BodyPlan];
 
-export const Gear = { None: 'none', Shield: 'shield', Sword: 'sword', Staff: 'staff', Trident: 'trident', Bow: 'bow', Lantern: 'lantern' } as const;
-export type Gear = (typeof Gear)[keyof typeof Gear];
+export const HeadPart = {
+  Crab: 'crab',
+  Fish: 'fish',
+  Shark: 'shark',
+  Skull: 'skull',
+  Jelly: 'jelly',
+  Helm: 'helm',
+  Knight: 'knight',
+  Hood: 'hood',
+  Eel: 'eel',
+  Angler: 'angler',
+  Siren: 'siren',
+} as const;
+export type HeadPart = (typeof HeadPart)[keyof typeof HeadPart];
 
-/** Parameters for the painted-stack placeholder sprite. Final art replaces it through the asset manifest. */
-export interface UnitLook {
-  readonly shape: BodyShape;
-  readonly gear: Gear;
-  readonly primary: string;
-  readonly secondary: string;
+export const WeaponPart = {
+  None: 'none',
+  Anchor: 'anchor',
+  Cutlass: 'cutlass',
+  Trident: 'trident',
+  Staff: 'staff',
+  Harpoon: 'harpoon',
+  Lantern: 'lantern',
+  Claws: 'claws',
+} as const;
+export type WeaponPart = (typeof WeaponPart)[keyof typeof WeaponPart];
+
+export const AttackStyle = { Melee: 'melee', Shoot: 'shoot', Cast: 'cast' } as const;
+export type AttackStyle = (typeof AttackStyle)[keyof typeof AttackStyle];
+
+/** Optional parts layered onto a body plan. */
+export const Extra = {
+  Carapace: 'carapace',
+  Pauldrons: 'pauldrons',
+  ClawOffhand: 'clawOffhand',
+  Shield: 'shield',
+  Tanks: 'tanks',
+  Kelp: 'kelp',
+  Cape: 'cape',
+  Crest: 'crest',
+  Fins: 'fins',
+  Spikes: 'spikes',
+} as const;
+export type Extra = (typeof Extra)[keyof typeof Extra];
+
+/** Base colours (#rrggbb) the rig turns into hue-shifted ramps. */
+export interface RigMaterials {
+  /** Skin, scales or shell. */
+  readonly main: string;
+  /** Lighter secondary surface (belly, chitin edges, bone). */
   readonly trim: string;
+  readonly cloth: string;
+  readonly metal: string;
+  /** Emissive eyes, orbs and lanterns. */
+  readonly glow: string;
+}
+
+/** Parameters for the generated pixel rig. Final sprite sheets replace it through the asset manifest. */
+export interface RigLook {
+  readonly body: BodyPlan;
+  readonly head: HeadPart;
+  readonly weapon: WeaponPart;
+  readonly style: AttackStyle;
+  readonly materials: RigMaterials;
+  readonly extras?: readonly Extra[];
+  /** Colour of slash smears, muzzle flashes and cast rings. */
+  readonly accent: string;
   readonly scale?: number;
 }
 
@@ -29,7 +95,7 @@ export interface UnitDef {
   readonly traits: readonly string[];
   readonly stats: BaseStats;
   readonly ability?: AbilityDef;
-  readonly look: UnitLook;
+  readonly look: RigLook;
   /** Cannot move (boss parts, totems). */
   readonly immobile?: boolean;
   /** Hidden from the shop until this meta unlock is owned. */

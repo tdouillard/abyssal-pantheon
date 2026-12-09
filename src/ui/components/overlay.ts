@@ -63,6 +63,10 @@ export interface ModalOptions {
   body?: Child;
   cards?: HTMLElement[];
   actions?: HTMLElement[];
+  /** Lays the actions out in a vertical column (for menus). */
+  stackedActions?: boolean;
+  /** Shrinks the box to fit small content such as a menu. */
+  compact?: boolean;
   /** Called on Escape / gamepad B. Omit for decisions that must be made. */
   onCancel?: () => void;
 }
@@ -78,13 +82,13 @@ export function openModal(options: ModalOptions): ModalHandle {
   open?.close();
   const box = h(
     'div',
-    { cls: [Cls.Panel, Cls.Modal], attrs: { role: 'dialog', 'aria-modal': 'true' } },
+    { cls: options.compact ? [Cls.Panel, Cls.Modal, Cls.ModalCompact] : [Cls.Panel, Cls.Modal], attrs: { role: 'dialog', 'aria-modal': 'true' } },
     h('h2', { cls: Cls.ModalTitle, text: options.title }),
     h('div', { cls: Cls.Divider }),
     options.hero,
     options.body ? h('div', { cls: Cls.ModalBody }, options.body) : null,
     options.cards ? h('div', { cls: Cls.ModalCards }, ...options.cards) : null,
-    options.actions ? h('div', { cls: Cls.ModalActions }, ...options.actions) : null,
+    options.actions ? h('div', { cls: options.stackedActions ? [Cls.ModalActions, Cls.ModalActionsStacked] : Cls.ModalActions }, ...options.actions) : null,
   );
   const backdrop = h('div', { cls: Cls.ModalBackdrop }, box);
   const onKey = (event: KeyboardEvent): void => {

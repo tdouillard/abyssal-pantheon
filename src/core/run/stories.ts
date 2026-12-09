@@ -2,32 +2,47 @@
 import { STORY } from '../../config/balance';
 import type { Rng } from '../../utils/rng';
 import type { Content } from '../content';
-import { AnchorKind, type StoryChoice, type StoryDef, type StoryTrigger } from '../content/story';
+import { AnchorKind, chapterKey, type StoryChoice, type StoryDef, type StoryTrigger } from '../content/story';
 import { traitStatuses } from '../traits';
 import { applyOutcomes } from './outcomes';
 import { totalRounds } from './route';
 import { PendingKind, type Pending, type RunState, type StoryProgress } from './state';
 
-function anchorRound(story: StoryDef, route: readonly string[], waves: readonly string[]): number {
+function anchorRound(content: Content, story: StoryDef, route: readonly string[], waves: readonly string[]): number {
   const anchor = story.anchor;
   if (anchor.kind === AnchorKind.Run) return 0;
+  if (anchor.kind === AnchorKind.StageRound) return stageRoundIndex(content, anchor.stage, anchor.round);
   if (anchor.kind === AnchorKind.Boss) return waves.indexOf(anchor.bossWaveId);
   return route.findIndex((worldId) => anchor.worldIds.includes(worldId));
 }
 
-/** Picks up to the per-run limit of stories whose beats fit the route without sharing a round. */
+/** Global index of a stage's round, or -1 when the stage or round does not exist. */
+function stageRoundIndex(content: Content, stage: number, round: number): number {
+  const target = content.stages[stage];
+  if (!target || round < 0 || round >= target.rounds.length) return -1;
+  return content.stages.slice(0, stage).reduce((sum, entry) => sum + entry.rounds.length, 0) + round;
+}
+
+/** Spine stories always run on their fixed rounds (sharing a round with a side story is fine); then random ones fill up to the per-run limit. */
 export function scheduleStories(content: Content, route: readonly string[], waves: readonly string[], rng: Rng): StoryProgress[] {
   const total = totalRounds(content);
   const usedRounds = new Set<number>();
   const scheduled: StoryProgress[] = [];
-  for (const story of rng.shuffle(content.stories.all())) {
-    if (scheduled.length >= STORY.maxPerRun) break;
-    const anchor = anchorRound(story, route, waves);
+  const all = content.stories.all();
+  const place = (story: StoryDef): boolean => {
+    const anchor = anchorRound(content, story, route, waves);
     const beatRounds = story.beats.map((beat) => anchor + beat.offset);
-    const fits = anchor >= 0 && beatRounds.every((round) => round >= 0 && round < total && !usedRounds.has(round));
-    if (!fits) continue;
-    beatRounds.forEach((round) => usedRounds.add(round));
+    const fits = anchor >= 0 && beatRounds.every((round) => round >= 0 && round < total && (story.spine || !usedRounds.has(round)));
+    if (!fits) return false;
+    if (!story.spine) beatRounds.forEach((round) => usedRounds.add(round));
     scheduled.push({ storyId: story.id, beatRounds, progress: 0, picks: {}, carrierUid: null, done: false });
+    return true;
+  };
+  all.filter((story) => story.spine).forEach(place);
+  let random = 0;
+  for (const story of rng.shuffle(all.filter((entry) => !entry.spine))) {
+    if (random >= STORY.maxPerRun) break;
+    if (place(story)) random += 1;
   }
   return scheduled;
 }
@@ -39,6 +54,8 @@ export function choiceAvailable(state: RunState, content: Content, progress: Sto
   if (need.maxProgress !== undefined && progress.progress > need.maxProgress) return false;
   if (need.minGold !== undefined && state.gold < need.minGold) return false;
   if (need.picked !== undefined && !progress.picks[need.picked]) return false;
+  if (need.unlock !== undefined && !state.unlocked.includes(need.unlock) && !state.earnedUnlocks.includes(need.unlock)) return false;
+  if (need.flag !== undefined && !state.flags[need.flag]) return false;
   if (need.trait) {
     const required = need.trait;
     const status = traitStatuses(state, content).find((entry) => entry.trait.id === required.traitId);
@@ -50,9 +67,14 @@ export function choiceAvailable(state: RunState, content: Content, progress: Sto
 /** Choices shown on a beat. Ones gated on progress or earlier picks are hidden; costs stay visible. */
 function visibleChoices(state: RunState, content: Content, progress: StoryProgress, choices: readonly StoryChoice[]): StoryChoice[] {
   return choices.filter((choice) => {
-    const costOnly: StoryChoice = { ...choice, requires: { ...choice.requires, minGold: undefined, trait: undefined } };
+    const costOnly: StoryChoice = { ...choice, requires: { ...choice.requires, minGold: undefined, trait: undefined, flag: undefined } };
     return choiceAvailable(state, content, progress, costOnly);
   });
+}
+
+function markChapterSeen(state: RunState, story: StoryDef): void {
+  const key = story.spine ? chapterKey(story.spine.chapter) : null;
+  if (key && !state.stats.chaptersSeen.includes(key)) state.stats.chaptersSeen.push(key);
 }
 
 /** Pending decisions for the story beats that land on the current round. */
@@ -63,6 +85,7 @@ export function storyPendings(state: RunState, content: Content): Pending[] {
     const def = content.stories.get(progress.storyId).beats[beat];
     if (progress.done || !def) continue;
     if (!state.stats.storiesSeen.includes(progress.storyId)) state.stats.storiesSeen.push(progress.storyId);
+    markChapterSeen(state, content.stories.get(progress.storyId));
     const visible = visibleChoices(state, content, progress, def.choices);
     const choiceIds = (def.auto ? visible.slice(0, 1) : visible).map((choice) => choice.id);
     pendings.push({ kind: PendingKind.Story, storyId: progress.storyId, beat, choiceIds, auto: Boolean(def.auto) });

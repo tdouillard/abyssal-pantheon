@@ -1,7 +1,7 @@
 // Shop units of cost 3, 4 and 5, including story and meta unlocks.
 import { TargetRule as T } from '../../core/content/effects';
 import { StatKey as S } from '../../core/content/stats';
-import { BodyShape, Gear, type UnitDef } from '../../core/content/unit';
+import { BodyPlan, Extra, HeadPart, WeaponPart, type UnitDef } from '../../core/content/unit';
 import { add, areaAllies, areaEnemies, buff, heal, knockback, magic, mana, mul, phys, poison, shield, stun, summon, trueDamage } from '../fx';
 import { TraitId as Tr, UnitId as U, UnlockId } from '../ids';
 import { Arch, shopUnit } from './archetypes';
@@ -14,7 +14,7 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.Leviathankin, Tr.Tidecaller],
     Arch.Tank,
     { target: T.Self, effects: [shield([300, 450, 750], 4), areaEnemies(1, magic([150, 225, 400]), knockback(1))] },
-    { look: { shape: BodyShape.Beast, gear: Gear.None, scale: 1.15 } },
+    { look: { body: BodyPlan.Fish, head: HeadPart.Shark, weapon: WeaponPart.None, extras: [Extra.Fins], scale: 1.15 } },
   ),
   shopUnit(
     U.ThunderRay,
@@ -22,7 +22,7 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.Storm, Tr.Abyssal],
     Arch.Fighter,
     { target: T.Self, effects: [areaEnemies(1, magic([220, 330, 550]))] },
-    { look: { shape: BodyShape.Beast, gear: Gear.None } },
+    { look: { body: BodyPlan.Fish, weapon: WeaponPart.None, extras: [Extra.Fins] } },
   ),
   shopUnit(U.BrassDiver, 3, [Tr.MechDiver, Tr.DrownedKnight], Arch.Bruiser, {
     target: T.Self,
@@ -58,7 +58,7 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.Spirit, Tr.CoralGuard],
     Arch.Support,
     { target: T.AllAllies, effects: [heal([120, 180, 300]), buff([mul(S.AttackSpeed, 0.2)], 4)] },
-    { unlockId: UnlockId.Lamplighter, look: { gear: Gear.Lantern } },
+    { unlockId: UnlockId.Lamplighter, look: { weapon: WeaponPart.Lantern, extras: [Extra.Cape] } },
   ),
   shopUnit(
     U.AtlanteanSentinel,
@@ -66,7 +66,7 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.MechDiver, Tr.CoralGuard],
     Arch.Tank,
     { target: T.Self, effects: [shield([400, 600, 1000], 5), areaAllies(1, buff([add(S.Armor, 30)], 5))] },
-    { unlockId: UnlockId.Atlantis, look: { shape: BodyShape.Construct } },
+    { unlockId: UnlockId.Atlantis, look: { head: HeadPart.Knight, weapon: WeaponPart.Trident, extras: [Extra.Shield, Extra.Pauldrons, Extra.Crest] } },
   ),
   // Cost 4
   shopUnit(
@@ -95,7 +95,7 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.CoralGuard, Tr.Leviathankin],
     Arch.Tank,
     { target: T.Self, effects: [shield([600, 900, 2000], 5), areaEnemies(1, buff([mul(S.AttackDamage, -0.3)], 5))] },
-    { look: { shape: BodyShape.Construct, scale: 1.25 } },
+    { look: { head: HeadPart.Crab, weapon: WeaponPart.Claws, extras: [Extra.Carapace, Extra.Spikes, Extra.Pauldrons], scale: 1.25 } },
   ),
   shopUnit(U.HydraHunter, 4, [Tr.AncientSerpent, Tr.Storm], Arch.Marksman, {
     target: T.CurrentTarget,
@@ -107,7 +107,7 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.Spirit, Tr.Tidecaller],
     Arch.Mage,
     { target: T.LowestHpEnemy, effects: [magic([450, 675, 1600])] },
-    { look: { shape: BodyShape.Blob } },
+    { look: { body: BodyPlan.Blob, weapon: WeaponPart.None, extras: [] } },
   ),
   shopUnit(
     U.Ironclad,
@@ -115,7 +115,7 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.MechDiver, Tr.CoralGuard],
     Arch.Marksman,
     { target: T.FarthestEnemy, effects: [areaEnemies(1, phys([300, 450, 1100], 0.5))] },
-    { unlockId: UnlockId.Ironclad, look: { shape: BodyShape.Construct } },
+    { unlockId: UnlockId.Ironclad, look: { body: BodyPlan.Brute, extras: [Extra.Tanks, Extra.Pauldrons] } },
   ),
   // Cost 5
   shopUnit(U.Tidemother, 5, [Tr.Tidecaller, Tr.Siren, Tr.Spirit], Arch.Support, {
@@ -128,7 +128,7 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.Abyssal, Tr.Leviathankin],
     Arch.Bruiser,
     { target: T.Self, effects: [areaEnemies(2, phys([350, 525, 2500], 1), knockback(1))] },
-    { look: { shape: BodyShape.Beast, gear: Gear.None, scale: 1.3 } },
+    { look: { body: BodyPlan.Blob, weapon: WeaponPart.None, extras: [Extra.Spikes], scale: 1.3 } },
   ),
   shopUnit(
     U.StormSerpent,
@@ -136,7 +136,7 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.Storm, Tr.AncientSerpent],
     Arch.Mage,
     { target: T.AllEnemies, effects: [magic([220, 330, 1500]), poison([30, 45, 200], 4)] },
-    { unlockId: UnlockId.StormSerpent, look: { shape: BodyShape.Serpent, gear: Gear.None, scale: 1.2 } },
+    { unlockId: UnlockId.StormSerpent, look: { body: BodyPlan.Serpent, weapon: WeaponPart.None, extras: [Extra.Fins, Extra.Crest], scale: 1.2 } },
   ),
   shopUnit(U.AbyssalKing, 5, [Tr.DrownedKnight, Tr.Abyssal], Arch.Fighter, {
     target: T.CurrentTarget,
@@ -148,6 +148,6 @@ export const SHOP_UNITS_HIGH: readonly UnitDef[] = [
     [Tr.MechDiver, Tr.Leviathankin, Tr.CoralGuard],
     Arch.Tank,
     { target: T.AllAllies, effects: [shield([250, 375, 1500], 5)] },
-    { look: { shape: BodyShape.Construct, scale: 1.35 } },
+    { look: { body: BodyPlan.Fish, head: HeadPart.Helm, weapon: WeaponPart.None, extras: [Extra.Fins, Extra.Tanks], scale: 1.35 } },
   ),
 ];

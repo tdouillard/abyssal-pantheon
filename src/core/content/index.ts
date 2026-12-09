@@ -2,7 +2,7 @@
 import type { Registry } from '../../utils/registry';
 import type { AugmentDef } from './augment';
 import type { ItemDef } from './item';
-import type { StoryDef, UnlockDef } from './story';
+import type { SpeakerDef, StoryDef, UnlockDef } from './story';
 import type { TraitDef } from './trait';
 import type { UnitDef } from './unit';
 import type { BossDef, StageDef, WaveDef } from './wave';
@@ -17,6 +17,7 @@ export interface Content {
   readonly bosses: Registry<BossDef>;
   readonly worlds: Registry<WorldDef>;
   readonly stories: Registry<StoryDef>;
+  readonly speakers: Registry<SpeakerDef>;
   readonly unlocks: Registry<UnlockDef>;
   readonly stages: readonly StageDef[];
 }

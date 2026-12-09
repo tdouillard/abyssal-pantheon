@@ -4,7 +4,7 @@ import { WaveKind } from '../../src/core/content/wave';
 import { beginRound } from '../../src/core/run/rounds';
 import { waveFor } from '../../src/core/run/route';
 import { PendingKind, Phase, type StoryProgress } from '../../src/core/run/state';
-import { SpecialWaveId, StoryId, UnitId } from '../../src/data/ids';
+import { SpecialWaveId, StoryId, UnitId, UnlockId } from '../../src/data/ids';
 import { benchUnit, content, planRun } from '../helpers';
 import type { Run } from '../../src/core/run/run';
 
@@ -86,6 +86,7 @@ describe('stories', () => {
   it("Sleeper's Dream: full madness replaces the stage boss", () => {
     const run = planRun();
     run.state.roundIndex = 11;
+    run.state.unlocked = [UnlockId.Lamplighter];
     const progress = startStory(run, StoryId.SleepersDream);
     progress.progress = 3;
     run.state.pending = [{ kind: PendingKind.Story, storyId: StoryId.SleepersDream, beat: 3, choiceIds: ['wake', 'accept', 'refuse'], auto: false }];

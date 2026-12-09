@@ -35,6 +35,7 @@ button { font: inherit; color: inherit; }
 /* Modal: centred frame over a dimmed board. */
 .modal-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; background: radial-gradient(ellipse at center, rgba(5, 7, 13, 0.55), rgba(5, 7, 13, 0.88)); animation: fade var(--t-med); }
 .modal { width: min(920px, 94vw); max-height: 90vh; overflow: auto; }
+.modal--compact { width: min(300px, 94vw); }
 .modal__title { margin: 0; text-align: center; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--ui-brass-hi); letter-spacing: 0.06em; }
 .modal__hero { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-3); border-radius: var(--radius-frame); margin-bottom: var(--sp-3); }
 .modal__hero { background: radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--story-accent, transparent) 35%, transparent), transparent 50%), linear-gradient(135deg, var(--story-a, transparent), var(--story-b, transparent)); }
@@ -42,6 +43,7 @@ button { font: inherit; color: inherit; }
 .modal__body { margin: var(--sp-2) 0; font-size: var(--fs-m); }
 .modal__cards { display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: center; margin: var(--sp-3) 0; }
 .modal__actions { display: flex; gap: var(--sp-2); justify-content: center; flex-wrap: wrap; }
+.modal__actions--stacked { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
 
 /* Card: choice tiles for augments, relics, drift units and story choices. */
 .card { width: 230px; min-height: 150px; display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); text-align: left; cursor: pointer;

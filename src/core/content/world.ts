@@ -82,10 +82,19 @@ export interface WorldPalette {
   readonly accentB: string;
 }
 
+/** Per-zone colour grade (tints for shadows, mids and highlights) and the colour of the depth fog bands. */
+export interface WorldGrade {
+  readonly lift: string;
+  readonly gamma: string;
+  readonly gain: string;
+  readonly fog: string;
+}
+
 /** Text lives at i18n keys `world.<id>.name|style|mood|rule`. */
 export interface WorldDef {
   readonly id: string;
   readonly palette: WorldPalette;
+  readonly grade: WorldGrade;
   readonly motif: Motif;
   readonly rule: BoardRule;
   /** 0 (surface) to 1 (deepest). Drives audio low-pass and haze strength. */

@@ -90,6 +90,9 @@ export const SOUND_BANK: Record<Sfx, Layer[]> = {
   [Sfx.Story]: [{ voice: Voice.Sine, from: 330, to: 495, seconds: 0.8, gain: 0.12, cutoff: 2000 }],
 };
 
+/** Sounds routed to the ui bus; everything else is combat or event sfx. */
+export const UI_SFX: ReadonlySet<Sfx> = new Set<Sfx>([Sfx.Click, Sfx.Buy, Sfx.Sell, Sfx.Reroll, Sfx.Error, Sfx.LevelUp, Sfx.Story]);
+
 /** Minimum milliseconds between two plays of the same sound, for sounds that fire in bursts. */
 export const SFX_GAP_MS: Partial<Record<Sfx, number>> = {
   [Sfx.Hit]: 110,
@@ -99,26 +102,18 @@ export const SFX_GAP_MS: Partial<Record<Sfx, number>> = {
 };
 
 /**
- * Ambient bed tuning. The bed is a quiet low pad plus a soft water rumble, both behind a low-pass
- * that closes with depth; whale calls are rare, slow and echoed so they read as distant.
+ * Ambient tuning shared by every zone (the per-zone layers live in data/audio.ts). The bed sits behind
+ * a low-pass that closes with depth; whale calls are slow and echoed so they read as distant.
  */
 export const AMBIENT = {
   surfaceCutoff: 900,
   deepCutoff: 260,
-  rumbleCutoff: 220,
-  rumbleGain: 0.05,
   noiseSeconds: 8,
   /** Seconds blended across the loop seam so the noise never clicks. */
   loopFade: 0.5,
-  /** Low pad: an open fifth an octave apart, gently detuned. */
-  padHz: [55, 82.41, 110] as readonly number[],
   padDetune: 4,
-  padGain: 0.018,
-  padSwellHz: 0.05,
-  whaleEverySeconds: [30, 16] as readonly [surface: number, deep: number],
   whaleSeconds: 4.5,
   whaleGain: 0.03,
-  whaleHz: [240, 150] as readonly [surface: number, deep: number],
   whaleVibratoHz: 5,
   whaleVibratoDepth: 6,
   echoSeconds: 0.45,

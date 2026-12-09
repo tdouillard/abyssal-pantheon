@@ -6,12 +6,14 @@ export interface ButtonOptions {
   primary?: boolean;
   small?: boolean;
   disabled?: boolean;
+  /** Highlighted as the current choice (toggles). */
+  active?: boolean;
   title?: string;
 }
 
 export function button(label: Child, onClick: () => void, options: ButtonOptions = {}): HTMLButtonElement {
   const el = h('button', {
-    cls: [Cls.Btn, options.primary && Cls.BtnPrimary, options.small && Cls.BtnSmall],
+    cls: [Cls.Btn, options.primary && Cls.BtnPrimary, options.small && Cls.BtnSmall, options.active && Cls.BtnActive],
     title: options.title,
     attrs: { type: 'button', [Attr.Focus]: '' },
     on: { click: () => onClick() },

@@ -1,6 +1,6 @@
 // zod schemas for everything loaded from storage: settings, meta progress and the saved run.
 import { z } from 'zod';
-import { Quality } from '../config/settings';
+import { DEFAULT_SETTINGS, ProfileLayout, Quality } from '../config/settings';
 import { Phase, PendingKind, RunOutcome } from '../core/run/state';
 
 const ids = z.array(z.string());
@@ -10,20 +10,24 @@ export const settingsSchema = z.object({
   quality: z.enum([Quality.Low, Quality.Medium, Quality.High]),
   masterVolume: z.number().min(0).max(1),
   musicVolume: z.number().min(0).max(1),
+  ambienceVolume: z.number().min(0).max(1).default(DEFAULT_SETTINGS.ambienceVolume),
   sfxVolume: z.number().min(0).max(1),
   postfx: z.boolean(),
   particles: z.boolean(),
   impactFlashes: z.boolean(),
   planTimer: z.boolean(),
+  profileLayout: z.enum([ProfileLayout.Panel, ProfileLayout.Modal]).default(ProfileLayout.Panel),
+  skipTextAnimation: z.boolean().default(DEFAULT_SETTINGS.skipTextAnimation),
 });
 
 export const metaSchema = z.object({
   pearls: int.min(0),
   unlocks: ids,
-  codex: z.object({ units: ids, worlds: ids, bosses: ids, stories: ids }),
+  codex: z.object({ units: ids, worlds: ids, bosses: ids, stories: ids, chapters: ids.default([]) }),
   runs: int.min(0),
   victories: int.min(0),
   bestRound: int.min(0),
+  chapter: int.min(0).default(0),
 });
 
 const unitSchema = z.object({ uid: int, defId: z.string(), star: int.min(1), items: ids });
@@ -62,10 +66,11 @@ export const runSchema = z.object({
   stories: z.array(
     z.object({ storyId: z.string(), beatRounds: z.array(int), progress: int, picks: z.record(z.string(), int), carrierUid: int.nullable(), done: z.boolean() }),
   ),
+  chapter: int.min(0).default(0),
   overrides: z.array(z.object({ roundIndex: int, waveId: z.string(), worldId: z.string().optional(), win: outcomeList, lose: outcomeList })),
   pending: z.array(pendingSchema),
   nextUid: int,
   unlocked: ids,
   earnedUnlocks: ids,
-  stats: z.object({ roundsWon: int, roundsLost: int, bossesKilled: int, goldEarned: int, storiesSeen: ids }),
+  stats: z.object({ roundsWon: int, roundsLost: int, bossesKilled: int, goldEarned: int, storiesSeen: ids, chaptersSeen: ids.default([]) }),
 });

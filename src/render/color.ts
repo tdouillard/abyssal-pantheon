@@ -1,19 +1,11 @@
 // Colour helpers for procedural painting.
+import { hexToRgb, mixHex } from '../utils/color';
 
 const HEX_BASE = 16;
 const CHANNEL_MAX = 255;
 
-export function rgbOf(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '');
-  return [0, 2, 4].map((i) => parseInt(clean.slice(i, i + 2), HEX_BASE)) as [number, number, number];
-}
-
-/** Mixes two #rrggbb colours. t = 0 gives a, t = 1 gives b. */
-export function mix(a: string, b: string, t: number): string {
-  const A = rgbOf(a);
-  const B = rgbOf(b);
-  return `#${A.map((v, i) => Math.round(v + ((B[i] ?? 0) - v) * t).toString(HEX_BASE).padStart(2, '0')).join('')}`;
-}
+export const rgbOf = hexToRgb;
+export const mix = mixHex;
 
 export function rgba(hex: string, alpha: number): string {
   return `rgba(${rgbOf(hex).join(',')},${alpha})`;
@@ -22,6 +14,13 @@ export function rgba(hex: string, alpha: number): string {
 /** #rrggbb to the 0xRRGGBB number Pixi expects. */
 export function toNumber(hex: string): number {
   return parseInt(hex.replace('#', ''), HEX_BASE);
+}
+
+/** A CSS design token (e.g. `--danger`) as a Pixi colour, so canvas and DOM share one palette. */
+export function tokenColor(token: string, fallback: number): number {
+  if (typeof document === 'undefined') return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  return /^#[0-9a-f]{6}$/i.test(value) ? toNumber(value) : fallback;
 }
 
 /** #rrggbb to [r, g, b] in 0..1 for shader uniforms. */

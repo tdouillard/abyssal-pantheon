@@ -1,0 +1,78 @@
+<!doctype html><meta charset="utf-8"><title>Trait icons mockup</title>
+<!-- Placeholder 12x12 pixel icons: o=outline a=main b=light c=dark w=white. Real art: generated in src/render/pixel. -->
+<style>
+:root{--bg:#07121c;--panel:#0f2230;--panel2:#16303f;--line:#2b5266;--text:#e8f1f4;--dim:#7f9aa6;--brass:#d9a441;--ok:#39d98a;--out:#0a1620;--px:2}
+*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--text);font:13px system-ui,sans-serif}
+body.gray{filter:grayscale(1)}h3{margin:14px 0 6px;color:var(--brass);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+canvas{image-rendering:pixelated;display:block}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.bar{display:flex;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:6px 10px}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:4px 10px;cursor:pointer}button.on{border-color:var(--brass);color:var(--brass)}
+.sheet{display:flex;gap:12px;background:var(--panel);padding:8px;border:1px solid var(--line)}.sheet div{text-align:center;font-size:10px;color:var(--dim)}
+.sheet .r{display:flex;gap:6px;align-items:flex-end;justify-content:center;margin-bottom:3px}
+.stage{position:relative;height:150px;background:linear-gradient(#0d3b52,#06141f);border:1px solid var(--line);padding:8px;width:100%}
+.chips{display:flex;flex-direction:column;gap:4px;width:max-content}
+.chip{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 4px;background:rgba(7,18,28,.85);border:2px solid var(--line);border-left:4px solid var(--c);opacity:.55;position:relative}
+.chip.act{opacity:1;box-shadow:0 0 8px var(--c)}.chip.hl{opacity:1;outline:2px solid var(--brass);transform:translateX(4px)}
+.chip .n{font-weight:700;font-size:14px}.chip .t{color:var(--dim);font-size:11px}.chip .nm{font-size:12px}
+.pips{display:flex;gap:2px}.pip{width:6px;height:6px;border:1px solid var(--c);background:transparent}.pip.f{background:var(--c)}
+body.iconly .nm{display:none}
+.card{width:128px;background:var(--panel);border:2px solid var(--line);padding:6px;cursor:pointer}.card:hover{border-color:var(--brass)}
+.card .art{height:46px;background:var(--panel2);margin-bottom:4px;display:grid;place-items:center;font-size:24px}
+.card .tr{display:flex;gap:4px;margin-top:4px}.cost{float:right;color:var(--brass)}
+.tip{background:#0b1a25;border:2px solid var(--brass);padding:8px;width:230px;font-size:12px}.tip .h{display:flex;gap:6px;align-items:center;font-weight:700;margin-bottom:4px}
+.tip .l{display:flex;gap:6px;align-items:center;margin:3px 0;color:var(--dim)}.tip b{color:var(--text)}
+#info{margin-top:8px;color:var(--brass);min-height:18px}
+.hov{position:fixed;pointer-events:none;background:#000c;border:1px solid var(--brass);padding:2px 6px;font-size:12px;display:none;z-index:9}
+</style>
+<div class="bar"><b>Traits as icons</b>
+<button id="m1" class="on">Icon only</button><button id="m2">Icon + name</button>
+<button id="g">Grayscale check</button><span style="color:var(--dim)">Hover icons for a name tooltip; hover shop cards for highlights.</span></div>
+<h3>All 10 icons — 1x / 2x / 3x (12x12 native)</h3><div class="sheet" id="sheet"></div>
+<div class="row"><div style="flex:1;min-width:300px"><h3>(a) Top-left chips + (d) card hover</h3>
+<div class="stage"><div class="chips" id="chips"></div></div><div id="info">Hover a shop card →</div></div>
+<div><h3>(b) Shop cards</h3><div class="row" id="shop"></div><h3>(c) Unit tooltip</h3><div id="tip"></div></div></div>
+<div class="hov" id="hov"></div>
+<script>
+const PAL={o:'#0a1620',w:'#fff'};
+const G={
+tidecaller:['#35C8E0',"............|....aaaa....|..aabbbba...|.abbaaaabb..|.abaa..aab..|.aba....ab..|aab..a..aab.|ab..aba..ab.|a..ab.ab..a.|aaaa...aaaa.|bbbbbbbbbbbb|............"],
+abyssal:['#8A5CF0',"....aaaa....|..aabbbbaa..|.abbbbbbbba.|.abwwwwwwba.|.abwwoowwba.|.abbwwwwbba.|.abbbbbbbba.|.ab.ab.ba.a.|.a.ab..ab.ba|ab.a....a.ab|a.ab....ab.a|.a........a."],
+coralguard:['#FF7E6B',"a..a....a...|aa.aa..aa...|.aaaa.aaa...|..aaaaaa..a.|..aaaaa..aa.|...aaaa.aaa.|....aaaaaa..|....aaaa....|...aaaaaa...|..aaaaaaaa..|.bbbbbbbbbb.|............"],
+storm:['#F2D24B',"......aaaa..|.....aabba..|....aabba...|...aabba....|..aabbaaaa..|..aabbbbba..|...aaaabba..|.......aba..|......aba...|.....aba....|....aa......|...a........"],
+spirit:['#9AD8FF',"...aaaaaa...|..abbbbbba..|.abbbbbbbba.|.abwobbwoba.|.abwobbwoba.|.abbbbbbbba.|.abbbooobba.|.abbbbbbbba.|.abbbbbbbba.|.abbbbbbbba.|.ab.abba.ba.|.a...aa...a."],
+mechdiver:['#D9A441',".....aa.....|..a.abba.a..|..aabbbbaa..|...abccba...|aabbc..cbbaa|abbc....cbba|abbc....cbba|aabbc..cbbaa|...abccba...|..aabbbbaa..|..a.abba.a..|.....aa....."],
+leviathankin:['#4FA3A0',"............|....a..a....|.....aa.....|..aaaaaaa..a|.abbbbbbbaaa|abwobbbbbba.|abbbbbbbbba.|abbbbbbbaaa.|.abbbbbba.aa|..aaaaaa....|............|............"],
+siren:['#FF6F91',"....aaaaaaa.|....abbbbba.|....ab....a.|....ab....a.|....ab....a.|....ab....a.|..aaab..aaab|..abbb..abbb|..abbb..abbb|...aa....aa.|............|............"],
+drownedknight:['#8FA3B8',".....aaa....|....ab.ba...|.....aaa....|..aaaabaaaa.|..abbbbbbba.|.....ab.....|.....ab.....|a....ab....a|aa...ab...aa|.aa..ab..aa.|..aaabbbaa..|....aaaaa..."],
+ancientserpent:['#39D98A',"...aaaaa....|..abbbbba...|..abwoba....|..abbbbaa...|...aabbbba..|.....aabbba.|..aaaaabba..|.abbbbbba...|.abbaaaa....|.abba.......|..aaa.......|............"]};
+const NAME={tidecaller:'Tidecaller',abyssal:'Abyssal',coralguard:'Coral Guard',storm:'Storm',spirit:'Spirit',mechdiver:'Mechanical Diver',leviathankin:'Leviathankin',siren:'Siren',drownedknight:'Drowned Knight',ancientserpent:'Ancient Serpent'};
+const TIERS={tidecaller:[2,4,6],abyssal:[2,4,6],coralguard:[2,4,6],storm:[2,4,6],spirit:[2,4,6],mechdiver:[2,4,6],leviathankin:[2,4],siren:[2,4,6],drownedknight:[2,4,6],ancientserpent:[2,4,6]};
+const OWN={tidecaller:3,abyssal:1,coralguard:2,storm:0,spirit:1,mechdiver:4,leviathankin:0,siren:0,drownedknight:0,ancientserpent:1};
+const UNITS=[{n:'Reef Warden',c:1,e:'🛡️',t:['coralguard','tidecaller']},{n:'Kelp Stalker',c:1,e:'🗡️',t:['abyssal','ancientserpent']},{n:'Tide Acolyte',c:1,e:'🔮',t:['tidecaller','spirit']}];
+const shade=(h,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(h.substr(i,2),16)*k))).toString(16).padStart(2,'0')).join('');
+function icon(id,s){const[c,g]=G[id],p={...PAL,a:c,b:shade(c,1.35),c:shade(c,.6)},k=document.createElement('canvas');k.width=k.height=12;k.style.width=k.style.height=12*s+'px';
+const x=k.getContext('2d'),rows=g.split('|');
+rows.forEach((r,y)=>[...r].forEach((ch,i)=>{if(p[ch]){x.fillStyle=p[ch];x.fillRect(i,y,1,1)}}));
+// 1px dark outline around filled pixels keeps silhouette readable on any background
+const d=x.getImageData(0,0,12,12).data,a=(i,j)=>i>=0&&j>=0&&i<12&&j<12&&d[(j*12+i)*4+3]>0;x.fillStyle=PAL.o;
+for(let j=0;j<12;j++)for(let i=0;i<12;i++)if(!a(i,j)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([u,v])=>a(i+u,j+v)))x.fillRect(i,j,1,1);
+k.dataset.id=id;return k}
+const hov=document.getElementById('hov');
+document.addEventListener('mousemove',e=>{const k=e.target.closest&&e.target.closest('canvas');if(k&&k.dataset.id){hov.style.display='block';hov.textContent=NAME[k.dataset.id];hov.style.left=e.clientX+12+'px';hov.style.top=e.clientY+12+'px'}else hov.style.display='none'});
+const $=id=>document.getElementById(id);
+Object.keys(G).forEach(id=>{const d=document.createElement('div'),r=document.createElement('div');r.className='r';[1,2,3].forEach(s=>r.append(icon(id,s)));d.append(r,NAME[id]);$('sheet').append(d)});
+const next=id=>TIERS[id].find(t=>t>OWN[id]);
+function chips(hl=[]){$('chips').innerHTML='';Object.keys(G).filter(id=>OWN[id]>0||hl.includes(id)).forEach(id=>{const T=TIERS[id],tier=T.filter(t=>OWN[id]>=t).length,el=document.createElement('div');
+el.className='chip'+(tier?' act':'')+(hl.includes(id)?' hl':'');el.style.setProperty('--c',G[id][0]);
+const nx=next(id);el.innerHTML=`<span class="n">${OWN[id]}</span>`;el.prepend(icon(id,2));
+el.insertAdjacentHTML('beforeend',`<span class="nm">${NAME[id]}</span><span class="pips">${T.map(t=>`<i class="pip${OWN[id]>=t?' f':''}"></i>`).join('')}</span><span class="t">${nx?OWN[id]+'/'+nx:'MAX'}</span>`);$('chips').append(el)})}
+function tipFor(u){const d=document.createElement('div');d.className='tip';d.innerHTML=`<div class="h"><span>${u.n}</span><span style="margin-left:auto;color:var(--brass)">${u.c}g</span></div>`;
+u.t.forEach(id=>{const l=document.createElement('div');l.className='l';l.append(icon(id,2));l.insertAdjacentHTML('beforeend',`<span><b>${NAME[id]}</b> ${OWN[id]}/${next(id)||'max'} — ${TIERS[id].join(' / ')}</span>`);d.append(l)});return d}
+UNITS.forEach(u=>{const c=document.createElement('div');c.className='card';c.innerHTML=`<div class="art">${u.e}</div><b>${u.n}</b><span class="cost">${u.c}g</span><div class="tr"></div>`;
+u.t.forEach(id=>c.querySelector('.tr').append(icon(id,2)));
+c.onmouseenter=()=>{chips(u.t);$('info').textContent=u.t.map(id=>`${NAME[id]} ${OWN[id]}→${OWN[id]+1}${next(id)?' (next '+next(id)+')':''}`).join(' · ');$('tip').replaceChildren(tipFor(u))};
+c.onmouseleave=()=>{chips();$('info').textContent='Hover a shop card →'};$('shop').append(c)});
+$('tip').append(tipFor(UNITS[0]));chips();
+const mode=m=>{document.body.classList.toggle('iconly',m);$('m1').classList.toggle('on',m);$('m2').classList.toggle('on',!m)};$('m1').onclick=()=>mode(true);$('m2').onclick=()=>mode(false);mode(true);
+$('g').onclick=e=>{document.body.classList.toggle('gray');e.target.classList.toggle('on')};
+</script>

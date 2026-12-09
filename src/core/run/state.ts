@@ -80,6 +80,8 @@ export interface RunStats {
   bossesKilled: number;
   goldEarned: number;
   storiesSeen: string[];
+  /** Codex ids of spine chapters whose beat was shown this run. */
+  chaptersSeen: string[];
 }
 
 export interface RunState {
@@ -108,6 +110,8 @@ export interface RunState {
   route: string[];
   waves: string[];
   stories: StoryProgress[];
+  /** Highest spine chapter reached this run (0 = none). */
+  chapter: number;
   overrides: FightOverride[];
   pending: Pending[];
   nextUid: number;
@@ -125,6 +129,7 @@ export const FailReason = {
   EmptySlot: 'emptySlot',
   MaxLevel: 'maxLevel',
   ItemsFull: 'itemsFull',
+  NoRecipe: 'noRecipe',
   Invalid: 'invalid',
 } as const;
 export type FailReason = (typeof FailReason)[keyof typeof FailReason];
@@ -135,6 +140,14 @@ export const OK: CommandResult = { ok: true };
 
 export function fail(reason: FailReason): CommandResult {
   return { ok: false, reason };
+}
+
+/**
+ * True when the player may shop and rearrange. This includes the fight and its result screen:
+ * the running fight is a frozen snapshot, so moves and purchases only shape the next round.
+ */
+export function canManage(state: RunState): boolean {
+  return state.phase === Phase.Plan || state.phase === Phase.Combat || state.phase === Phase.Result;
 }
 
 /** Every unit the player owns, board first so merges keep board positions. */

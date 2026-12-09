@@ -1,9 +1,10 @@
 // i18n entry: typed UI keys via t(), and content-text helpers keyed by content ids.
+import { CHAPTER_TEXT, CHAPTERS_LABEL } from './en/chapters';
 import { AUGMENT_TEXT, ITEM_NAMES, TRAIT_TEXT } from './en/gear';
-import { STORY_TEXT, type StoryText } from './en/stories';
+import { SPEAKER_NAMES, STORY_TEXT, type StoryText } from './en/stories';
 import { UI, type UiKey } from './en/ui';
 import { UNIT_NAMES } from './en/units';
-import { BOSS_TEXT, WORLD_TEXT } from './en/worlds';
+import { BOSS_TEXT, HAZARD_TEXT, WORLD_TEXT } from './en/worlds';
 
 export type { UiKey };
 export type Params = Record<string, string | number>;
@@ -34,8 +35,13 @@ export const text = {
   worldRule: (id: string): string => WORLD_TEXT[id]?.[3] ?? MISSING,
   boss: (id: string): string => BOSS_TEXT[id]?.name ?? MISSING,
   bossPhase: (id: string, index: number): string => BOSS_TEXT[id]?.phases[index] ?? MISSING,
+  hazard: (id: string): string => HAZARD_TEXT[id] ?? MISSING,
   bossPart: (id: string, partId: string): string => BOSS_TEXT[id]?.parts[partId] ?? MISSING,
   story: (id: string): StoryText | undefined => STORY_TEXT[id],
+  speaker: (id: string): string | undefined => SPEAKER_NAMES[id],
+  chapterTitle: (key: string): string => CHAPTER_TEXT[key]?.[0] ?? MISSING,
+  chapterBody: (key: string): string => CHAPTER_TEXT[key]?.[1] ?? MISSING,
+  chaptersLabel: CHAPTERS_LABEL,
 } as const;
 
 /** True when a lookup produced the missing marker (used by the completeness test). */

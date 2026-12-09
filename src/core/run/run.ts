@@ -8,7 +8,7 @@ import { WaveKind } from '../content/wave';
 import { CombatSim } from '../combat/sim';
 import { Team, type CombatResult } from '../combat/types';
 import { buyXp } from '../economy';
-import { equipItem } from '../items';
+import { combineInventory, equipItem } from '../items';
 import { moveUnit, type SlotRef } from '../roster';
 import { buyUnit, createPool, reroll, sellUnit, toggleLock } from '../shop';
 import { buildSetup } from './loadout';
@@ -56,12 +56,13 @@ function createState(content: Content, seed: number, unlocked: readonly string[]
     route,
     waves,
     stories: scheduleStories(content, route, waves, rng.fork('stories')),
+    chapter: 0,
     overrides: [],
     pending: [],
     nextUid: 1,
     unlocked: [...unlocked],
     earnedUnlocks: [],
-    stats: { roundsWon: 0, roundsLost: 0, bossesKilled: 0, goldEarned: 0, storiesSeen: [] },
+    stats: { roundsWon: 0, roundsLost: 0, bossesKilled: 0, goldEarned: 0, storiesSeen: [], chaptersSeen: [] },
   };
 }
 
@@ -112,6 +113,11 @@ export class Run {
 
   equip(inventoryIndex: number, uid: number): CommandResult {
     return this.done(equipItem(this.state, this.content, inventoryIndex, uid));
+  }
+
+  /** Combines two inventory components into a completed item. */
+  combine(a: number, b: number): CommandResult {
+    return this.done(combineInventory(this.state, this.content, a, b));
   }
 
   /**

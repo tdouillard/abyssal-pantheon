@@ -1,5 +1,5 @@
 // English world text (copied from the worlds mockup) and boss text.
-import { BossId as B, PartId as P, WorldId as W } from '../../data/ids';
+import { BossId as B, HazardId as H, PartId as P, WorldId as W } from '../../data/ids';
 
 /** name, art style, mood, rule */
 export const WORLD_TEXT: Record<string, readonly [string, string, string, string]> = {
@@ -23,6 +23,20 @@ export const WORLD_TEXT: Record<string, readonly [string, string, string, string
   [W.BloodTide]: ['The Blood Tide', 'Expressionist, thick red strokes', 'A red algae bloom turns the sea to rust.', 'Blood tide: all units gain 15% omnivamp.'],
   [W.SleepersThreshold]: ["The Sleeper's Threshold", 'Cosmic horror, impossible angles', 'Geometry that should not hold, a vast eye below.', 'Madness: a random unit swaps sides for 3 s.'],
   [W.TiamatsBrine]: ["Tiamat's Primordial Brine", 'Mesopotamian bas-relief', 'Salt pillars and brine lakes on the sea floor.', 'Brine pools: units inside are immune to healing.'],
+};
+
+/** Names of boss abilities, shown on the cast bar. */
+export const HAZARD_TEXT: Record<string, string> = {
+  [H.KrakenInk]: 'Ink Cloud',
+  [H.KrakenSlam]: 'Tentacle Slam',
+  [H.CoilCrush]: 'Coil Crush',
+  [H.PoisonTide]: 'Poison Tide',
+  [H.Whirlpool]: 'Whirlpool',
+  [H.SkyLightning]: 'Lightning Strike',
+  [H.Gale]: 'Gale Push',
+  [H.Downpour]: 'Downpour',
+  [H.DreamGaze]: 'Dream Gaze',
+  [H.Madness]: 'Madness',
 };
 
 export const BOSS_TEXT: Record<string, { name: string; phases: readonly string[]; parts: Record<string, string> }> = {

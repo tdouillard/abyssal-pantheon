@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mockup · Sea-folk & mythic unit designs</title>
+<!-- Final look: painted-stack sprites with brush texture. Flat jointed SVG rigs here only judge poses, timing and FX density. -->
+<style>
+:root {
+  --ui-ink: #0d1418; --ui-ink-2: #18242b; --ui-brass: #b8893a; --ui-brass-hi: #f2cc6b; --ui-parchment: #e8d9b5;
+  --team-player: #35e0c8; --team-enemy: #ff4d5e; --mana: #7fc8ff; --good: #6fd08c;
+  --zone-top: #1e3b5c; --zone-mid: #0c1a2b; --zone-base: #05070d;
+  --t-tidecaller: #35c8e0; --t-abyssal: #8a5cf0; --t-coral: #ff7e6b; --t-storm: #f2d24b; --t-spirit: #9ad8ff;
+  --t-diver: #d9a441; --t-leviathan: #4fa3a0; --t-siren: #ff6f91; --t-drowned: #8fa3b8; --t-serpent: #39d98a;
+  --cost-2: #6fd08c; --cost-3: #4fa3ff; --cost-4: #c13cff; --cost-5: #f2cc6b;
+  --font: 'Palatino Linotype', Palatino, Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); color: var(--ui-parchment); background: var(--zone-base); overflow: hidden; }
+header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; background: var(--ui-ink-2); border-bottom: 2px solid var(--ui-brass); }
+header b { color: var(--ui-brass-hi); margin-right: 8px; }
+button { font: inherit; font-size: 13px; color: var(--ui-parchment); background: var(--ui-ink); border: 1px solid var(--ui-brass); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+button.on, button:hover { background: var(--ui-brass); color: var(--ui-ink); }
+#stage { position: relative; height: calc(100vh - 52px); min-height: 560px; overflow: hidden;
+  background: radial-gradient(ellipse at 30% -10%, #3d7fa0 0, transparent 45%), linear-gradient(var(--zone-top), var(--zone-mid) 55%, var(--zone-base)); }
+#stage::before { content: ''; position: absolute; inset: 0; opacity: .25;
+  background: repeating-linear-gradient(105deg, transparent 0 60px, #ffffff10 60px 64px, transparent 64px 140px); animation: shaft 9s linear infinite; }
+@keyframes shaft { to { background-position: 280px 0; } }
+#ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 400; }
+.unit { position: absolute; width: 140px; height: 150px; transform: translate(-50%, -100%) scale(var(--size, 1)); transform-origin: 50% 100%; cursor: pointer; }
+.unit > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 2px var(--team-player)) drop-shadow(0 3px 0 #0008); }
+.enemy > svg { filter: drop-shadow(0 0 2px var(--team-enemy)) drop-shadow(0 3px 0 #0008); }
+.unit.glow > svg { filter: drop-shadow(0 0 10px var(--c)) brightness(1.35); }
+.ring { position: absolute; left: 15%; right: 15%; bottom: -8px; height: 18px; border-radius: 50%; border: 3px solid var(--team-player); box-shadow: 0 0 10px var(--team-player); background: #0006; }
+.enemy .ring { border-color: var(--team-enemy); box-shadow: 0 0 10px var(--team-enemy); }
+.unit.sel .ring { border-style: dashed; }
+.bars { position: absolute; left: 20%; right: 20%; top: -14px; height: 7px; background: var(--ui-ink); border: 1px solid #000; }
+.bars i { display: block; height: 4px; background: var(--team-player); transition: width .2s; }
+.enemy .bars i { background: var(--team-enemy); }
+.bars u { display: block; height: 2px; background: var(--mana); }
+.tag { position: absolute; top: -32px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; color: var(--ui-brass-hi); text-shadow: 0 1px 2px #000; }
+.flash .root * { fill: #fff !important; stroke: #fff !important; }
+.ghost { opacity: .5; } .ghost * { fill: var(--c) !important; stroke: var(--c) !important; }
+.silhouette .root * { fill: #000 !important; stroke: #000 !important; }
+.num { position: absolute; z-index: 450; pointer-events: none; font-weight: bold; font-size: 22px; color: #ffe2b8; text-shadow: 0 2px 0 #000, 0 0 6px #000; }
+.num.crit { font-size: 32px; color: #ffd23f; }
+#card { position: absolute; right: 12px; bottom: 12px; width: 300px; padding: 10px 12px; font-size: 13px; z-index: 500; background: #0d1418e8; border: 2px solid var(--ui-brass); border-radius: 6px; }
+#card h3 { margin: 0 0 2px; color: var(--ui-brass-hi); font-size: 19px; } #card p { margin: 5px 0; line-height: 1.35; }
+#card { width: 360px; } #card .ep { font-style: italic; opacity: .8; }
+#card .sw i { display: inline-block; width: 22px; height: 14px; margin-right: 4px; border: 1px solid #000; border-radius: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <b>Unit designs</b>
+  <button data-s="idle">Idle</button><button data-s="walk">Walk</button><button data-s="attack">Attack combo</button>
+  <button data-s="cast">Cast</button><button data-s="hit">Hit</button><button data-s="death">Death</button>
+  <span style="width:16px"></span>
+  <button id="auto" class="on">Auto-battle</button><button id="sil">Silhouette check</button>
+  <button class="spd on" data-v="1">1x</button><button class="spd" data-v="2">2x</button><button class="spd" data-v="0.25">Slow-mo</button>
+</header>
+<div id="stage"><svg id="ov"><defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg></div>
+<script>
+// Rig: <g data-p=name data-o="pivotX,pivotY">. Clip keys: root [t, f(0..1 toward target), y, rot, sx, sy], part [t, rot, tx, ty, scale]; trailing 'o' = snap ease.
+const P = (n, ox, oy, s) => `<g data-p="${n}" data-o="${ox},${oy}">${s}</g>`;
+const G = (id, a, b, kind = 'linearGradient', attrs = 'x1="0" y1="0" x2="0" y2="1"') => `<defs><${kind} id="${id}" ${kind === 'linearGradient' ? attrs : 'cx=".35" cy=".3"'}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></${kind}></defs>`;
+const neck = (i, bx, by, hx, hy) => P('n' + i, bx, by, `<path d="M${bx} ${by} Q${(bx + hx) / 2 - 14} ${(by + hy) / 2} ${hx} ${hy}" stroke="#2b2f4a" stroke-width="11" fill="none" stroke-linecap="round"/>
+  <path d="M${bx + 3} ${by} Q${(bx + hx) / 2 - 10} ${(by + hy) / 2 + 2} ${hx + 2} ${hy + 3}" stroke="#6a6f8f" stroke-width="2.5" fill="none"/><circle cx="${(bx + hx) / 2 - 6}" cy="${(by + hy) / 2}" r="1.6" fill="#b08cff"/>
+  <path d="M${hx - 8} ${hy - 6} l-7 -9 11 4z" fill="#b08cff"/>${P('j' + i, hx - 4, hy + 2, `<path d="M${hx - 4} ${hy + 2} l22 2 -3 5 -19 -2z" fill="#1c2034"/><path d="M${hx + 2} ${hy + 4} l2 -3 2 3 2 -3 2 3 2 -3" stroke="#fff" fill="none" stroke-width="1"/>`)}
+  <path d="M${hx - 6} ${hy - 7} l22 3 q5 4 0 7 l-22 -1z" fill="#353a5c"/><path d="M${hx} ${hy + 2} l2 3 2 -3 2 3 2 -3 2 3" stroke="#fff" fill="none" stroke-width="1"/><circle cx="${hx + 6}" cy="${hy - 3}" r="2" fill="#ff3dcb"/>`);
+const tentacle = (i, x) => P('t' + i, x, -30, `<path d="M${x} -30 q${x / 2} 18 ${x * 1.2} 28 q${x < 0 ? -6 : 6} 2 ${x < 0 ? -4 : 4} -6" stroke="#6e1f2f" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="${x * 1.4}" cy="-16" r="1.6" fill="#f0c0b0"/><circle cx="${x * 1.8}" cy="-7" r="1.4" fill="#f0c0b0"/>`);
+const ART = {
+  maren: G('mr-robe', '#2a7c86', '#123c4a') + G('mr-orb', '#ffffff', '#1f7fa0', 'radialGradient')
+    + P('hair', -2, -86, `<path d="M-4 -92 q-22 4 -24 44 q6 -6 9 -2 q0 -14 6 -22 q0 12 4 16 q2 -22 9 -32z" fill="#1b2a4a"/><path d="M-18 -70 q-6 14 -2 30 M-12 -74 q-2 16 2 26" stroke="#2f7a5a" stroke-width="2" fill="none"/>`)
+    + P('armL', -10, -66, `<path d="M-10 -66 L-18 -42" stroke="#1d5560" stroke-width="7" stroke-linecap="round"/><circle cx="-19" cy="-40" r="3.5" fill="#9fc9c0"/>`)
+    + P('body', 0, -40, `<path d="M-13 -70 L13 -70 L24 0 L-24 0z" fill="url(#mr-robe)"/><path d="M-24 0 q6 -7 12 0 q6 -7 12 0 q6 -7 12 0 q6 -7 12 0" stroke="#7fe7ff" stroke-width="2" fill="none"/><path d="M-13 -70 L0 -54 L13 -70" stroke="#7fe7ff" stroke-width="2" fill="none"/><path d="M-15 -44 h30" stroke="#ff7e6b" stroke-width="3"/><path d="M-2 -40 l-4 22 M3 -40 l5 20" stroke="#ff7e6b" stroke-width="2"/><circle cx="0" cy="-56" r="3" fill="#f2efe6"/>`)
+    + P('head', 0, -72, `<rect x="-3" y="-76" width="6" height="6" fill="#86b3aa"/><ellipse cx="1" cy="-83" rx="7" ry="8.5" fill="#9fc9c0"/><path d="M7 -86 l9 -5 -5 9z" fill="#7fe7ff"/><circle cx="4" cy="-84" r="1.3" fill="#7fe7ff"/><path d="M-7 -90 l-3 -11 4 5 1 -9 3 8 2 -11 2 11 3 -8 1 9 4 -5 -3 11z" fill="#ff7e6b"/><path d="M-7 -88 q8 -6 15 0" stroke="#1b2a4a" stroke-width="3" fill="none"/>`)
+    + P('armR', 10, -66, `<path d="M10 -66 L20 -46" stroke="#2a7c86" stroke-width="7" stroke-linecap="round"/><circle cx="21" cy="-44" r="3.5" fill="#9fc9c0"/><path d="M22 -18 V-100" stroke="#c9b48a" stroke-width="3"/><path d="M22 -100 q-9 -2 -7 -9 q3 -6 9 -2 q4 4 -1 7" fill="#f2d7c0" stroke="#c98b6b" stroke-width="1.5"/><circle cx="22" cy="-112" r="6" fill="url(#mr-orb)"/>`),
+  halloway: G('hw-iron', '#8a735f', '#3e3128', 'linearGradient', 'x1="0" y1="0" x2="1" y2="1"')
+    + P('cape', -6, -70, `<path d="M-6 -72 q-26 28 -22 72 l5 -7 4 9 5 -8 5 7 3 -8 q-2 -30 6 -60z" fill="#2f5a3a"/><path d="M-14 -50 q-4 20 -2 40 M-20 -40 q-2 16 0 30" stroke="#3f7a4e" stroke-width="2" fill="none"/>`)
+    + P('legL', -7, -34, `<path d="M-7 -34 L-10 -4" stroke="#4a3b30" stroke-width="9"/><rect x="-17" y="-6" width="13" height="6" rx="2" fill="#2e251f"/><circle cx="-8" cy="-18" r="4" fill="#6b5847"/>`)
+    + P('legR', 7, -34, `<path d="M7 -34 L10 -4" stroke="#5d4a3c" stroke-width="9"/><rect x="5" y="-6" width="13" height="6" rx="2" fill="#2e251f"/><circle cx="9" cy="-18" r="4" fill="#7a6352"/>`)
+    + P('armL', -14, -66, `<circle cx="-14" cy="-66" r="8" fill="#5d4a3c"/><path d="M-14 -66 L-22 -44" stroke="#4a3b30" stroke-width="8" stroke-linecap="round"/><rect x="-27" y="-46" width="9" height="8" rx="2" fill="#3e3128"/>`)
+    + P('torso', 0, -36, `<path d="M-16 -74 h32 l-4 38 h-24z" fill="url(#hw-iron)"/><path d="M0 -74 v38 M-14 -60 h28" stroke="#2e251f" stroke-width="2"/><rect x="-14" y="-40" width="28" height="6" fill="#2e251f"/><circle cx="-8" cy="-66" r="2.5" fill="#d8d0bb"/><circle cx="-5" cy="-63" r="1.8" fill="#d8d0bb"/><circle cx="9" cy="-48" r="2.2" fill="#d8d0bb"/><circle cx="11" cy="-52" r="1.5" fill="#d8d0bb"/>`)
+    + P('head', 0, -76, `<path d="M-10 -76 v-14 q10 -13 20 0 v14z" fill="url(#hw-iron)"/><rect x="0" y="-86" width="10" height="3" fill="#6fffd0"/><path d="M-2 -100 q-8 -10 -16 -4 M0 -100 q-4 -14 -14 -14 M2 -100 q2 -10 -4 -16" stroke="#3f7a4e" stroke-width="2.5" fill="none"/><circle cx="-6" cy="-80" r="1.8" fill="#d8d0bb"/>`)
+    + P('armR', 12, -66, `<circle cx="12" cy="-66" r="8" fill="#6b5847"/><path d="M12 -66 L22 -46" stroke="#5d4a3c" stroke-width="8" stroke-linecap="round"/><path d="M19 -42 L23 -114 L27 -108 L29 -42z" fill="#6fa89a" stroke="#3e5a52" stroke-width="1"/><path d="M14 -44 h22" stroke="#c9a14a" stroke-width="4" stroke-linecap="round"/><rect x="21" y="-44" width="6" height="12" fill="#3e3128"/><circle cx="24" cy="-80" r="3" fill="#ff7e6b"/><circle cx="26" cy="-90" r="2" fill="#ff7e6b"/><circle cx="22" cy="-68" r="2" fill="#ff9e80"/>`),
+  oonagh: G('oo-shell', '#fff4e6', '#c9a98a', 'radialGradient')
+    + P('armB', -8, -64, `<path d="M-8 -64 L-2 -48" stroke="#4f8f86" stroke-width="6" stroke-linecap="round"/><path d="M-36 -46 L44 -52" stroke="#8a6a45" stroke-width="3.5"/><path d="M44 -52 l16 -2 -16 5z" fill="#f2efe6"/><path d="M38 -54 l-4 -6 M38 -50 l-4 6" stroke="#ff7e6b" stroke-width="2"/>`)
+    + P('legL', -6, -30, `<path d="M-6 -30 L-9 -3" stroke="#4f8f86" stroke-width="8"/><path d="M-18 0 l9 -5 5 5z" fill="#2f6b63"/>`)
+    + P('legR', 6, -30, `<path d="M6 -30 L9 -3" stroke="#457f77" stroke-width="8"/><path d="M4 0 l8 -5 9 5z" fill="#2f6b63"/>`)
+    + P('torso', 0, -30, `<path d="M-14 -72 h28 l-3 42 h-22z" fill="#e0674f"/><path d="M-14 -72 q14 10 28 0 M-12 -58 q12 8 24 0 M-11 -44 q11 7 22 0" stroke="#ff9e80" stroke-width="2.5" fill="none"/><path d="M-18 -74 l-6 -8 8 2z M18 -74 l6 -8 -8 2z" fill="#ff7e6b"/><rect x="-11" y="-32" width="22" height="5" fill="#a8432f"/>`)
+    + P('head', 0, -74, `<ellipse cx="1" cy="-84" rx="8" ry="9" fill="#4f8f86"/><path d="M-6 -92 q-8 -14 4 -16 q-2 6 4 6 q0 -8 8 -6 q-6 4 -2 10z" fill="#ff7e6b"/><path d="M-7 -84 l-10 -4 4 8z" fill="#2f6b63"/><circle cx="5" cy="-85" r="1.6" fill="#ffd23f"/><path d="M3 -78 h6" stroke="#2f6b63" stroke-width="1.5"/>`)
+    + P('armF', 10, -64, `<path d="M10 -64 L20 -48" stroke="#457f77" stroke-width="7" stroke-linecap="round"/><path d="M26 -80 q16 30 0 62 q-12 -30 0 -62z" fill="url(#oo-shell)" stroke="#a88a6a" stroke-width="1.5"/><path d="M26 -78 q6 28 0 58 M26 -78 q10 28 0 58 M26 -78 q-4 28 0 58" stroke="#a88a6a" stroke-width="1" fill="none"/><circle cx="29" cy="-49" r="3.5" fill="#fff"/>`),
+  ilse: G('il-brass', '#ffe7a0', '#7a5520', 'radialGradient')
+    + P('tank', -12, -60, `<rect x="-22" y="-74" width="10" height="34" rx="5" fill="#6b7f8a" stroke="#3a4a52" stroke-width="1.5"/><path d="M-17 -74 q2 -14 14 -12" stroke="#2a2a2a" stroke-width="3" fill="none"/>`)
+    + P('legL', -6, -32, `<path d="M-6 -32 L-8 -6" stroke="#8f7a55" stroke-width="10"/><rect x="-16" y="-8" width="15" height="8" rx="2" fill="#3a3f45"/>`)
+    + P('legR', 6, -32, `<path d="M6 -32 L8 -6" stroke="#a08a63" stroke-width="10"/><rect x="2" y="-8" width="15" height="8" rx="2" fill="#3a3f45"/>`)
+    + P('body', 0, -32, `<path d="M-13 -70 h26 l2 40 h-30z" fill="#b8a27a"/><path d="M-13 -60 h26 M-13 -48 h28" stroke="#8f7a55" stroke-width="2"/><rect x="-14" y="-36" width="29" height="5" fill="#5c4420"/><circle cx="8" cy="-34" r="2" fill="#d9a441"/>`)
+    + P('armL', -8, -64, `<path d="M-8 -64 L14 -54" stroke="#a08a63" stroke-width="7" stroke-linecap="round"/>`)
+    + P('head', 0, -74, `<rect x="-12" y="-76" width="24" height="5" fill="#a87a2a"/><circle cx="0" cy="-88" r="14" fill="url(#il-brass)" stroke="#7a5520" stroke-width="1.5"/><circle cx="7" cy="-88" r="6" fill="#7fe7ff" stroke="#7a5520" stroke-width="2.5"/><circle cx="-3" cy="-98" r="3" fill="#7fe7ff" stroke="#7a5520" stroke-width="1.5"/><circle cx="-8" cy="-84" r="3" fill="#7fe7ff" stroke="#7a5520" stroke-width="1.5"/><path d="M5 -91 l4 -2" stroke="#fff" stroke-width="1.5"/>`)
+    + P('armR', 8, -64, `<path d="M8 -64 L16 -52" stroke="#b8a27a" stroke-width="7" stroke-linecap="round"/><rect x="2" y="-58" width="44" height="7" rx="2" fill="#d9a441" stroke="#7a5520" stroke-width="1"/><rect x="10" y="-62" width="14" height="13" rx="3" fill="#7a5520"/><circle cx="17" cy="-56" r="3" fill="#d9a441"/><path d="M46 -55 h10 M50 -58 l6 3 -6 3" stroke="#d8e4ee" stroke-width="2" fill="none"/><path d="M14 -49 v8" stroke="#3a3a3a" stroke-width="3"/>`),
+  hexmaw: P('body', 0, -14, `<ellipse cx="-10" cy="-12" rx="38" ry="12" fill="#2b2f4a"/><ellipse cx="0" cy="-24" rx="26" ry="12" fill="#353a5c"/><path d="M-40 -14 q-14 -16 -6 -30 q4 12 14 14z" fill="#4a3f7a"/><path d="M-30 -20 q20 -8 40 0" stroke="#6a6f8f" stroke-width="3" fill="none"/>${[[-30, -12], [-18, -16], [-4, -8], [8, -26], [-12, -28], [18, -14]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#b08cff"/>`).join('')}`)
+    + neck(1, -16, -28, -6, -92) + neck(2, -2, -30, 14, -80) + neck(3, 10, -28, 28, -62),
+  kraken: G('kr-skin', '#a33a4a', '#4a1420') + G('kr-eye', '#fff2b0', '#a0521f', 'radialGradient')
+    + P('h2', 8, -28, `<path d="M8 -28 q18 -2 28 10 q8 8 16 6" stroke="#5a1826" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M50 -12 q10 -4 12 4 q-6 6 -14 2z" fill="#7a2434"/>`)
+    + [-22, -12, -2, 8].map((x, i) => tentacle(i, x)).join('')
+    + P('mantle', 0, -30, `<path d="M-26 -30 q-8 -50 20 -64 q30 -6 30 30 q0 26 -14 34z" fill="url(#kr-skin)"/><path d="M-16 -80 q8 -10 18 -10 M-20 -66 q10 -8 22 -6" stroke="#c45a6a" stroke-width="2" fill="none"/><circle cx="-6" cy="-92" r="3" fill="#d8d0bb"/><circle cx="2" cy="-95" r="2.4" fill="#d8d0bb"/><circle cx="8" cy="-92" r="2" fill="#d8d0bb"/><ellipse cx="12" cy="-50" rx="9" ry="8" fill="url(#kr-eye)" stroke="#2a0a10" stroke-width="2"/><rect x="11" y="-56" width="2.5" height="12" rx="1" fill="#1a0508"/><path d="M14 -36 l10 4 -8 4z" fill="#e8d7a8"/>`)
+    + P('h1', 14, -32, `<path d="M14 -32 q20 -6 30 6 q8 10 18 6" stroke="#8a2a3a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M58 -24 q10 -4 12 4 q-6 6 -14 2z" fill="#a33a4a"/><path d="M62 -18 l3 4 M66 -20 l4 3" stroke="#e8d7a8" stroke-width="2"/>`),
+  hippo: G('hc-coat', '#d8f2ec', '#6fa8a0')
+    + P('tail', -12, -40, `<path d="M-12 -46 q-26 0 -34 -22 q-4 -14 6 -20 q-2 14 8 18 q10 4 22 4z" fill="#3f8f9f"/><path d="M-40 -88 q-14 -6 -16 -18 q10 2 14 10 q4 -10 14 -12 q-4 12 -12 20z" fill="#9ad8ff" opacity=".85"/><path d="M-20 -50 q-6 -4 -8 -10 M-28 -56 q-6 -4 -6 -10 M-36 -64 q-4 -4 -4 -10" stroke="#2f6f7f" stroke-width="1.5" fill="none"/>`)
+    + P('legF', 14, -40, `<path d="M10 -40 L8 -10 M20 -40 L22 -10" stroke="#8fc8bf" stroke-width="6" stroke-linecap="round"/><path d="M2 -10 l8 -2 2 8 -12 2z M16 -10 l10 -2 2 8 -12 2z" fill="#4fa3a0"/>`)
+    + P('body', 0, -44, `<ellipse cx="4" cy="-48" rx="24" ry="14" fill="url(#hc-coat)"/><path d="M-10 -40 q10 6 28 0" stroke="#6fa8a0" stroke-width="2" fill="none"/><path d="M-6 -60 q-8 -10 -2 -16 q2 8 8 10z" fill="#9ad8ff" opacity=".8"/>`)
+    + P('neck', 18, -56, `<path d="M14 -56 q4 -22 16 -32 l10 6 q-8 12 -10 30z" fill="url(#hc-coat)"/><path d="M30 -92 l16 4 q8 4 6 10 l-6 4 -14 -4z" fill="#d8f2ec"/><path d="M30 -94 l18 6 -2 4 -16 -4z" fill="#c9a14a"/><circle cx="38" cy="-86" r="2" fill="#3df0ff"/><path d="M30 -94 l-2 -8 6 4z" fill="#d8f2ec"/><path d="M16 -58 q-10 -16 6 -36 q-4 14 2 18 q-2 -16 10 -24 q-6 14 0 22 q-2 -10 8 -16 q-4 12 -10 20" fill="#2f7a5a"/>`),
+  lantern: G('lm-bulb', '#ffffff', '#ff9e3d', 'radialGradient')
+    + P('fin', -10, -40, `<path d="M-10 -40 q-14 -16 -30 -10 q8 6 4 10 q10 -2 12 6 q8 -6 14 -6z" fill="#2a3a5a" stroke="#3df0ff" stroke-width="1"/>`)
+    + P('jaw', 18, -30, `<path d="M18 -30 q20 6 36 -6 l-2 6 q-16 12 -34 6z" fill="#0c1018"/><path d="M30 -30 l2 -7 2 7 2 -7 2 7 2 -7 2 7" stroke="#dfefff" stroke-width="1.2" fill="none"/>`)
+    + P('body', 0, -30, `<path d="M-50 -28 q-6 -10 -2 -18 l14 8 q20 -26 58 -22 q18 4 22 24 q-30 14 -78 8z" fill="#141a24"/><path d="M-36 -36 q30 -18 66 -10" stroke="#3df0ff" stroke-width="1.5" fill="none"/><path d="M-30 -26 q30 6 60 -2" stroke="#3df0ff" stroke-width="1" stroke-dasharray="2 4" fill="none"/><circle cx="26" cy="-46" r="2.5" fill="#fff"/><path d="M40 -42 l2 6 2 -6 2 6 2 -6 2 6" stroke="#dfefff" stroke-width="1.2" fill="none"/>`)
+    + P('lure', 20, -52, `<path d="M20 -52 q6 -30 30 -38" stroke="#2a3a5a" stroke-width="2.5" fill="none"/><circle cx="50" cy="-90" r="12" fill="url(#lm-bulb)"/><circle cx="50" cy="-90" r="4" fill="#fff"/>`),
+  boneEater: `<g transform="scale(-1 1)"><path d="M-60 -40 q40 -60 100 -20 q-30 30 -100 20z" fill="#d8d0bb"/>${[0, 1, 2, 3].map((i) => `<path d="M${-10 - i * 14} -52 v34" stroke="#d8d0bb" stroke-width="5"/>`).join('')}
+    <circle cx="26" cy="-48" r="5" fill="var(--team-enemy)"/>${P('jaw', 10, -34, `<path d="M10 -34 L62 -30 L22 -20z" fill="#c4bba4"/>`)}</g>`,
+};
+const legs = (n, a, b) => [[a, 0], [a + .07, n], [a + .14, -n], [a + .21, n], [a + .28, -n], [b, 0]];
+const crawl = (s) => [[0, 0], [.1, 15 * s], [.2, -15 * s], [.3, 15 * s], [.4, 0], [1.3, -20 * s], [1.45, 10 * s, 'o'], [1.7, 0], [1.8, 15 * s], [1.9, 0]];
+const UNITS = [
+  { id: 'maren', name: 'Maren', epithet: 'Priestess of the Undertow', kind: 'Humanoid · sea-elf', cost: 3, traits: 'Tidecaller · Siren', role: 'Mage, range 4', trait: '--t-tidecaller', fx: 'water', size: 1.05, mid: 55, mouth: ['armR', 22, -112], x: 10, y: 60,
+    palette: ['#2a7c86', '#123c4a', '#7fe7ff', '#ff7e6b', '#9fc9c0', '#1b2a4a'], key: 'Tall conch staff with a glowing orb, coral crown, robe flaring into a foam hem',
+    desc: 'Twirls the staff, two water-whip lashes, then raises the orb and slams a tidal surge', ability: 'Undertow Hymn: a wave crosses 3 hexes, pulling enemies 1 hex toward her and healing allies it passes',
+    lore: 'She sings the tide out of the harbour each dusk. One night it did not come back.',
+    sway: [['hair', 6], ['armR', 3], ['head', 2]], cast: { armR: -170, armL: -150, hair: 20 },
+    attack: { root: [[0, 0], [.3, 0, -4, 0, 1.02, 1.02], [.45, -.03, 0, 4, 1, 1, 'o'], [.6, 0], [.75, -.03, 0, 4, 1, 1, 'o'], [.9, 0], [1.1, 0, -14, -4, 1.04, 1.1], [1.25, -.05, 2, 6, 1.12, .88, 'o'], [1.5, 0]],
+      parts: { armR: [[0, 0], [.15, -120], [.3, -300], [.38, -330], [.45, -30, 0, 0, 1, 'o'], [.55, -60], [.68, -140], [.75, -20, 0, 0, 1, 'o'], [.9, -40], [1.1, -170], [1.25, -40, 0, 0, 1.1, 'o'], [1.5, 0]],
+        armL: [[0, 0], [.45, -60], [.6, -20], [.75, -70], [1.1, -150], [1.25, -50, 'o'], [1.5, 0]], hair: [[0, 0], [.45, 15], [.75, 15], [1.25, 25, 'o'], [1.5, 0]], head: [[0, 0], [.45, 6], [.75, 6], [1.1, -10], [1.25, 8], [1.5, 0]] },
+      ev: [[.3, 'charge'], [.45, 'shot', 'water', .7], [.45, 'arc', 20, -60, 34, -150, 30, 5], [.75, 'shot', 'water', .7], [.75, 'arc', 20, -60, 34, -170, 10, 5], [1, 'charge'], [1.25, 'shot', 'water', 1.6], [1.25, 'burst', 'bubble', 20, -20, 10]] } },
+  { id: 'halloway', name: 'Sir Halloway', epithet: 'The Drowned Knight', kind: 'Humanoid · undead knight', cost: 4, traits: 'Drowned Knight · Abyssal', role: 'Fighter, melee', trait: '--t-drowned', fx: 'rust', size: 1.2, mid: 50, x: 42, y: 84,
+    palette: ['#8a735f', '#3e3128', '#2f5a3a', '#6fa89a', '#6fffd0', '#d8d0bb'], key: 'Oversized broken greatsword overgrown with coral, kelp plume, single glowing visor slit',
+    desc: 'Lunging diagonal cut, rising backslash, then leaps and plunges the blade into the seabed', ability: 'Oath Beneath: plants the sword and becomes untargetable for 1.5 s, then erupts for 300 damage in 2 hexes',
+    lore: 'He swore to hold the gate until the king returned. The sea rose. He held.',
+    sway: [['cape', 5], ['armR', 2]], cast: { armR: -180, cape: 30 },
+    attack: { root: [[0, 0], [.1, 0, 2, 0, 1.05, .9], [.3, 1, 0, 10, 1.1, .95, 'o'], [.4, 1], [.55, 1, 0, -6], [.65, 1.03, 0, 8, 1, 1, 'o'], [.8, 1, 0, -4], [.9, 1.02, -10, -6, 1, 1.05, 'o'], [1.1, 1, -34, 0, .95, 1.1], [1.25, 1.03, 0, 12, 1.2, .8, 'o'], [1.55, 1], [1.85, 0]],
+      parts: { armR: [[0, 0], [.1, -40], [.3, -30], [.55, -70], [.65, 120, 0, 0, 1, 'o'], [.8, 140], [.9, -20, 0, 0, 1, 'o'], [1.1, -60], [1.25, 160, 6, 6, 1, 'o'], [1.55, 150], [1.85, 0]],
+        armL: [[0, 0], [.55, -30], [.65, 40], [.9, -40], [1.25, 40], [1.85, 0]], cape: [[0, 0], [.3, 30], [.55, 10], [.65, 25], [1.1, -20], [1.25, 35], [1.85, 0]],
+        legL: [[0, 0], [.1, 10], [.3, -25], [.5, 0], [1.1, -20], [1.25, 15], [1.6, 0]], legR: [[0, 0], [.1, -10], [.3, 25], [.5, 0], [1.1, 20], [1.25, -15], [1.6, 0]],
+        head: [[0, 0], [.65, 8], [.9, -6], [1.25, 10], [1.6, 0]], torso: [[0, 0], [.55, -8], [.65, 10, 'o'], [.9, -8, 'o'], [1.25, 12, 'o'], [1.6, 0]] },
+      ev: [[.1, 'dust'], [.1, 'ghost', .2], [.65, 'arc', 14, -60, 56, -110, 60, 9], [.65, 'hit', 1], [.9, 'arc', 14, -60, 56, 90, -60, 9], [.9, 'hit', .9], [1.25, 'arc', 14, -60, 60, -120, 80, 11], [1.25, 'hit', 2], [1.25, 'ripple'], [1.3, 'burst', 'bubble', 40, -10, 14], [1.6, 'dust']] } },
+  { id: 'oonagh', name: 'Oonagh', epithet: 'Shellward of the Reef', kind: 'Humanoid · triton', cost: 2, traits: 'Coral Guard · Tidecaller', role: 'Tank, melee', trait: '--t-coral', fx: 'coral', size: 1, mid: 45, x: 46, y: 56,
+    palette: ['#e0674f', '#ff9e80', '#4f8f86', '#2f6b63', '#fff4e6', '#8a6a45'], key: 'Giant clam-shell tower shield with a pearl boss, narwhal-tusk spear, fin ears',
+    desc: 'Shield-first charge, two spear thrusts past the shield, then a coral-spiked shield slam', ability: 'Reefwall: gains a shield for 40% max HP and taunts adjacent enemies for 2 s',
+    lore: 'The reef chose her. Coral grows over whatever she refuses to let pass.',
+    sway: [['armF', 3], ['armB', 2]], cast: { armF: -30, armB: -60 },
+    attack: { root: [[0, 0], [.3, 1, -4], [.4, 1], [.5, 1.06, 0, 6, 1.05, .95, 'o'], [.62, 1], [.72, 1.04, 0, 4, 1, 1, 'o'], [.82, 1], [.9, 1.04, 0, 4, 1, 1, 'o'], [1.05, 1, -16, -4, .95, 1.1], [1.18, 1.04, 0, 6, 1.15, .85, 'o'], [1.35, 1], [1.65, 0]],
+      parts: { armF: [[0, 0], [.4, 20, -6], [.5, -10, 14, 0, 1, 'o'], [.62, 0], [1.05, -50, -4, -10], [1.18, 10, 10, 8, 1.1, 'o'], [1.4, 0]],
+        armB: [[0, 0], [.62, 0, -12], [.72, -5, 30, -2, 1, 'o'], [.82, 0, -12], [.9, 5, 34, 2, 1, 'o'], [1, 0]],
+        legL: [...legs(20, 0, .35), [1.05, -15], [1.18, 10, 'o'], [1.4, 0], ...legs(20, 1.4, 1.65).slice(1)], legR: [...legs(-20, 0, .35), [1.05, 15], [1.18, -10, 'o'], [1.4, 0], ...legs(-20, 1.4, 1.65).slice(1)] },
+      ev: [[.05, 'dust'], [.5, 'hit', .8, 'spark'], [.5, 'burst', 'coral', 40, -50, 5], [.72, 'hit', .6], [.72, 'arc', 40, -50, 20, -20, 20, 4], [.9, 'hit', .6], [.9, 'arc', 40, -50, 20, -20, 20, 4], [1.18, 'hit', 1.6], [1.18, 'ripple'], [1.18, 'burst', 'coral', 40, -10, 10]] } },
+  { id: 'ilse', name: 'Ilse Varga', epithet: 'Brass Harpooner', kind: 'Humanoid · diver', cost: 3, traits: 'Mechanical Diver · Storm', role: 'Marksman, range 4', trait: '--t-diver', fx: 'spark', size: 1, mid: 50, mouth: ['armR', 56, -55], x: 14, y: 36,
+    palette: ['#d9a441', '#7a5520', '#b8a27a', '#6b7f8a', '#7fe7ff', '#3a3f45'], key: 'Three-porthole brass helmet, back air tank with hose, long harpoon gun',
+    desc: 'Braces, fires a tethered harpoon, yanks the chain, cranks the coil, then a charged shock harpoon', ability: 'Leviathan Line: harpoons the farthest enemy and drags it 2 hexes toward her team',
+    lore: 'Union card, three pressure medals, and a harpoon that has never lost a whale.',
+    sway: [['armR', 2], ['tank', 2]], cast: { armR: -60, head: -15 },
+    attack: { root: [[0, 0], [.25, 0, 4, 0, 1.06, .9], [.4, -.06, 4, -8, 1, .92, 'o'], [.6, -.03, 2], [.75, .02, 2, 6, 1, 1, 'o'], [.9, 0], [1.1, 0, 4, -6, 1.02, .92], [1.25, -.07, 4, -10, 1, .9, 'o'], [1.6, 0]],
+      parts: { armR: [[0, 0], [.25, -5], [.4, -25, -6, 0, 1, 'o'], [.6, -10], [.75, 5, 6, 0, 1, 'o'], [.9, -50], [1, -60], [1.1, -5], [1.25, -30, -8, 0, 1, 'o'], [1.6, 0]],
+        armL: [[0, 0], [.4, -20], [.75, 10], [.9, -60], [1.1, 0], [1.25, -25], [1.6, 0]], head: [[0, 0], [.4, -8], [.75, 4], [1.25, -10], [1.6, 0]], legL: [[0, 0], [.25, 15], [1.25, 15], [1.6, 0]], legR: [[0, 0], [.25, -15], [1.25, -15], [1.6, 0]] },
+      ev: [[.25, 'charge'], [.4, 'shot', 'harpoon', .9], [.4, 'burst', 'bubble', 20, -50, 8], [.75, 'hit', .6, 'spark'], [.75, 'burst', 'spark', 30, -50, 6], [.95, 'burst', 'bubble', -20, -60, 5], [1.1, 'charge'], [1.25, 'shot', 'bolt', 1.4], [1.25, 'burst', 'bubble', 20, -50, 10]] } },
+  { id: 'hexmaw', name: 'Hexmaw', epithet: 'Brood of Scylla', kind: 'Mythic · three-headed eel', cost: 5, traits: 'Ancient Serpent · Abyssal', role: 'Bruiser, melee', trait: '--t-abyssal', fx: 'void', size: 1.25, mid: 45, x: 18, y: 88,
+    palette: ['#2b2f4a', '#353a5c', '#6a6f8f', '#b08cff', '#ff3dcb', '#ffffff'], key: 'Three necks at three heights, violet photophores, needle teeth, magenta eyes',
+    desc: 'Heads bite in a rolling cascade front to back, then all three rear and chomp together', ability: 'Whirl of Maws: each head bites a different enemy; heads that kill regrow mana',
+    lore: 'Scylla had six heads. The sea kept count of what she lost.',
+    sway: [['n1', 6], ['n2', 5], ['n3', 6]], cast: { n1: -25, n2: -30, n3: -35, j1: 40, j2: 40, j3: 40 },
+    attack: { root: [[0, 0], [.1, .3, 0, 0, 1.12, .9], [.2, .6, 0, 0, .9, 1.08], [.3, .9, 0, 0, 1.1, .92], [.4, .95], [1.2, .95], [1.35, 1, 0, 6, 1.1, .9, 'o'], [1.5, 1], [1.8, 0]],
+      parts: { n3: [[0, 0], [.4, -20], [.5, 40, 14, 0, 1, 'o'], [.65, 0], [1.15, -30], [1.35, 45, 16, 0, 1, 'o'], [1.55, 0]],
+        n2: [[0, 0], [.55, -25], [.68, 45, 14, 0, 1, 'o'], [.8, 0], [1.15, -30], [1.35, 50, 16, 0, 1, 'o'], [1.55, 0]],
+        n1: [[0, 0], [.72, -25], [.86, 55, 18, 0, 1, 'o'], [1, 0], [1.15, -30], [1.35, 55, 18, 0, 1, 'o'], [1.55, 0]],
+        j3: [[0, 0], [.42, 45], [.5, 0, 'o'], [1.2, 45], [1.35, 0, 'o']], j2: [[0, 0], [.6, 45], [.68, 0, 'o'], [1.2, 45], [1.35, 0, 'o']], j1: [[0, 0], [.78, 45], [.86, 0, 'o'], [1.2, 45], [1.35, 0, 'o']],
+        body: [[0, 0], [.5, -3], [.68, 3], [.86, -3], [1.35, 5], [1.6, 0]] },
+      ev: [[.5, 'hit', .7], [.5, 'arc', 30, -55, 30, -80, 20, 6], [.68, 'hit', .7], [.68, 'arc', 30, -65, 30, -90, 10, 6], [.86, 'hit', .7], [.86, 'arc', 30, -75, 30, -100, 0, 6], [1.2, 'charge'], [1.35, 'hit', 2.2], [1.35, 'ripple']] } },
+  { id: 'kraken', name: 'Gloomtide', epithet: 'Kraken Whelp', kind: 'Mythic · young kraken', cost: 4, traits: 'Leviathankin · Abyssal', role: 'Tank, melee', trait: '--t-leviathan', fx: 'ink', size: 1.3, mid: 50, x: 30, y: 70,
+    palette: ['#a33a4a', '#4a1420', '#6e1f2f', '#f0c0b0', '#ffb347', '#e8d7a8'], key: 'One huge slit-pupil amber eye, barnacle crown, two hooked hunting arms longer than its body',
+    desc: 'Creeps in, two hunting-arm lashes, wraps and squeezes three times, then rears and slams', ability: 'Abyssal Embrace: grabs the highest-HP enemy, stunning it for 2.5 s while dealing damage each second',
+    lore: 'Only a whelp. Its mother is the reason the Twilight Zone has no ships.',
+    sway: [...[0, 1, 2, 3].map((i) => ['t' + i, 8]), ['h1', 6], ['h2', 6]], cast: { h1: -110, h2: -120, mantle: -6 },
+    attack: { root: [[0, 0], [.35, .9, -4, 0, 1.05, .95], [.45, .95], [1.3, .95, -20, -6, .95, 1.12], [1.45, 1, 2, 6, 1.2, .82, 'o'], [1.6, 1], [1.9, 0]],
+      parts: { h1: [[0, 0], [.45, -70], [.55, 20, 10, 0, 1.1, 'o'], [.65, -10], [.75, 10, 14, 0, 1.15], [1.1, 10, 14, 0, 1.15], [1.3, -90], [1.45, 25, 6, 0, 1.1, 'o'], [1.7, 0]],
+        h2: [[0, 0], [.55, -80], [.65, 25, 10, 0, 1.1, 'o'], [.75, 5, 16, 0, 1.15], [1.1, 5, 16, 0, 1.15], [1.3, -100], [1.45, 30, 6, 0, 1.1, 'o'], [1.7, 0]],
+        mantle: [[0, 0, 0, 0, 1], [.8, 0, 0, 0, .94], [.88, 0, 0, 0, 1.04], [.96, 0, 0, 0, .94], [1.04, 0, 0, 0, 1.04], [1.3, -8, 0, 0, 1.1], [1.45, 6, 0, 0, .92, 'o'], [1.7, 0]],
+        ...Object.fromEntries([0, 1, 2, 3].map((i) => ['t' + i, crawl(i % 2 ? 1 : -1)])) },
+      ev: [[.55, 'hit', .8], [.55, 'arc', 20, -40, 40, -120, 30, 8], [.65, 'hit', .8], [.65, 'arc', 20, -40, 40, -130, 40, 8], [.88, 'hit', .4, 'spark'], [.96, 'hit', .4, 'spark'], [1.04, 'hit', .4, 'spark'], [1.45, 'hit', 2], [1.45, 'ripple'], [1.45, 'burst', 'ink', 40, -20, 14]] } },
+  { id: 'hippo', name: 'Foamreaver', epithet: 'Hippocamp Charger', kind: 'Mythic · hippocamp', cost: 3, traits: 'Storm · Tidecaller', role: 'Fighter, melee dive', trait: '--t-storm', fx: 'bubble', size: 1.15, mid: 50, x: 30, y: 42,
+    palette: ['#d8f2ec', '#6fa8a0', '#2f7a5a', '#3f8f9f', '#9ad8ff', '#c9a14a'], key: 'Horse forequarters, curled fish tail with a sail fin, kelp mane, bronze chanfron',
+    desc: 'Rears, charges in with afterimages, double hoof stomp, tail-flip buck, rearing wave-stomp', ability: 'Breaker Charge: gallops through the enemy line, knocking up every unit it passes for 1 s',
+    lore: 'Poseidon\'s stables burned with the city. Some of the horses refused to drown.',
+    sway: [['tail', 8], ['neck', 4]], cast: { neck: -30, legF: -70, tail: 20 },
+    attack: { root: [[0, 0], [.2, 0, -6, -25, 1, 1], [.3, 0, -4, -25], [.45, 1.05, 0, 5, 1.15, .9, 'o'], [.55, 1.05], [.7, 1.05, -8, -20], [.8, 1.05, 0, 4, 1, 1, 'o'], [.9, 1.05], [1, 1.05, -6, 15], [1.1, 1.05, 0, 0, 1, 1, 'o'], [1.25, 1.05, -14, -30], [1.4, 1.08, 0, 6, 1.15, .85, 'o'], [1.7, 0]],
+      parts: { legF: [[0, 0], [.2, -60], [.3, -70], [.45, 20, 'o'], [.55, 0], [.7, -70], [.8, 25, 'o'], [.9, 0], [1.25, -80], [1.4, 25, 'o'], [1.6, 0]],
+        neck: [[0, 0], [.2, -20], [.45, 25, 'o'], [.7, -25], [.8, 20, 'o'], [1.25, -30], [1.4, 20, 'o'], [1.6, 0]], tail: [[0, 0], [.1, 20], [.2, -20], [.3, 20], [.45, -10], [1, -60], [1.1, 30, 'o'], [1.25, 10], [1.6, 0]] },
+      ev: [[.3, 'ghost', .2], [.3, 'dust'], [.45, 'hit', 1], [.45, 'burst', 'bubble', 40, 0, 8], [.8, 'hit', .8], [.8, 'dust'], [1.1, 'hit', .7, 'spark'], [1.1, 'arc', -30, -40, 40, 180, 330, 7], [1.4, 'hit', 1.8], [1.4, 'ripple'], [1.4, 'burst', 'bubble', 40, 0, 14]] } },
+  { id: 'lantern', name: 'Lanternmaw', epithet: 'The Angler Wyrm', kind: 'Mythic · angler dragon', cost: 5, traits: 'Leviathankin · Spirit', role: 'Mage, range 3', trait: '--t-spirit', fx: 'pearl', size: 1.3, mid: 40, float: true, mouth: ['lure', 50, -90], x: 24, y: 22,
+    palette: ['#141a24', '#2a3a5a', '#3df0ff', '#ffe680', '#ff9e3d', '#dfefff'], key: 'Near-black body read only by neon lateral lines, a bright lure bulb, translucent needle jaw',
+    desc: 'Hypnotic lure sway, lure flash fires a lightning lance, then gapes and spits a sun-orb', ability: 'False Dawn: the lure flares, blinding every enemy facing it for 2 s and charming the nearest',
+    lore: 'Sailors who follow the light to the bottom say it is very warm there.',
+    sway: [['lure', 12], ['fin', 10], ['jaw', 4]], cast: { lure: -30, jaw: 40, fin: -30 },
+    attack: { root: [[0, 0], [.4, 0, -6, -6, 1.04, 1.04], [.55, -.03, 0, 4, 1, 1, 'o'], [.75, 0], [1, 0, -10, -8, 1.05, 1.08], [1.15, -.06, 0, 8, 1.12, .9, 'o'], [1.5, 0]],
+      parts: { lure: [[0, 0], [.1, -20], [.2, 20], [.3, -20], [.4, -30, 0, -4], [.55, 20, 0, 0, 1.3, 'o'], [.75, 0], [1, -25], [1.5, 0]],
+        jaw: [[0, 0], [.85, 10], [1, 50], [1.15, 55], [1.3, 0, 'o'], [1.5, 0]], fin: [[0, 0], [.4, -20], [.55, 20], [1, -30], [1.15, 30], [1.5, 0]] },
+      ev: [[.4, 'charge'], [.55, 'shot', 'bolt', 1], [.55, 'aura'], [1, 'charge'], [1.15, 'shot', 'lure', 1.6]] } },
+];
+const BOSS = { id: 'boneEater', name: 'Bone Eater', enemy: true, trait: '--team-enemy', fx: 'rock', size: 2, mid: 45, x: 82, y: 66, sway: [['jaw', 6]], cast: {},
+  attack: { root: [[0, 0], [.3, 0, 0, -8, .95, 1.05], [.45, 1, 0, 6, 1.1, .92, 'o'], [.7, 1], [1, 0]], parts: { jaw: [[0, 0], [.3, 35], [.45, 0, 'o'], [.6, 30], [.7, 0, 'o'], [1, 0]] },
+    ev: [[.45, 'hit', 1.2], [.45, 'arc', -40, -40, 50, -140, -220, 8], [.7, 'hit', .6, 'spark']] } };
+const ALL = [BOSS, ...UNITS];
+const PK = { spark: ['#fff3b0', 140, 40, 2.5, .3], coral: ['#ff7e6b', 150, 160, 4, .6], rock: ['#7a6650', 170, 260, 5, .7], dust: ['#9c8f7a', 50, -20, 8, .7],
+  ink: ['#3a1d66', 140, 160, 5, .6], venom: ['#39d98a', 130, 150, 3.5, .6], bubble: ['#bfeaff', 80, -110, 4, .9, true], feather: ['#e6eef2', 90, 50, 4, 1],
+  pearl: ['#ffffff', 110, 0, 2.5, .5], bolt: ['#7df4ff', 170, 0, 2, .3], water: ['#7fe7ff', 120, 60, 3, .5], rust: ['#a0623a', 140, 180, 3.5, .6],
+  void: ['#b08cff', 130, 40, 3, .5], harpoon: ['#d9a441', 60, 0, 1.5, .25], lure: ['#ffe680', 90, -20, 3, .6] };
+const PROJ = { ink: ['#5b2aa8', 8, 120], pearl: ['#ffffff', 6, 60], water: ['#7fe7ff', 7, 50], harpoon: ['#d9a441', 4, 6], lure: ['#ffe680', 11, 30] };
+function tether(a, b) { anim(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#d9a441', 'stroke-width': 2.5, 'stroke-dasharray': '5 3' }), [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 900); }
+const stage = document.getElementById('stage'), ov = document.getElementById('ov'), card = document.createElement('div');
+const NS = 'http://www.w3.org/2000/svg', VB = 140 / 120;
+let speed = 1, selected = UNITS[1];
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+function svgEl(tag, attrs, parent = ov) { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); parent.appendChild(el); return el; }
+function anim(el, frames, ms, opts = {}) { const a = el.animate(frames, { duration: ms / speed, easing: 'cubic-bezier(.15,.7,.4,1)', ...opts }); if (!opts.fill) a.onfinish = () => el.remove(); return a; }
+
+/* ---------- clips ---------- */
+const ease = (u, snap) => snap ? 1 - (1 - u) ** 4 : u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+function sample(keys, t, defs) {
+  const val = (k) => defs.map((d, i) => (typeof k[i + 1] === 'number' ? k[i + 1] : d));
+  if (!keys || !keys.length) return defs;
+  if (t <= keys[0][0]) return val(keys[0]);
+  for (let i = 1; i < keys.length; i++) {
+    const b = keys[i];
+    if (t > b[0]) continue;
+    const a = keys[i - 1], u = ease((t - a[0]) / (b[0] - a[0] || 1), b.at(-1) === 'o'), va = val(a), vb = val(b);
+    return va.map((x, j) => x + (vb[j] - x) * u);
+  }
+  return val(keys.at(-1));
+}
+const swing = (amp, d, s) => [[0, -amp * s], [d / 2, amp * s], [d, -amp * s]];
+function clips(u) {
+  const sway = (k, d) => Object.fromEntries(u.sway.map(([n, a], i) => [n, swing(a * k, d, i % 2 ? 1 : -1)]));
+  const fy = u.float ? -10 : 0;
+  const pose = (k) => Object.fromEntries(Object.entries(u.cast).map(([n, a]) => [n, [[0, 0], [.3, a * k], [.9, a * k], [1, -a * .3 * k, 'o'], [1.3, 0]]]));
+  const c = {
+    idle: { loop: true, root: [[0, 0, 0, 0, 1, 1], [1.2, 0, fy, 0, 1.02, .97], [2.4, 0, 0, 0, 1, 1]], parts: sway(1, 2.4) },
+    walk: { root: [[0, 0], [.25, .06, -8, 4], [.5, .12], [.75, .06, -8, -4], [1, 0]],
+      parts: { ...sway(2.5, .5), legL: swing(20, .5, 1), legR: swing(20, .5, -1), legs: swing(14, .25, 1), wing: swing(30, .25, 1) } },
+    attack: u.attack,
+    cast: { root: [[0, 0], [.3, 0, -28, 0, 1.05, 1.05], [.9, 0, -32, 0, 1.08, 1.08], [1, 0, 4, 0, 1.2, .8, 'o'], [1.3, 0]], parts: pose(1),
+      ev: [[.15, 'glow', 1], [.2, 'charge'], [.5, 'charge'], [1, 'aura'], [1, 'burst', u.fx, 0, -u.mid, 24], [1, 'castHit'], [1.25, 'glow', 0]] },
+    death: { root: [[0, 0], [.12, 0, -12, -8, 1.1, .9], [.6, 0, 8, 80, .8, .8]], ev: [[.05, 'burst', 'ink', 0, -30, 14], [.1, 'fade'], [1.6, 'revive']] },
+  };
+  for (const [name, clip] of Object.entries(c)) {
+    clip.name = name;
+    const times = [...(clip.root || []), ...Object.values(clip.parts || {}).flat(), ...(clip.ev || [])].map((k) => k[0]);
+    clip.dur = clip.dur ?? Math.max(...times);
+  }
+  return c;
+}
+
+/* ---------- units ---------- */
+function mount(u) {
+  u.k = VB * u.size; u.color = css(u.trait); u.hp = 1; u.mp = Math.random() * .5; u.alive = true; u.kick = 0; u.hold = 0;
+  u.el = document.createElement('div');
+  u.el.className = `unit${u.enemy ? ' enemy' : ''}`;
+  u.el.style.cssText = `left:${u.x}%;top:${u.y}%;--size:${u.size};z-index:${u.y};--c:${u.color}`;
+  u.el.innerHTML = `<div class="ring"></div><svg viewBox="-60 -110 120 120"><g class="root">${ART[u.id]}<circle data-m="center" cx="0" cy="${-u.mid}" r=".1" fill="none"/><circle data-m="feet" cx="0" cy="0" r=".1" fill="none"/></g><g class="fxl"></g></svg>
+    <div class="bars"><i style="width:100%"></i>${u.enemy ? '' : '<u></u>'}</div><div class="tag">${u.enemy ? u.name : '★'.repeat(1 + (u.cost > 3))}</div>`;
+  stage.appendChild(u.el);
+  u.svg = u.el.querySelector('svg'); u.rootEl = u.el.querySelector('.root'); u.fxl = u.el.querySelector('.fxl');
+  u.parts = [...u.el.querySelectorAll('[data-p]')].map((el) => ({ n: el.dataset.p, el, o: el.dataset.o.split(',').map(Number) }));
+  if (u.mouth) svgEl('circle', { 'data-m': 'mouth', cx: u.mouth[1], cy: u.mouth[2], r: .1, fill: 'none' }, u.el.querySelector(`[data-p="${u.mouth[0]}"]`));
+  u.mk = (m) => u.el.querySelector(`[data-m="${u.mouth || m !== 'mouth' ? m : 'center'}"]`);
+  u.clips = clips(u);
+  u.el.onclick = () => select(u);
+  setClip(u, 'idle');
+  mana(u);
+}
+function pt(u, m) { const r = u.mk(m).getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2 }; }
+function setClip(u, name) {
+  u.clip = u.clips[name]; u.t = -1e-6; u.ghostUntil = -1;
+  u.el.style.zIndex = name === 'idle' ? u.y : 300;
+}
+function act(u, name) {
+  if (!u.alive && name !== 'idle') return;
+  u.target = u.enemy ? pick(UNITS.filter((x) => x.alive)) : BOSS;
+  if (u.target) {
+    const a = pt(u, 'feet'), b = pt(u.target, 'feet'), dir = Math.sign(b.x - a.x) || 1, stop = u.enemy ? 70 : 110 + 45 * u.size;
+    u.reach = { x: (b.x - dir * stop - a.x) / u.k, y: (b.y - a.y) / u.k };
+  }
+  setClip(u, name);
+  if (name === 'attack') { u.mp = Math.min(1, u.mp + .34); mana(u); }
+  if (name === 'cast') { u.mp = 0; mana(u); }
+}
+function step(u, dt) {
+  if (u.hold > 0) u.hold -= dt;
+  else {
+    const prev = u.t, c = u.clip;
+    u.t += dt * speed;
+    for (const e of c.ev || []) if (e[0] > prev && e[0] <= u.t) EV[e[1]](u, ...e.slice(2));
+    if (u.t >= c.dur && u.clip === c) { if (c.loop) u.t %= c.dur; else setClip(u, 'idle'); }
+  }
+  if (u.t < u.ghostUntil && u.t - (u.lastGhost ?? -1) > .03) { ghost(u); u.lastGhost = u.t; }
+  u.kick *= Math.exp(-dt * 12);
+  pose(u);
+}
+function pose(u) {
+  const c = u.clip, r = u.reach ?? { x: 0, y: 0 };
+  const [f, y, rot, sx, sy] = sample(c.root, u.t, [0, 0, 0, 1, 1]);
+  const x = f * r.x + u.kick, yy = f * r.y + y + (u.float ? -12 : 0);
+  u.pos = { x, y: yy };
+  u.rootEl.setAttribute('transform', `translate(${x} ${yy}) translate(0 ${-u.mid}) rotate(${rot}) translate(0 ${u.mid}) scale(${sx} ${sy})`);
+  for (const { n, el, o } of u.parts) {
+    const [pr, tx, ty, s] = sample(c.parts?.[n], u.t, [0, 0, 0, 1]);
+    el.setAttribute('transform', `translate(${tx + o[0]} ${ty + o[1]}) rotate(${pr}) scale(${s}) translate(${-o[0]} ${-o[1]})`);
+  }
+}
+const bars = (u) => (u.el.querySelector('.bars i').style.width = `${Math.max(0, u.hp) * 100}%`);
+const mana = (u) => { const m = u.el.querySelector('.bars u'); if (m) m.style.width = `${u.mp * 100}%`; };
+
+/* ---------- fx ---------- */
+function particles(p, kind, n, scale = 1) {
+  const [c, sp, g, r, life, hollow] = PK[kind] ?? PK.spark;
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), d = sp * rnd(.4, 1.2) * scale;
+    const dx = Math.cos(a) * d, dy = kind === 'dust' ? -Math.abs(Math.sin(a)) * d * .3 : Math.sin(a) * d;
+    const el = svgEl('circle', { cx: p.x, cy: p.y, r: r * rnd(.6, 1.4) * scale, fill: hollow ? 'none' : c, stroke: hollow ? c : 'none', 'stroke-width': 1.5 });
+    anim(el, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${dx * .7}px,${dy * .7}px)`, opacity: .9, offset: .5 }, { transform: `translate(${dx}px,${dy + g}px)`, opacity: 0 }], life * 1000);
+  }
+}
+function converge(p, col) {
+  for (let i = 0; i < 10; i++) {
+    const a = rnd(0, Math.PI * 2), d = rnd(30, 60), el = svgEl('circle', { cx: p.x + Math.cos(a) * d, cy: p.y + Math.sin(a) * d, r: 2.5, fill: col, filter: 'url(#glow)' });
+    anim(el, [{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translate(${-Math.cos(a) * d}px,${-Math.sin(a) * d}px)`, opacity: .2 }], 260, { easing: 'ease-in' });
+  }
+}
+function impact(p, mult, col) {
+  const star = Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2 + rnd(0, .4), r = (i % 2 ? 10 : 34) * mult; return `${p.x + Math.cos(a) * r},${p.y + Math.sin(a) * r}`; }).join(' ');
+  anim(svgEl('polygon', { points: star, fill: '#fff8d0' }), [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], 110, { easing: 'steps(2)' });
+  anim(svgEl('circle', { cx: p.x, cy: p.y, r: 6, fill: 'none', stroke: col, 'stroke-width': 4, filter: 'url(#glow)' }), [{ r: '6px', opacity: 1 }, { r: `${50 * mult}px`, opacity: 0 }], 300);
+}
+function ripple(p, col) { anim(svgEl('ellipse', { cx: p.x, cy: p.y, rx: 10, ry: 3, fill: 'none', stroke: col, 'stroke-width': 4 }), [{ rx: '10px', ry: '3px', opacity: 1 }, { rx: '160px', ry: '45px', opacity: 0 }], 550); }
+function shake(amt) { stage.animate([0, 1, 2, 3, 4].map((i) => ({ transform: `translate(${rnd(-1, 1) * amt * 12 / (i + 1)}px,${rnd(-1, 1) * amt * 10 / (i + 1)}px)` })).concat([{ transform: 'none' }]), { duration: 260 / speed }); }
+function screenFlash(col) { anim(svgEl('rect', { x: 0, y: 0, width: '100%', height: '100%', fill: col }), [{ opacity: .22 }, { opacity: 0 }], 140); }
+function lightning(a, b, col) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+  const pts = Array.from({ length: 10 }, (_, i) => { const k = i / 9, j = i && i < 9 ? rnd(-22, 22) : 0; return `${a.x + (b.x - a.x) * k + nx * j},${a.y + (b.y - a.y) * k + ny * j}`; }).join(' ');
+  [[col, 7], ['#fff', 2]].forEach(([c, w]) => anim(svgEl('polyline', { points: pts, fill: 'none', stroke: c, 'stroke-width': w, filter: 'url(#glow)' }), [{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: .6 }, { opacity: 0 }], 280, { easing: 'steps(5)' }));
+  screenFlash(col);
+}
+function fly(a, b, kind, onArrive) {
+  const [col, r, lift] = PROJ[kind], el = svgEl('circle', { r, fill: col, stroke: '#fff', 'stroke-width': 1.5, filter: 'url(#glow)' });
+  const c = { x: (a.x + b.x) / 2 + rnd(-40, 40), y: Math.min(a.y, b.y) - lift * rnd(.6, 1.3) };
+  let k = 0, last = performance.now(), trail = 0;
+  (function frame(now) {
+    k += ((now - last) / 1000) * speed / .38; last = now;
+    const q = Math.min(1, k), x = (1 - q) ** 2 * a.x + 2 * (1 - q) * q * c.x + q * q * b.x, y = (1 - q) ** 2 * a.y + 2 * (1 - q) * q * c.y + q * q * b.y;
+    el.setAttribute('cx', x); el.setAttribute('cy', y);
+    if (now - trail > 25) { particles({ x, y }, kind, 1, .35); trail = now; }
+    if (q < 1) requestAnimationFrame(frame); else { el.remove(); onArrive(); }
+  })(last);
+}
+function ghost(u) { const g = u.rootEl.cloneNode(true); g.classList.add('ghost'); g.style.setProperty('--c', u.color); u.rootEl.before(g); anim(g, [{ opacity: .5 }, { opacity: 0 }], 260); }
+function arc(u, cx, cy, r, a0, a1, w) {
+  const x = u.pos.x + cx, y = u.pos.y + cy, span = Math.max(-359, Math.min(359, a1 - a0)), e = a0 + span, rad = Math.PI / 180;
+  const d = `M${x + r * Math.cos(a0 * rad)} ${y + r * Math.sin(a0 * rad)} A${r} ${r} 0 ${Math.abs(span) > 180 ? 1 : 0} ${span > 0 ? 1 : 0} ${x + r * Math.cos(e * rad)} ${y + r * Math.sin(e * rad)}`;
+  const len = (r * Math.abs(span) * rad).toFixed(1);
+  [[u.color, w * 1.8, .6], ['#fff', w * .5, 1]].forEach(([c, sw, op]) => {
+    const p = svgEl('path', { d, fill: 'none', stroke: c, 'stroke-width': sw, 'stroke-linecap': 'round', opacity: op, 'stroke-dasharray': len, filter: 'url(#glow)' }, u.fxl);
+    anim(p, [{ strokeDashoffset: len, opacity: op }, { strokeDashoffset: 0, opacity: op, offset: .3 }, { strokeDashoffset: 0, opacity: 0 }], 320);
+  });
+}
+function number(p, amount, crit) {
+  const n = document.createElement('div');
+  n.className = `num${crit ? ' crit' : ''}`; n.textContent = amount; n.style.left = `${p.x + rnd(-20, 20)}px`; n.style.top = `${p.y - 30}px`;
+  stage.appendChild(n);
+  anim(n, [{ transform: 'translate(-50%,0) scale(1.6)' }, { transform: 'translate(-50%,-18px) scale(1)', offset: .2 }, { transform: 'translate(-50%,-60px)', opacity: 0 }], 850);
+}
+function hit(u, mult = 1, kind = u.fx, ranged = false) {
+  const t = u.target;
+  if (!t || !t.alive) return;
+  const at = pt(t, 'center'), from = pt(u, 'feet'), crit = mult >= 1.5;
+  impact(at, mult, u.color); particles(at, kind, Math.round(7 * mult) + 3);
+  number(at, Math.round((50 + (u.cost ?? 4) * 22) * mult * rnd(.9, 1.1)), crit);
+  t.hold = Math.min(.14, .05 * mult); if (!ranged) u.hold = t.hold;
+  t.kick += (Math.sign(at.x - from.x) || 1) * 10 * mult / t.k;
+  t.el.classList.add('flash'); setTimeout(() => t.el.classList.remove('flash'), 70 / speed);
+  if (crit) { shake(.3 * mult); ripple(pt(t, 'feet'), u.color); }
+  t.hp -= t.enemy ? .02 * mult : .12 * mult;
+  if (t.enemy && t.hp <= 0) t.hp = 1;
+  bars(t);
+  if (!t.enemy && t.hp <= 0) { t.alive = false; setClip(t, 'death'); }
+}
+const EV = {
+  hit: (u, m, k) => hit(u, m, k),
+  arc, ghost: (u, d) => (u.ghostUntil = u.t + d), shake: (u, a) => shake(a),
+  dust: (u) => particles(pt(u, 'feet'), 'dust', 6),
+  ripple: (u) => ripple(pt(u.target, 'feet'), u.color),
+  burst: (u, kind, x, y, n) => { const f = pt(u, 'feet'); particles({ x: f.x + x * u.k, y: f.y + y * u.k }, kind, n); },
+  charge: (u) => converge(pt(u, 'mouth'), u.color),
+  glow: (u, on) => u.el.classList.toggle('glow', !!on),
+  aura: (u) => { const p = pt(u, 'center'); [0, 120].forEach((d) => anim(svgEl('circle', { cx: p.x, cy: p.y, r: 10, fill: 'none', stroke: u.color, 'stroke-width': 5, filter: 'url(#glow)' }), [{ r: '10px', opacity: 1 }, { r: '150px', opacity: 0 }], 600, { delay: d / speed })); },
+  castHit: (u) => { hit(u, 2.2, u.fx, true); screenFlash(u.color); },
+  shot: (u, kind, m) => {
+    if (!u.target?.alive) return;
+    const a = pt(u, 'mouth'), b = pt(u.target, 'center');
+    if (kind === 'harpoon') tether(a, b);
+    if (kind === 'bolt') { lightning(a, b, u.color); hit(u, m, 'bolt', true); } else fly(a, b, kind, () => hit(u, m, kind, true));
+  },
+  fade: (u) => (u.fadeAnim = u.svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600 / speed, fill: 'forwards' })),
+  revive: (u) => { u.fadeAnim?.cancel(); u.alive = true; u.hp = 1; bars(u); particles(pt(u, 'center'), 'bubble', 10); },
+};
+
+/* ---------- UI ---------- */
+function select(u) {
+  if (u.enemy) return;
+  UNITS.forEach((x) => x.el.classList.toggle('sel', x === u));
+  selected = u;
+  card.innerHTML = `<h3>${u.name}</h3><p class="ep">${u.epithet} · ${u.kind}</p><p style="color:var(--cost-${u.cost})">${u.cost} gold · ${u.traits} · ${u.role}</p>
+    <p class="sw">${u.palette.map((c) => `<i style="background:${c}" title="${c}"></i>`).join('')}</p><p><b>Silhouette hook:</b> ${u.key}</p>
+    <p><b>Combo (${u.clips.attack.dur.toFixed(1)} s):</b> ${u.desc}</p><p><b>Ability:</b> ${u.ability}</p><p class="ep">“${u.lore}”</p>`;
+}
+ALL.forEach(mount);
+card.id = 'card'; stage.appendChild(card); select(selected);
+document.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => {
+  const s = b.dataset.s;
+  if (s === 'hit') { BOSS.target = selected; hit(BOSS, 1, 'spark'); } else if (s === 'death') { selected.alive = false; setClip(selected, 'death'); } else act(selected, s);
+}));
+const auto = document.getElementById('auto');
+auto.onclick = () => auto.classList.toggle('on');
+document.getElementById('sil').onclick = (e) => { e.target.classList.toggle('on'); stage.classList.toggle('silhouette'); };
+document.querySelectorAll('.spd').forEach((b) => (b.onclick = () => { document.querySelectorAll('.spd').forEach((x) => x.classList.toggle('on', x === b)); speed = Number(b.dataset.v); }));
+let last = performance.now();
+requestAnimationFrame(function tick(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; ALL.forEach((u) => step(u, dt)); requestAnimationFrame(tick); });
+(function loop() {
+  if (auto.classList.contains('on')) {
+    const free = UNITS.filter((u) => u.alive && u.clip.name === 'idle');
+    if (Math.random() < .18 && BOSS.clip.name === 'idle') act(BOSS, 'attack');
+    else if (free.length) { const u = pick(free); act(u, u.mp >= 1 ? 'cast' : 'attack'); }
+  }
+  setTimeout(loop, 650 / speed);
+})();
+</script>
+</body>
+</html>

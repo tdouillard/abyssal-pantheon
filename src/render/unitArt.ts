@@ -1,70 +1,77 @@
-// Unit textures and DOM portraits, generated from each unit's look and cached through the manifest.
+// Team colours, DOM portraits cropped from the pixel rig, and pixel base rings under units.
 import type { Texture } from 'pixi.js';
-import { AssetFolder, AssetVariant, assetKey, FxAsset } from '../assets/manifest';
 import type { UnitDef } from '../core/content/unit';
-import { hashString } from './color';
-import { paintBaseRing, paintPortrait, paintUnit, type PaintedSprite } from './paint/unitSprite';
-import type { TextureStore } from './textures';
+import { hexToRgb } from '../utils/color';
+import { makeCanvas } from './color';
+import { AnimState } from './pixel/poses';
+import { Facing, pixelsToCanvas, pixelTexture, renderFrame } from './pixel/spriteCache';
 
 /** Team colours, mirrored by --team-player and --team-enemy in tokens.css. */
 export const TEAM_COLOR = { player: '#35E0C8', enemy: '#FF4D5E' } as const;
-const RING_RADIUS = 48;
-const PORTRAIT_SIZE = 96;
-/** Player units show their back (facing the enemy); enemies face the camera. */
-const YAW = { player: Math.PI - 0.35, enemy: 0.35 } as const;
+/** Dark slate backing behind unit portraits in the UI. */
+export const PORTRAIT_BG = '#1d2a33';
 
-export interface UnitArt {
-  texture: Texture;
-  anchorX: number;
-  anchorY: number;
-}
+/** Portrait: a square crop from the top of the sprite's bounds (head and shoulders), upscaled 2x. */
+const PORTRAIT = { min: 30, share: 0.62, margin: 2, out: 88 } as const;
+const RING_SHADOW = 'rgba(0,0,0,0.4)';
+const RING_STEP_DEG = 4;
 
-const anchors = new Map<string, PaintedSprite>();
 const portraits = new Map<string, string>();
+const rings = new Map<string, Texture>();
 
-const Mode = { Player: 'player', Enemy: 'enemy', Portrait: 'portrait' } as const;
-type Mode = (typeof Mode)[keyof typeof Mode];
-const RIM: Record<Mode, string> = { player: TEAM_COLOR.player, enemy: TEAM_COLOR.enemy, portrait: '#0D1418' };
-
-function painted(def: UnitDef, mode: Mode, resolution: number): PaintedSprite {
-  const key = `${def.id}:${mode}:${resolution}`;
-  let sprite = anchors.get(key);
-  if (!sprite) {
-    sprite = paintUnit({
-      look: def.look,
-      seed: hashString(def.id),
-      enemy: mode === Mode.Enemy,
-      rim: RIM[mode],
-      yaw: mode === Mode.Player ? YAW.player : YAW.enemy,
-      resolution,
-    });
-    anchors.set(key, sprite);
+/** Bounding box of the non-transparent pixels. */
+function opaqueBounds(rgba: Uint8ClampedArray, size: number): { x: number; y: number; w: number; h: number } {
+  let [x0, y0, x1, y1] = [size, size, 0, 0];
+  for (let i = 0; i < size * size; i++) {
+    if (!rgba[i * 4 + 3]) continue;
+    const x = i % size;
+    const y = Math.floor(i / size);
+    [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
   }
-  return sprite;
+  return x1 < x0 ? { x: 0, y: 0, w: size, h: size } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
-export function unitArt(store: TextureStore, def: UnitDef, enemy: boolean, resolution: number): UnitArt {
-  const variant = enemy ? AssetVariant.Enemy : AssetVariant.Player;
-  const sprite = painted(def, enemy ? Mode.Enemy : Mode.Player, resolution);
-  const texture = store.get(assetKey(AssetFolder.Units, def.id, variant), () => sprite.canvas);
-  return { texture, anchorX: sprite.anchorX, anchorY: sprite.anchorY };
-}
-
-export function ringTexture(store: TextureStore, enemy: boolean): Texture {
-  const id = enemy ? FxAsset.RingEnemy : FxAsset.RingPlayer;
-  return store.get(assetKey(AssetFolder.Fx, id), () => paintBaseRing(enemy ? TEAM_COLOR.enemy : TEAM_COLOR.player, RING_RADIUS));
-}
-
-/** Data-URL bust for shop cards, the bench and tooltips. Faces the camera so faces are visible. */
+/** Data URL bust for shop cards, the bench and tooltips: front view, idle, no rim light. */
 export function unitPortrait(def: UnitDef, background: string): string {
   const key = `${def.id}:${background}`;
   let url = portraits.get(key);
-  if (!url) {
-    url = paintPortrait(painted(def, Mode.Portrait, 1), background, PORTRAIT_SIZE);
-    portraits.set(key, url);
-  }
+  if (url) return url;
+  const frame = renderFrame(def, Facing.South, AnimState.Idle, 0, null);
+  const box = opaqueBounds(frame.rgba, frame.box.size);
+  const crop = Math.max(PORTRAIT.min, Math.round(Math.max(box.w, box.h) * PORTRAIT.share));
+  const source = pixelsToCanvas(frame.rgba, frame.box.size);
+  const { canvas, ctx } = makeCanvas(PORTRAIT.out, PORTRAIT.out);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, PORTRAIT.out, PORTRAIT.out);
+  ctx.drawImage(source, Math.round(box.x + box.w / 2 - crop / 2), box.y - PORTRAIT.margin, crop, crop, 0, 0, PORTRAIT.out, PORTRAIT.out);
+  url = canvas.toDataURL();
+  portraits.set(key, url);
   return url;
 }
 
-/** Base ring radius the ring texture was painted at, for scaling to the hex size. */
-export const RING_PAINTED_RADIUS = RING_RADIUS;
+/** Pixel ellipse ring with a soft shadow, sized to the hex. */
+export function ringTexture(enemy: boolean, rx: number, ry: number): Texture {
+  const key = `${enemy ? 'e' : 'p'}:${rx}:${ry}`;
+  let texture = rings.get(key);
+  if (texture) return texture;
+  const w = rx * 2 + 3;
+  const h = ry * 2 + 3;
+  const { canvas, ctx } = makeCanvas(w, h);
+  const cx = rx + 1;
+  const cy = ry + 1;
+  ctx.fillStyle = RING_SHADOW;
+  for (let dy = -ry + 1; dy <= ry - 1; dy++) {
+    const half = Math.round((rx - 2) * Math.sqrt(1 - (dy / ry) ** 2));
+    ctx.fillRect(cx - half, cy + dy, half * 2, 1);
+  }
+  const [r, g, b] = hexToRgb(enemy ? TEAM_COLOR.enemy : TEAM_COLOR.player);
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  for (let a = 0; a < 360; a += RING_STEP_DEG) {
+    const rad = (a * Math.PI) / 180;
+    ctx.fillRect(Math.round(cx + Math.cos(rad) * rx), Math.round(cy + Math.sin(rad) * ry), 1, 1);
+  }
+  texture = pixelTexture(canvas);
+  rings.set(key, texture);
+  return texture;
+}

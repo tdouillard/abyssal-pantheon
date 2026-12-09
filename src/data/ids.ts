@@ -168,8 +168,26 @@ export const StoryId = {
   ShedSkin: 'shedSkin',
   StormFeather: 'stormFeather',
   SleepersDream: 'sleepersDream',
+  WickShallows: 'wickShallows',
+  WickDeep: 'wickDeep',
+  WickMythic: 'wickMythic',
 } as const;
 export type StoryId = (typeof StoryId)[keyof typeof StoryId];
+
+export const SpeakerId = {
+  Captain: 'captain',
+  Wick: 'wick',
+  BellRinger: 'bellRinger',
+  FirstMate: 'firstMate',
+  Siren: 'siren',
+  VaultWarden: 'vaultWarden',
+  BoneGatherer: 'boneGatherer',
+  Cartographer: 'cartographer',
+  SerpentPriest: 'serpentPriest',
+  Pilgrim: 'pilgrim',
+  Whisper: 'whisper',
+} as const;
+export type SpeakerId = (typeof SpeakerId)[keyof typeof SpeakerId];
 
 export const UnlockId = {
   Lamplighter: 'unlockLamplighter',

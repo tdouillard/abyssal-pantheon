@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_STATS } from '../../src/config/combat';
 import { RuleKind, type BoardRule } from '../../src/core/content/world';
+import { bossForecast } from '../../src/core/combat/bossForecast';
 import { CombatSim } from '../../src/core/combat/sim';
 import { EventKind, Team, type UnitSpec } from '../../src/core/combat/types';
 import { BossId, UnitId } from '../../src/data/ids';
@@ -112,6 +113,29 @@ describe('boss fights', () => {
     core.hp = 1;
     sim.run();
     expect(sim.units.filter((unit) => unit.partId && unit.alive)).toHaveLength(0);
+  });
+
+  it('forecasts the next cast without changing the fight', () => {
+    const a = bossSim(UnitId.CoralColossus, 3);
+    const b = bossSim(UnitId.CoralColossus, 3);
+    const first = bossForecast(a.sim);
+    expect(first?.phaseCount).toBe(3);
+    expect(first?.next?.telegraphed).toBe(false);
+    expect(first?.next?.ticksLeft).toBeGreaterThan(0);
+    let sawTelegraph = false;
+    for (let i = 0; i < 200; i++) {
+      a.step();
+      const cast = bossForecast(a.sim)?.next;
+      if (cast?.telegraphed) {
+        sawTelegraph = true;
+        expect(cast.hexes.length).toBeGreaterThan(0);
+        expect(cast.ticksLeft).toBeLessThanOrEqual(cast.totalTicks);
+      }
+      b.step();
+    }
+    expect(sawTelegraph).toBe(true);
+    expect(a.sim.rng.next()).toBe(b.sim.rng.next());
+    expect(a.units.map((unit) => unit.hp)).toEqual(b.units.map((unit) => unit.hp));
   });
 
   it('wounds the core when a limb breaks', () => {

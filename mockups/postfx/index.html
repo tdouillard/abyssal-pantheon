@@ -1,0 +1,111 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Post-FX mockup</title>
+<style>
+:root{--ink:#0d1418;--panel:#18242b;--brass:#b8893a;--text:#e8d9b5;--team-player:#35e0c8;--team-enemy:#ff4d5e;
+ --bloom-threshold:150;--bloom-steps:3;--bloom-strength:0.9;--fog-bands:4;--fog-max:0.55;--dissolve-ms:1200;--worst-enemies:24}
+body{margin:0;background:var(--ink);color:var(--text);font:13px Georgia,serif;display:flex;gap:14px;padding:12px}
+canvas{width:1280px;height:720px;image-rendering:pixelated;border:2px solid var(--brass);background:#000}
+aside{width:300px;background:var(--panel);padding:10px;border:1px solid var(--brass)}
+label{display:block;margin:3px 0}button,select{margin:2px 2px 2px 0;background:var(--ink);color:var(--text);border:1px solid var(--brass);padding:3px 7px}
+table{border-collapse:collapse;width:100%;margin-top:6px}td,th{border:1px solid #345;padding:2px 4px;text-align:center}.on{color:#6fd08c}
+/* Zone tokens: bg top/bottom, emissive accent, fog colour, and the lift (shadows) / gamma (mids) / gain (highlights) tints. */
+[data-zone=shallows]{--bg-top:#3fb7c4;--bg-bot:#14606f;--emis:#fff2a8;--fog:#2a8fa0;--lift:#6a7fa0;--gamma:#8a8070;--gain:#ffe0a0}
+[data-zone=kelp]{--bg-top:#4c8a4a;--bg-bot:#14301f;--emis:#c8ff7a;--fog:#2c5c3a;--lift:#507070;--gamma:#709070;--gain:#e0f0a0}
+[data-zone=trench]{--bg-top:#1e3b5c;--bg-bot:#05070d;--emis:#39ff9e;--fog:#0a2038;--lift:#60509a;--gamma:#607090;--gain:#a0e0ff}
+</style></head><body data-zone="trench">
+<canvas id="c" width="640" height="360"></canvas>
+<aside>
+<b>Zone</b> <select id="zone"><option value="shallows">Shallows</option><option value="kelp">Kelp Maze</option><option value="trench" selected>Hadal Trench</option></select>
+<p><b>Quality</b> <select id="q"><option>Low</option><option selected>Medium</option><option>High</option></select></p>
+<table id="tbl"></table>
+<p><b>Effects</b></p><div id="fx"></div>
+<label><input type="checkbox" id="worst"> Worst case (busy bg + 24 extra enemies)</label>
+<p><button id="kill">Kill an enemy</button><button id="rev">Revive all</button></p>
+<p id="ms">-</p><p style="opacity:.7">Grade, fog, bloom thresholds come from the :root / [data-zone] tokens.</p>
+</aside>
+<script>
+const W=640,H=360,$=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d',{willReadFrequently:true});
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const bg=mk(W,H),bgE=mk(W,H),U=mk(W,H),E=mk(W,H),sm=mk(W/4,H/4);
+const tok=n=>getComputedStyle(document.body).getPropertyValue(n).trim(),num=n=>parseFloat(tok(n));
+const rgb=h=>{h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
+const EFFECTS={bloom:'Stepped bloom (emissive only)',grade:'Zone colour grade',rim:'Team rim light (1px)',ring:'Team ring',fog:'Depth fog bands',dissolve:'Dissolve death'};
+const LEVELS={Low:['grade','ring'],Medium:['grade','ring','rim','fog'],High:Object.keys(EFFECTS)};
+const on={};
+function setQ(){const q=$('q').value;for(const k in EFFECTS){on[k]=LEVELS[q].includes(k);$('cb_'+k).checked=on[k]}dirty=1}
+$('fx').innerHTML=Object.entries(EFFECTS).map(([k,v])=>`<label><input type=checkbox id=cb_${k}> ${v}</label>`).join('');
+$('tbl').innerHTML='<tr><th></th>'+Object.keys(LEVELS).map(l=>`<th>${l}</th>`).join('')+'</tr>'+Object.entries(EFFECTS).map(([k,v])=>`<tr><td style=text-align:left>${k}</td>${Object.keys(LEVELS).map(l=>`<td class=on>${LEVELS[l].includes(k)?'●':''}</td>`).join('')}</tr>`).join('');
+let dirty=1;
+for(const k in EFFECTS)$('cb_'+k).onchange=e=>{on[k]=e.target.checked;dirty=1};
+$('q').onchange=setQ;$('worst').onchange=()=>{buildUnits();dirty=1};
+$('zone').onchange=e=>{document.body.dataset.zone=e.target.value;dirty=1};
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const hash=(x,y)=>(((x*73856093)^(y*19349663))>>>0)%1000/1000;
+// Background: stepped gradient, rock silhouettes, emissive spots (emissive mirrored to bgE).
+function paintBg(){seed=11;const g=bg.getContext('2d'),e=bgE.getContext('2d');e.clearRect(0,0,W,H);
+ const top=rgb(tok('--bg-top')),bot=rgb(tok('--bg-bot')),em=tok('--emis'),worst=$('worst').checked;
+ for(let i=0;i<12;i++){const t=i/11;g.fillStyle=`rgb(${top.map((v,j)=>v+(bot[j]-v)*t|0)})`;g.fillRect(0,i*H/12,W,H/12+1)}
+ for(let l=0;l<3;l++){g.fillStyle=`rgba(0,0,0,${.15+l*.15})`;let y=140+l*40;g.beginPath();g.moveTo(0,H);
+  for(let x=0;x<=W;x+=16){y+=(rnd()-.5)*22;y=Math.max(90+l*30,Math.min(250,y));g.lineTo(x,y)}g.lineTo(W,H);g.fill()}
+ const n=worst?160:25;for(let i=0;i<n;i++){const x=rnd()*W|0,y=rnd()*H*.8|0,s=1+(rnd()*3|0);
+  for(const c of[g,e]){c.fillStyle=em}e.fillRect(x,y,s,s);g.fillRect(x,y,s,s)}
+ if(worst){for(let i=0;i<900;i++){g.fillStyle=`hsl(${rnd()*360|0},70%,${30+rnd()*40|0}%)`;g.fillRect(rnd()*W|0,rnd()*H|0,2+(rnd()*6|0),2)}
+  for(let i=0;i<40;i++){e.fillStyle=em;e.fillRect(rnd()*W|0,rnd()*H|0,4,4)}}
+ g.fillStyle='rgba(0,0,0,0.35)';g.fillRect(0,230,W,130); // calm area behind the board
+ if(on.fog){const f=rgb(tok('--fog')),B=num('--fog-bands'),mx=num('--fog-max'),d=g.getImageData(0,0,W,H),p=d.data;
+  for(let y=0;y<H;y++){const a=Math.floor((1-y/H)*B)/B*mx*(y<H*.85?1:0.3);for(let x=0;x<W;x++){const i=(y*W+x)*4;for(let c=0;c<3;c++)p[i+c]+=(f[c]-p[i+c])*a}}g.putImageData(d,0,0)}}
+// Units: stand-in body from 3 ramp tones + emissive eyes and gem.
+const BODY=['#7a8fa8','#8aa070','#b07a9a','#a8a060','#6a9aa8','#a86a5a'];
+let units=[];
+function buildUnits(){units=[];const w=$('worst').checked;
+ for(let i=0;i<3;i++)units.push({x:90+i*40,y:250+i*28,team:0,c:BODY[i]});
+ for(let i=0;i<3;i++)units.push({x:470+i*40,y:250+i*28,team:1,c:BODY[3+i]});
+ if(w)for(let i=0;i<num('--worst-enemies');i++)units.push({x:300+(i%6)*40,y:215+(i/6|0)*34,team:1,c:BODY[i%6]});
+ units.forEach((u,i)=>{u.ph=i;u.dead=-1})}
+const SW=28,SH=44; // sprite size; unit feet at bottom-centre
+function sprite(u,t){const s=mk(SW,SH),se=mk(SW,SH),g=s.getContext('2d'),e=se.getContext('2d'),bob=Math.round(Math.sin(t*4+u.ph));
+ const face=u.team?-1:1,r=rgb(u.c),sh=`rgb(${r.map(v=>v*.55|0)})`,hi=`rgb(${r.map(v=>Math.min(255,v*1.3)|0)})`;
+ g.fillStyle=sh;g.fillRect(8,34,5,10);g.fillRect(16,34,5,10);g.fillRect(6,14+bob,16,22);
+ g.fillStyle=u.c;g.fillRect(8,14+bob,14,20);g.fillRect(8,4+bob,12,12);
+ g.fillStyle=hi;g.fillRect(8,14+bob,3,18);g.fillRect(8,4+bob,10,3);
+ const ex=face>0?15:9;for(const c of[g,e]){c.fillStyle='#fff6b0';c.fillRect(ex,9+bob,3,2);c.fillStyle=tok('--emis');c.fillRect(12,22+bob,4,4)}
+ return[s,se]}
+function drawUnits(t,dt){const g=U.getContext('2d'),e=E.getContext('2d');g.clearRect(0,0,W,H);e.clearRect(0,0,W,H);e.drawImage(bgE,0,0);
+ const p=[];for(const u of units){if(u.dead>=0)u.dead+=dt*1000;if(u.dead>num('--dissolve-ms'))continue;
+  const[s,se]=sprite(u,t),k=u.dead<0?0:Math.min(1,u.dead/num('--dissolve-ms')),ox=u.x-SW/2|0,oy=u.y-SH|0;
+  if(k>0){for(const sp of[s,se]){const c=sp.getContext('2d'),d=c.getImageData(0,0,SW,SH);
+    for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){const i=(y*SW+x)*4;if(!d.data[i+3])continue;
+     if(hash(x+u.ph*31,y)*.7+(y/SH)*.3<k*1.3-.15){if(sp===s&&on.dissolve&&Math.random()<.35)parts.push({x:ox+x,y:oy+y,vx:(Math.random()-.5)*20,vy:-10-Math.random()*30,l:1,c:`rgb(${d.data[i]},${d.data[i+1]},${d.data[i+2]})`});d.data[i+3]=0}}
+    c.putImageData(d,0,0)}}
+  g.drawImage(s,ox,oy);e.drawImage(se,ox,oy)}
+ if(on.rim){const d=g.getImageData(0,0,W,H),p0=d.data,o=new Uint8ClampedArray(p0);const al=(x,y)=>x<0||y<0||x>=W||y>=H?0:o[(y*W+x)*4+3];
+  for(const u of units){if(u.dead>=0)continue;const col=rgb(tok(u.team?'--team-enemy':'--team-player'));
+   for(let y=u.y-SH;y<u.y;y++)for(let x=u.x-SW/2|0;x<u.x+SW/2;x++){const i=(y*W+x)*4;if(!o[i+3])continue;
+    if(!al(x,y-1)||!al(x-1,y)||!al(x+1,y)){p0[i]=col[0];p0[i+1]=col[1];p0[i+2]=col[2]}}}
+  g.putImageData(d,0,0)}
+ for(const q of parts){g.fillStyle=q.c;g.fillRect(q.x|0,q.y|0,1,1);if(on.bloom){e.fillStyle=q.c;e.fillRect(q.x|0,q.y|0,1,1)}}}
+let parts=[];
+function stepParts(dt){parts.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=20*dt;q.l-=dt*.8});parts=parts.filter(q=>q.l>0)}
+function ring(g){for(const u of units){if(u.dead>=0)continue;g.strokeStyle=tok(u.team?'--team-enemy':'--team-player');g.lineWidth=1;g.beginPath();g.ellipse(u.x,u.y-1,14,5,0,0,7);g.stroke()}}
+function bloom(g){const s=sm.getContext('2d');s.clearRect(0,0,160,90);s.imageSmoothingEnabled=true;s.filter='blur(1px)';s.drawImage(E,0,0,160,90);s.filter='none';
+ const d=s.getImageData(0,0,160,90),p=d.data,th=num('--bloom-threshold'),st=num('--bloom-steps');
+ for(let i=0;i<p.length;i+=4){const l=Math.max(p[i],p[i+1],p[i+2])*p[i+3]/255;const q=l<th?0:Math.ceil((l-th)/(255-th)*st)/st;for(let c=0;c<3;c++)p[i+c]*=q;p[i+3]=255}
+ s.putImageData(d,0,0);const t=sm.getContext('2d');g.save();g.imageSmoothingEnabled=false;g.globalCompositeOperation='lighter';g.globalAlpha=num('--bloom-strength');
+ // Dilate by drawing the 4x-upscaled steps at 3 offsets, so the halo is 4px chunky blocks.
+ g.drawImage(sm,0,0,W,H);g.restore()}
+let lut=null,lutZone='';
+function grade(g){const z=document.body.dataset.zone;if(lutZone!==z){lutZone=z;lut=['--gamma'].map(()=>0);const gm=rgb(tok('--gamma'));lut=gm.map(v=>{const e=1+(.5-v/255)*.9;return Array.from({length:256},(_,i)=>255*Math.pow(i/255,e))})}
+ const li=rgb(tok('--lift')),ga=rgb(tok('--gain')),d=g.getImageData(0,0,W,H),p=d.data;
+ for(let i=0;i<p.length;i+=4){const l=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)/255,s=(1-l)*(1-l)*.28,h=l*l*.5;
+  for(let c=0;c<3;c++){let v=lut[c][p[i+c]|0];v+=(li[c]-128)*s;v*=1+(ga[c]/255-.5)*h*1.2;p[i+c]=v}}g.putImageData(d,0,0)}
+$('kill').onclick=()=>{const u=units.find(u=>u.team&&u.dead<0);if(u)u.dead=0};
+$('rev').onclick=()=>units.forEach(u=>u.dead=-1);
+let last=performance.now(),avg=0;buildUnits();setQ();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t0=performance.now();
+ if(dirty){paintBg();dirty=0}
+ drawUnits(now/1000,dt);stepParts(dt);
+ ctx.drawImage(bg,0,0);if(on.ring)ring(ctx);ctx.drawImage(U,0,0);
+ if(on.bloom)bloom(ctx);if(on.grade)grade(ctx);
+ avg+=(performance.now()-t0-avg)*.1;$('ms').textContent=`CPU post+draw: ${avg.toFixed(1)} ms (JS stand-in for the GPU filters)`;
+ requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>

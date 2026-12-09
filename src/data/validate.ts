@@ -3,6 +3,8 @@ import { z } from 'zod';
 import type { Content } from '../core/content';
 import { EffectKind, type Effect } from '../core/content/effects';
 import { OutcomeKind, type Outcome } from '../core/content/story';
+import { validateSpine } from '../core/content/storySpineValidate';
+import { validateStory } from '../core/content/storyValidate';
 import { WaveKind } from '../core/content/wave';
 import { RuleKind } from '../core/content/world';
 
@@ -72,6 +74,11 @@ export function validateContent(content: Content): string[] {
       beat.choices.forEach((choice) => outcomeRefs(choice.outcomes).forEach((ref) => need(ref.ok(content), `story ${story.id}: ${ref.label}`))),
     );
   }
+  validateSpine(content.stories.all(), content.stages).forEach((issue) => problems.push(`spine ${issue.storyId} [${issue.kind}]: ${issue.detail}`));
+  for (const story of content.stories.all()) {
+    validateStory(story, content).forEach((issue) => problems.push(`story ${issue.storyId} [${issue.kind}] beat ${issue.beat ?? '-'} ${issue.choiceId ?? ''}: ${issue.detail}`));
+  }
+  for (const speaker of content.speakers.all()) need(speaker.portraitKey.length > 0, `speaker ${speaker.id}: no portrait key`);
   for (const unlock of content.unlocks.all()) {
     const target = unlock.targetId;
     need(content.units.has(target) || content.augments.has(target) || content.worlds.has(target) || content.bosses.has(target), `unlock ${unlock.id}: unknown target`);

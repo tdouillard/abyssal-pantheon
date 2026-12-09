@@ -1,7 +1,9 @@
 // Stat archetypes and the builder that turns a short unit row into a full UnitDef.
 import type { AbilityDef } from '../../core/content/effects';
 import type { BaseStats } from '../../core/content/stats';
-import { BodyShape, Gear, UnitRole, type UnitDef, type UnitLook } from '../../core/content/unit';
+import { AttackStyle, BodyPlan, Extra, HeadPart, UnitRole, WeaponPart, type RigLook, type RigMaterials, type UnitDef } from '../../core/content/unit';
+import { shadeHex } from '../../utils/color';
+import { TraitId } from '../ids';
 import { TRAITS } from '../traits';
 
 export const Arch = {
@@ -28,29 +30,69 @@ const HP_BY_COST = [1, 1, 1.15, 1.35, 1.6, 1.9];
 const AD_BY_COST = [1, 1, 1.1, 1.25, 1.45, 1.7];
 const DEFENSE_PER_COST = 4;
 
-const SHAPE: Record<Arch, BodyShape> = {
-  [Arch.Tank]: BodyShape.Humanoid,
-  [Arch.Bruiser]: BodyShape.Humanoid,
-  [Arch.Fighter]: BodyShape.Humanoid,
-  [Arch.Marksman]: BodyShape.Humanoid,
-  [Arch.Mage]: BodyShape.Robed,
-  [Arch.Support]: BodyShape.Robed,
+/** Body, weapon and attack style each archetype starts from. */
+const ARCH_RIG: Record<Arch, Pick<RigLook, 'body' | 'weapon' | 'style' | 'extras'>> = {
+  [Arch.Tank]: { body: BodyPlan.Brute, weapon: WeaponPart.Anchor, style: AttackStyle.Melee, extras: [Extra.Shield, Extra.Pauldrons] },
+  [Arch.Bruiser]: { body: BodyPlan.Brute, weapon: WeaponPart.Trident, style: AttackStyle.Melee, extras: [Extra.Pauldrons] },
+  [Arch.Fighter]: { body: BodyPlan.Humanoid, weapon: WeaponPart.Cutlass, style: AttackStyle.Melee, extras: [Extra.Cape] },
+  [Arch.Marksman]: { body: BodyPlan.Humanoid, weapon: WeaponPart.Harpoon, style: AttackStyle.Shoot, extras: [] },
+  [Arch.Mage]: { body: BodyPlan.Robed, weapon: WeaponPart.Staff, style: AttackStyle.Cast, extras: [] },
+  [Arch.Support]: { body: BodyPlan.Robed, weapon: WeaponPart.Lantern, style: AttackStyle.Cast, extras: [] },
 };
 
-const GEAR: Record<Arch, Gear> = {
-  [Arch.Tank]: Gear.Shield,
-  [Arch.Bruiser]: Gear.Trident,
-  [Arch.Fighter]: Gear.Sword,
-  [Arch.Marksman]: Gear.Bow,
-  [Arch.Mage]: Gear.Staff,
-  [Arch.Support]: Gear.Lantern,
+/** Default head for a unit's first trait, so every unit of an origin shares a silhouette family. */
+const TRAIT_HEAD: Record<string, HeadPart> = {
+  [TraitId.Tidecaller]: HeadPart.Fish,
+  [TraitId.Abyssal]: HeadPart.Angler,
+  [TraitId.CoralGuard]: HeadPart.Crab,
+  [TraitId.Storm]: HeadPart.Hood,
+  [TraitId.Spirit]: HeadPart.Jelly,
+  [TraitId.MechDiver]: HeadPart.Helm,
+  [TraitId.Leviathankin]: HeadPart.Shark,
+  [TraitId.Siren]: HeadPart.Siren,
+  [TraitId.DrownedKnight]: HeadPart.Skull,
+  [TraitId.AncientSerpent]: HeadPart.Eel,
 };
 
 const FALLBACK_COLOR = '#8FA3B8';
-const TRIM_COLOR = '#F2CC6B';
+const IRON = '#7A868C';
+const BRASS = '#C49A45';
+/** Skin and cloth are toned down from the bright trait colours so accents still pop. */
+const SKIN_SHADE = -0.12;
+const TRIM_SHADE = 0.35;
+const CLOTH_SHADE = -0.5;
+const GLOW_SHADE = 0.45;
 
 function traitColor(traitId: string | undefined): string {
   return TRAITS.find((trait) => trait.id === traitId)?.color ?? FALLBACK_COLOR;
+}
+
+/** Materials derived from two colours: the unit's look follows its traits. */
+export function materialsFrom(primary: string, secondary: string, metal = IRON): RigMaterials {
+  return {
+    main: shadeHex(primary, SKIN_SHADE),
+    trim: shadeHex(primary, TRIM_SHADE),
+    cloth: shadeHex(secondary, CLOTH_SHADE),
+    metal,
+    glow: shadeHex(secondary, GLOW_SHADE),
+  };
+}
+
+/** Look override for one unit: any field, with materials merged rather than replaced. */
+export type LookOverride = Partial<Omit<RigLook, 'materials'>> & { materials?: Partial<RigMaterials> };
+
+/** Default look from archetype and traits, with an optional override. */
+export function rigLook(arch: Arch, traits: readonly string[], override: LookOverride = {}): RigLook {
+  const primary = traitColor(traits[0]);
+  const secondary = traitColor(traits[1] ?? traits[0]);
+  const metal = traits.includes(TraitId.MechDiver) ? BRASS : IRON;
+  const base: RigLook = {
+    ...ARCH_RIG[arch],
+    head: TRAIT_HEAD[traits[0] ?? ''] ?? HeadPart.Fish,
+    materials: materialsFrom(primary, secondary, metal),
+    accent: primary,
+  };
+  return { ...base, ...override, materials: { ...base.materials, ...override.materials } };
 }
 
 export function archStats(arch: Arch, cost: number): BaseStats {
@@ -66,7 +108,7 @@ export function archStats(arch: Arch, cost: number): BaseStats {
 }
 
 interface ShopUnitOptions {
-  look?: Partial<UnitLook>;
+  look?: LookOverride;
   unlockId?: string;
   stats?: Partial<BaseStats>;
 }
@@ -87,14 +129,7 @@ export function shopUnit(
     traits,
     stats: { ...archStats(arch, cost), ...options.stats },
     ability,
-    look: {
-      shape: SHAPE[arch],
-      gear: GEAR[arch],
-      primary: traitColor(traits[0]),
-      secondary: traitColor(traits[1]),
-      trim: TRIM_COLOR,
-      ...options.look,
-    },
+    look: rigLook(arch, traits, options.look),
     unlockId: options.unlockId,
   };
 }

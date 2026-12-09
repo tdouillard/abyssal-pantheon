@@ -1,0 +1,43 @@
+{
+  "name": "abyssal-pantheon-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Electron wrapper for Abyssal Pantheon with steamworks.js achievements and cloud saves",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "devDependencies": {
+    "electron": "^36.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.abyssalpantheon.game",
+    "productName": "Abyssal Pantheon",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      {
+        "from": "../dist",
+        "to": "app",
+        "filter": ["**/*"]
+      }
+    ],
+    "directories": {
+      "output": "out"
+    },
+    "win": {
+      "target": ["nsis"]
+    },
+    "linux": {
+      "target": ["AppImage"]
+    },
+    "mac": {
+      "target": ["dmg"]
+    }
+  }
+}

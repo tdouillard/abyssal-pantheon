@@ -8,7 +8,7 @@ const MAX_LINES = 300;
 const MAGIC_IGNORE = [-1, 0, 1, 2, 100];
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'desktop', 'mockups', 'coverage'] },
+  { ignores: ['dist', 'node_modules', 'desktop', 'mockups', 'coverage', 'scripts/capture-shots/*.mjs'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

@@ -91,13 +91,13 @@ Approved design direction. Use these as the source for layout, visual character,
 
 Sources (read-only, outside this repo):
 - Layout: C:\Users\douille\.opencode\plan\abyssal-pantheon-ui-layouts.html (entry "17 · Single dock")
-- Visual structure: C:\Users\douille\.opencode\plan\abyssal-pantheon-sprite-stack-alternatives.html (entry "B · Painted stack", marked RECOMMENDED)
+- Visual structure: mockups/pixel-detail/index.html (detailed pixel art, approved; replaces "B · Painted stack")
 - Stories: C:\Users\douille\.opencode\plan\abyssal-pantheon-stories.html (10 stories)
 - Worlds and backgrounds: C:\Users\douille\.opencode\plan\abyssal-pantheon-worlds.html (20 worlds, with art style, mood, and board rule)
 
 Copy the data from these sources into typed files in src/data/ (stories, worlds). Do not hard-code it into logic.
 
-Visual structure: "B · Painted stack". Build each scene as stacked layers (painted background, depth haze, sprites, painted UI frames, one global post-process pass). Each layer is a separate manifest asset.
+Visual structure: detailed pixel art at 640×360 native. Build each scene as stacked layers (far, mid and near background, board, sprites, FX, foreground particles, one post pass), all at the same pixel scale. Each layer is a separate manifest asset.
 
 Layout: "Single dock". The board takes maximum space. Trait chips sit top-left, and stage and Hull sit top-center. Items float on the right edge. One bottom dock holds Gold, XP, bench (9), shop (5), and reroll.
 
@@ -137,23 +137,30 @@ Worlds (20), each with its art style and board rule:
 </design_references>
 
 <art_audio>
-Art direction: hand-painted, illustrated look inspired by the Fortiche / Arcane style. Use it as a mood reference only. Do not copy existing characters, designs, or assets.
+Art direction: detailed "painted pixel art". Approved reference mockup: mockups/pixel-detail/index.html (supersedes the earlier "B · Painted stack" painterly direction). Mood reference: atmospheric, large-scale pixel illustration with painted value clusters. Do not copy existing characters, designs, or assets.
+
+Pixel rules:
+- Native render resolution 640×360, upscaled by whole numbers with nearest-neighbour filtering (3× at 1080p). Units and backgrounds share the same pixel scale; never mix pixel sizes.
+- Units are about 56 to 64 px tall inside a 112×112 frame (feet at 56,100). Bosses can exceed 300 px.
+- Colour ramps of 4 to 6 tones per material with hue shifting (cooler shadows, warmer highlights). Use darker local-colour edges where parts overlap, plus a darker-colour outer outline. Avoid black outlines everywhere.
 
 Backgrounds and environments:
-- Painterly backdrops with visible brush strokes, rough edges, and textured canvas grain, not flat vector shapes or clean gradients.
-- Dramatic, high-contrast lighting: strong rim lights, volumetric light shafts through water, and deep shadows. Use saturated accent colors (teal, magenta, amber, acid green) against dark, muted bases.
-- Layered parallax: far, mid, and near layers, each with its own painted depth haze. Add floating particles (marine snow, plankton, bubbles) and slow, subtle motion.
-- Each depth zone has its own paint palette and mood, swapped through design tokens: sunlit turquoise shallows, murky green kelp, cold blue ruins, near-black trenches with neon bioluminescence, and a surreal, otherworldly Mythic Realm.
-- Giant bosses are framed like illustrated key art: huge silhouettes, dramatic scale against tiny units, and painted backlighting.
+- Paint first, then reduce: render a soft painted scene (layered silhouettes, faceted rock planes, light shafts, depth fog, water reflections), reduce it to a 32 to 40 colour palette per zone with light ordered dithering, and clean up stray single pixels.
+- Dramatic lighting with one bright focal point and depth layers that lose contrast with distance. Saturated accents (teal, magenta, amber, acid green) against dark, muted bases.
+- Layered parallax (far, mid, near, foreground particles). Animated pixel overlays: marine snow, water glints, flickering lights.
+- Each depth zone swaps its palette and composition features through design tokens: sunlit turquoise shallows, murky green kelp, cold blue ruins, near-black trenches with neon bioluminescence, and a surreal Mythic Realm.
+- Keep a calm, lower-contrast area behind the board so units stay readable.
+- Giant bosses are framed like key art: huge silhouettes, dramatic scale against tiny units, and backlighting.
 
 Characters and units:
-- Painterly 2D sprites or layered rigs (for example skeletal animation) with textured shading, bold readable silhouettes, and slightly exaggerated proportions. Gameplay readability comes first: team colors, star levels, and ability telegraphs must stay clear against busy backgrounds.
-- Add a hand-drawn feel to motion: slight frame-rate stepping on effects, painted smear frames on attacks, and ink or brush-stroke hit effects.
+- Generated placeholder units come from a 3D rig of ellipsoid parts on a skeleton, rendered with a depth buffer into ramp-shaded pixels. All 8 facing directions (S, SE, E, NE, N, NW, W, SW) come from one model, because melee attackers can surround a target. Front, back and side must read differently.
+- Animations: idle 6 frames, walk 8, attack 8 (wind-up, smear frame, strike, recovery), plus cast, hit and death. Effects are drawn in pixels: slash smears, muzzle flashes, cast rings, pixel sparks.
+- Readability comes first: team rings, an optional team-coloured rim light, HP and mana bars and star pips must stay clear against busy backgrounds.
 
 Rendering pipeline (so the look can be produced and swapped):
-- Create a procedural paint-style placeholder generator (noise-based brush textures, edge roughening, a canvas-grain overlay, and a toon-ish color-ramp shader) so the game looks painterly from the first build with no external art.
-- Define an asset manifest and a clear folder and naming convention (assets/backgrounds, units, bosses, fx, ui) so final hand-painted or commissioned art can replace placeholders without code changes.
-- Post-processing (Pixi filters or shaders): paper or canvas texture overlay, soft vignette, light bloom, subtle color grading per zone, and optional chromatic aberration on impacts. Make every effect configurable and toggleable in settings for low-end devices.
+- The rig and background generators produce placeholder art. Final hand-drawn or commissioned sprite sheets and backgrounds replace them through the asset manifest at the same frame sizes, with no code changes.
+- Define an asset manifest and a clear folder and naming convention (assets/backgrounds, units, bosses, fx, ui).
+- Post-processing at native resolution only: stepped pixel bloom on emissive pixels, fog layers, per-zone colour grading, optional screen shake on impacts. Make every effect configurable and toggleable in settings for low-end devices.
 - Use no external copyrighted assets. Anything bundled must be generated by the code or licensed so it can be redistributed (document the license in assets/CREDITS.md).
 
 UI:
@@ -171,7 +178,7 @@ TypeScript (strict), Vite, and PixiJS or Phaser 3 (choose one and justify it in 
 - Support drag-and-drop with the mouse and touch, keyboard shortcuts for reroll and buy XP, and gamepad support (Steam Deck).
 - Steam: an Electron or Tauri wrapper with steamworks.js stubs for achievements and cloud saves, plus web and desktop build scripts.
 - Target 60 FPS with 30+ animated units and projectiles on screen.
-- Rendering supports layered sprites, a shader and filter pipeline, and texture atlases. Keep draw calls low so the painterly post-processing still holds 60 FPS.
+- Rendering supports layered sprites, a shader and filter pipeline, and texture atlases. Render the game world to a 640×360 render texture and upscale it with nearest-neighbour filtering. Keep draw calls low so post-processing still holds 60 FPS.
 - Provide a "Visual Quality" setting (Low / Medium / High) that disables expensive filters and particles on weaker devices.
 </tech>
 
@@ -230,7 +237,7 @@ Work in this order, and apply the example-first rule at every step marked with (
 - The game runs in the browser, and a full run is playable: shop, merge, position, auto-combat, items, augments, three zone bosses, and a win or defeat screen.
 - `npm run check` and the web build pass with zero warnings.
 - The balance simulator reports win rates and average run length.
-- A screenshot review (a battle, a boss, and each zone's background) confirms the painterly look is consistent and units stay readable. Report any readability problems you couldn't fix.
+- A screenshot review (a battle, a boss, and each zone's background) confirms the pixel-art look is consistent and units stay readable. Report any readability problems you couldn't fix.
 - The audit finds no code standard violations. Report its results honestly, including anything you could not fix.
 - The README covers how to run, how to build for web and Steam, and how to tune balance. It ends with a prioritized list of next steps.
 </done_when>

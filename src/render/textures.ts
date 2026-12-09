@@ -1,4 +1,5 @@
-// Texture store: serves painted files from the manifest when present, otherwise generated placeholders.
+// Texture store: serves hand-made files from the manifest when present, otherwise generated placeholders.
+// Every texture uses nearest-neighbour filtering so pixel art stays crisp.
 import { Assets, Texture } from 'pixi.js';
 import { assetUrl, PAINTED_FILES } from '../assets/manifest';
 
@@ -11,6 +12,7 @@ export class TextureStore {
     await Promise.all(
       PAINTED_FILES.map(async (key) => {
         const texture = await Assets.load<Texture>(assetUrl(key));
+        texture.source.scaleMode = 'nearest';
         this.cache.set(key, texture);
       }),
     );
@@ -20,6 +22,7 @@ export class TextureStore {
     let texture = this.cache.get(key);
     if (!texture) {
       texture = Texture.from(generate());
+      texture.source.scaleMode = 'nearest';
       this.cache.set(key, texture);
     }
     return texture;

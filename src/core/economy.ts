@@ -2,7 +2,7 @@
 import { ECONOMY, HULL_DAMAGE, STREAK_BONUS, XP_TO_NEXT } from '../config/balance';
 import type { Content } from './content';
 import { AugmentEffectKind } from './content/augment';
-import { fail, FailReason, OK, Phase, type CommandResult, type RunState } from './run/state';
+import { canManage, fail, FailReason, OK, type CommandResult, type RunState } from './run/state';
 
 /** Sum of a numeric augment effect across every augment the player holds. */
 export function augmentSum(state: RunState, content: Content, kind: AugmentEffectKind): number {
@@ -72,7 +72,7 @@ export function addXp(state: RunState, amount: number): void {
 }
 
 export function buyXp(state: RunState): CommandResult {
-  if (state.phase !== Phase.Plan) return fail(FailReason.WrongPhase);
+  if (!canManage(state)) return fail(FailReason.WrongPhase);
   if (state.level >= ECONOMY.maxLevel) return fail(FailReason.MaxLevel);
   if (state.gold < ECONOMY.xpCost) return fail(FailReason.NoGold);
   state.gold -= ECONOMY.xpCost;

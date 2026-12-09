@@ -1,21 +1,24 @@
 // The single bottom dock: gold and XP, bench (9), shop (5), reroll, XP, lock and fight.
-import { BOARD, ECONOMY } from '../../config/balance';
+import { BOARD, COPIES_PER_STAR, ECONOMY } from '../../config/balance';
 import { xpToNext } from '../../core/economy';
 import { unitCap, Zone } from '../../core/roster';
 import type { Run } from '../../core/run/run';
-import { ownedUnits, Phase, type UnitInstance } from '../../core/run/state';
+import { canManage, ownedUnits, Phase, type UnitInstance } from '../../core/run/state';
 import { sellValue, unitPrice } from '../../core/shop';
 import { t, text } from '../../i18n';
-import { unitPortrait } from '../../render/unitArt';
-import { Attr, Cls } from '../classes';
+import { AnimState, BODY_CROP, UnitCanvas } from '../../render/unitCanvas';
+import { PORTRAIT_BG, unitPortrait } from '../../render/unitArt';
+import { Attr, Cls, costClass } from '../classes';
 import { button, progressBar } from '../components/basic';
 import type { DragManager } from '../components/drag';
+import { onInspect } from '../components/inspect';
 import type { AppContext } from '../context';
-import { unitTooltip } from '../describe';
+import { itemIcon, unitTooltip } from '../tooltips';
 import { h, img, replace, toggle } from '../dom';
 import { DropZone, PayloadKind, type GameCommands, type Payload, type Target } from './types';
 
-const PORTRAIT_BG = '#1d2a33';
+/** Copies of a 1-star unit that merge into a 2-star. */
+const COPIES_FOR_MERGE = COPIES_PER_STAR[2] ?? 0;
 
 /** Portrait with star pips, used by the bench and the drag ghost. */
 export function unitBadge(ctx: AppContext, unit: UnitInstance): HTMLElement {
@@ -36,12 +39,14 @@ export class Dock {
   private readonly xpBtn: HTMLButtonElement;
   private readonly lockBtn: HTMLButtonElement;
   private readonly fightBtn: HTMLButtonElement;
+  /** Animated bench sprites by unit uid. */
+  private sprites = new Map<number, UnitCanvas>();
 
   constructor(
     private readonly ctx: AppContext,
     private readonly run: Run,
     private readonly drag: DragManager<Payload, Target>,
-    commands: GameCommands,
+    private readonly commands: GameCommands,
   ) {
     this.rerollBtn = button('', () => commands.reroll(), { small: true });
     this.xpBtn = button('', () => commands.buyXp(), { small: true });
@@ -59,15 +64,17 @@ export class Dock {
     for (let i = 0; i < BOARD.shopSize; i++) this.shop.append(this.shopCard(i, commands));
   }
 
-  /** Shows the sell overlay while a unit is dragged. */
+  /** Shows the sell overlay while a unit is dragged (plan phase only: selling a unit mid-fight would skew interest). */
   setSelling(unit: UnitInstance | null): void {
-    toggle(this.sell, Cls.SellActive, unit !== null);
-    if (unit) this.sell.textContent = t('hud.sellFor', { n: sellValue(this.ctx.content, unit.defId, unit.star) });
+    const sellable = unit !== null && this.run.state.phase === Phase.Plan;
+    toggle(this.sell, Cls.SellActive, sellable);
+    if (unit && sellable) this.sell.textContent = t('hud.sellFor', { n: sellValue(this.ctx.content, unit.defId, unit.star) });
   }
 
   render(): void {
     const state = this.run.state;
     const planning = state.phase === Phase.Plan;
+    const shopping = canManage(state);
     this.gold.textContent = `🪙 ${state.gold}`;
     const need = xpToNext(state.level);
     this.level.textContent = t('hud.level', { n: state.level });
@@ -77,13 +84,43 @@ export class Dock {
     this.xpBtn.textContent = `${t('hud.buyXp')} · ${ECONOMY.xpCost}`;
     this.lockBtn.textContent = state.shop.locked ? `🔒 ${t('hud.unlock')}` : `🔓 ${t('hud.lock')}`;
     toggle(this.lockBtn, Cls.BtnActive, state.shop.locked);
-    [this.rerollBtn, this.xpBtn, this.lockBtn, this.fightBtn].forEach((btn) => (btn.disabled = !planning));
+    [this.rerollBtn, this.xpBtn, this.lockBtn].forEach((btn) => (btn.disabled = !shopping));
+    this.fightBtn.disabled = !planning;
     this.renderBench();
     this.renderShop();
   }
 
+  /** Defs with exactly two 1-star copies owned: buying a third merges them. */
+  private mergeReady(): Set<string> {
+    const counts = new Map<string, number>();
+    for (const unit of ownedUnits(this.run.state)) if (unit.star === 1) counts.set(unit.defId, (counts.get(unit.defId) ?? 0) + 1);
+    return new Set([...counts].filter(([, n]) => n === COPIES_FOR_MERGE - 1).map(([id]) => id));
+  }
+
+  /** Full-body sprite standing on the bench shelf, with star pips and item icons. */
+  private benchSprite(unit: UnitInstance): HTMLElement {
+    const def = this.ctx.content.units.get(unit.defId);
+    let sprite = this.sprites.get(unit.uid);
+    if (!sprite) {
+      sprite = new UnitCanvas(def, undefined, BODY_CROP);
+      this.sprites.set(unit.uid, sprite);
+    }
+    sprite.canvas.className = Cls.BenchSprite;
+    return h(
+      'div',
+      {},
+      sprite.canvas,
+      h('span', { cls: Cls.BenchStars, text: '★'.repeat(unit.star) }),
+      h('span', { cls: Cls.BenchItems }, ...unit.items.map((id) => itemIcon(this.ctx.content.items.get(id)))),
+    );
+  }
+
   private renderBench(): void {
     const state = this.run.state;
+    const ready = this.mergeReady();
+    const inShop = new Set(state.shop.slots);
+    const alive = new Set(state.bench.flatMap((unit) => (unit ? [unit.uid] : [])));
+    for (const uid of [...this.sprites.keys()]) if (!alive.has(uid)) this.sprites.delete(uid);
     replace(
       this.bench,
       ...state.bench.map((unit, index) => {
@@ -91,13 +128,25 @@ export class Dock {
         this.drag.target(slot);
         slot.setAttribute('aria-label', unit ? t('aria.unit', { name: text.unit(unit.defId), star: unit.star }) : t('aria.benchSlot', { n: index + 1 }));
         if (unit) {
-          slot.append(unitBadge(this.ctx, unit));
+          slot.append(this.benchSprite(unit));
+          toggle(slot, Cls.BenchReady, unit.star === 1 && ready.has(unit.defId) && inShop.has(unit.defId));
           this.drag.source(slot, { kind: PayloadKind.Unit, ref: { zone: Zone.Bench, index }, uid: unit.uid }, () => unitBadge(this.ctx, unit));
           this.ctx.tooltip.attach(slot, () => unitTooltip(this.ctx.content, this.ctx.content.units.get(unit.defId), unit.star, unit.items));
+          onInspect(slot, () => this.commands.inspect(unit.uid));
+          slot.addEventListener('pointerenter', () => {
+            this.sprites.get(unit.uid)?.play(AnimState.Attack);
+            this.commands.hoverUnit(unit.uid);
+          });
+          slot.addEventListener('pointerleave', () => this.commands.hoverUnit(null));
         }
         return slot;
       }),
     );
+  }
+
+  /** Advances the bench animations. */
+  tick(dt: number): void {
+    this.sprites.forEach((sprite) => sprite.tick(dt));
   }
 
   private shopCard(slot: number, commands: GameCommands): HTMLButtonElement {
@@ -112,6 +161,7 @@ export class Dock {
   private renderShop(): void {
     const state = this.run.state;
     const owned = new Set(ownedUnits(state).map((unit) => unit.defId));
+    const ready = this.mergeReady();
     [...this.shop.children].forEach((node, slot) => {
       const card = node as HTMLButtonElement;
       const id = state.shop.slots[slot];
@@ -122,9 +172,10 @@ export class Dock {
         return;
       }
       const def = this.ctx.content.units.get(id);
-      card.classList.add(`${Cls.Cost}${def.cost}`);
+      card.classList.add(costClass(def.cost));
       toggle(card, Cls.ShopOwned, owned.has(id));
-      card.disabled = state.phase !== Phase.Plan;
+      toggle(card, Cls.ShopMerge, ready.has(id));
+      card.disabled = !canManage(state);
       card.setAttribute('aria-label', t('aria.shopCard', { name: text.unit(id), n: unitPrice(state, this.ctx.content, id) }));
       replace(
         card,

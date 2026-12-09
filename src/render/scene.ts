@@ -1,59 +1,79 @@
-// The Pixi scene: painted-stack layers (backdrop, haze, board, sprites, FX, particles, foreground) and one post pass.
-import { Application, Container, Sprite, type Texture } from 'pixi.js';
-import { AssetFolder, AssetVariant, assetKey, FxAsset } from '../assets/manifest';
+// The Pixi scene: the world is drawn into a native-resolution render texture (about 640x360), then upscaled
+// with nearest-neighbour filtering. Layers: far backdrop, lamps, boss art, board, units, FX, particles, near frame.
+import { Application, Container, Graphics, Rectangle, RenderTexture, Sprite } from 'pixi.js';
+import { AssetFolder, AssetVariant, assetKey } from '../assets/manifest';
+import { BOSS_ART_HEIGHT, BOSS_COLORS, PARALLAX } from '../config/art';
+import { BLOOM, PostFxEffect, resolveEffects } from '../config/postfx';
 import { QUALITY_PRESETS, type QualityPreset, type Settings } from '../config/settings';
 import type { BossDef } from '../core/content/wave';
 import type { WorldDef } from '../core/content/world';
 import { toNumber } from './color';
-import { computeLayout, type BoardLayout } from './layout';
-import { paintBackdrop, type BackdropLayers } from './paint/background';
+import { computeLayout, scaleLayout, type BoardLayout } from './layout';
 import { paintBossArt } from './paint/bossArt';
-import { paintBubble, paintSpeck } from './paint/fxTextures';
 import { Particles } from './particles';
+import { DESIGN, paintBackdrop, type Backdrop } from './pixel/backdrop/paintBackdrop';
+import { quantize } from './pixel/backdrop/quantize';
 import { PostFx } from './postfx';
 import { TextureStore } from './textures';
 
-const PARALLAX = { far: 6, mid: 14, near: 28 } as const;
-const SPECK_SIZE = 16;
-const BUBBLE_SIZE = 24;
-const BOSS_ART_HEIGHT = 0.62;
+/** Whole-number upscaling once the window is at least twice the design size. */
+const INTEGER_SCALE_FROM = 2;
+const SHAKE_PIXELS = 3;
+const SHAKE_DECAY = 6;
+const LAMP_FLICKER = 0.004;
+const GLINT_TWINKLE = 0.003;
+const GLINT_THRESHOLD = 0.8;
+const RESIZE_DEBOUNCE_MS = 150;
 
 export class Scene {
   readonly textures = new TextureStore();
+  /** Everything in the game world, rendered at native resolution. */
   readonly root = new Container();
   readonly board = new Container();
   readonly units = new Container();
   readonly fx = new Container();
   layout: BoardLayout;
+  /** The board layout in CSS pixels, for the DOM overlay. */
+  screenLayout: BoardLayout;
   preset: QualityPreset;
+  zone: WorldDef | null = null;
+  private native: { width: number; height: number; cssScale: number } = { width: DESIGN.width, height: DESIGN.height, cssScale: 1 };
+  private target = RenderTexture.create({ width: DESIGN.width, height: DESIGN.height, scaleMode: 'nearest' });
+  private readonly display = new Sprite();
   private readonly far = new Sprite();
-  private readonly mid = new Sprite();
   private readonly near = new Sprite();
+  private readonly lamps = new Graphics();
   private readonly bossArt = new Sprite();
-  private readonly postfx = new PostFx();
-  private readonly particles: Particles;
+  readonly postfx = new PostFx(DESIGN.width, DESIGN.height);
+  private readonly particles = new Particles();
+  private backdrop: Backdrop | null = null;
+  private readonly backdrops = new Map<string, Backdrop>();
+  private resizeTimer = 0;
   private tickers: Array<(dt: number) => void> = [];
-  private world: WorldDef | null = null;
   private boss: BossDef | null = null;
   private pointer = { x: 0, y: 0 };
   private bossPulse = 0;
+  private shake = 0;
+  private time = 0;
 
   private constructor(
     readonly app: Application,
     private settings: Settings,
   ) {
     this.preset = QUALITY_PRESETS[settings.quality];
-    this.layout = computeLayout(app.screen.width, app.screen.height);
     this.units.sortableChildren = true;
-    this.particles = new Particles(
-      this.textures.get(assetKey(AssetFolder.Fx, FxAsset.Speck), () => paintSpeck(SPECK_SIZE)),
-      this.textures.get(assetKey(AssetFolder.Fx, FxAsset.Bubble), () => paintBubble(BUBBLE_SIZE)),
-    );
-    this.root.addChild(this.far, this.bossArt, this.mid, this.board, this.units, this.fx, this.particles.container, this.near);
-    app.stage.addChild(this.root);
+    this.lamps.blendMode = 'add';
+    this.root.addChild(this.far, this.postfx.fog.graphics, this.lamps, this.bossArt, this.board, this.units, this.fx, this.particles.container, this.near);
+    app.stage.addChild(this.display);
+    this.layout = computeLayout(DESIGN.width, DESIGN.height);
+    this.screenLayout = this.layout;
+    this.resize();
     app.ticker.add((ticker) => this.update(ticker.deltaMS / 1000));
     window.addEventListener('pointermove', (event) => (this.pointer = { x: event.clientX, y: event.clientY }));
-    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('resize', () => {
+      window.clearTimeout(this.resizeTimer);
+      this.resizeTimer = window.setTimeout(() => this.resize(), RESIZE_DEBOUNCE_MS);
+    });
     this.applySettings(settings);
   }
 
@@ -63,11 +83,12 @@ export class Scene {
     await app.init({
       resizeTo: window,
       preference: 'webgl',
-      antialias: true,
+      antialias: false,
       backgroundAlpha: 1,
       background: 0x05070d,
       resolution: Math.min(window.devicePixelRatio || 1, preset.maxResolution),
       autoDensity: true,
+      roundPixels: true,
     });
     host.appendChild(app.canvas);
     const scene = new Scene(app, settings);
@@ -88,26 +109,35 @@ export class Scene {
     const changedQuality = settings.quality !== this.settings.quality;
     this.settings = settings;
     this.preset = QUALITY_PRESETS[settings.quality];
-    this.root.filters = settings.postfx && this.preset.postfx ? [this.postfx.filter] : [];
-    if (changedQuality) {
-      this.textures.evict(AssetFolder.Backgrounds);
-      this.textures.evict(AssetFolder.Units);
-      this.textures.evict(AssetFolder.Bosses);
-    }
+    this.postfx.setEffects(resolveEffects(settings));
+    this.root.filters = this.postfx.filters();
+    if (changedQuality) this.textures.evict(AssetFolder.Backgrounds);
     this.refresh();
   }
 
+  /** Whether a post effect runs at the current quality and toggles. */
+  hasEffect(effect: PostFxEffect): boolean {
+    return this.postfx.has(effect);
+  }
+
   setWorld(world: WorldDef): void {
-    if (this.world?.id === world.id) return;
-    this.world = world;
-    this.postfx.setGrade(world.palette.mid);
+    if (this.zone?.id === world.id) return;
+    this.zone = world;
+    this.postfx.setWorld(world);
     this.refresh();
   }
 
   setBoss(boss: BossDef | null): void {
     if (this.boss?.id === boss?.id) return;
     this.boss = boss;
+    this.applyLayout();
     this.paintBoss();
+  }
+
+  /** Recomputes the board geometry (boss rounds leave room for the nameplate band). */
+  private applyLayout(): void {
+    this.layout = computeLayout(this.native.width, this.native.height, this.boss !== null);
+    this.screenLayout = scaleLayout(this.layout, this.native.cssScale);
   }
 
   /** Brightens the boss backlight briefly (phase changes, telegraphs). */
@@ -115,37 +145,42 @@ export class Scene {
     this.bossPulse = 1;
   }
 
-  kick(amount: number): void {
-    if (this.settings.impactFlashes) this.postfx.kick(amount);
+  /** Current settings, for render-only juice that must follow the toggles. */
+  get currentSettings(): Readonly<Settings> {
+    return this.settings;
   }
 
+  /** Screen shake on heavy impacts. */
+  kick(amount: number): void {
+    if (this.settings.impactFlashes) this.shake = Math.max(this.shake, amount);
+  }
+
+  /** Native (pixel-art) width. */
   get width(): number {
-    return this.app.screen.width;
+    return this.native.width;
   }
 
   get height(): number {
-    return this.app.screen.height;
+    return this.native.height;
   }
 
   private refresh(): void {
-    if (!this.world) return;
-    const world = this.world;
-    const key = (variant: AssetVariant): string => assetKey(AssetFolder.Backgrounds, world.id, variant);
-    const width = Math.min(this.preset.backdropWidth, this.width * this.app.renderer.resolution);
-    const height = (width * this.height) / Math.max(1, this.width);
-    let painted: BackdropLayers | null = null;
-    const paint = (): BackdropLayers => (painted ??= paintBackdrop(world, { width, height, brushwork: this.preset.brushwork }));
-    const fit = (sprite: Sprite, texture: Texture, margin: number): void => {
-      sprite.texture = texture;
-      sprite.width = this.width + margin * 2;
-      sprite.height = this.height + margin * 2;
-      sprite.position.set(-margin, -margin);
-    };
-    fit(this.far, this.textures.get(key(AssetVariant.Far), () => paint().far), PARALLAX.far);
-    fit(this.mid, this.textures.get(key(AssetVariant.Mid), () => paint().mid), PARALLAX.mid);
-    fit(this.near, this.textures.get(key(AssetVariant.Near), () => paint().near), PARALLAX.near);
+    const world = this.zone;
+    if (!world) return;
+    const { width, height } = this.native;
+    const margin = PARALLAX.near;
+    const id = `${world.id}@${width}x${height}`;
+    let backdrop = this.backdrops.get(id);
+    if (!backdrop) {
+      backdrop = paintBackdrop(world, width + margin * 2, height + margin * 2);
+      this.backdrops.set(id, backdrop);
+    }
+    const painted = backdrop;
+    this.backdrop = painted;
+    this.far.texture = this.textures.get(assetKey(AssetFolder.Backgrounds, id, AssetVariant.Far), () => painted.far);
+    this.near.texture = this.textures.get(assetKey(AssetFolder.Backgrounds, id, AssetVariant.Near), () => painted.near);
     const count = this.settings.particles ? this.preset.particles : 0;
-    this.particles.configure(count, this.width, this.height, toNumber(world.palette.accentB));
+    this.particles.configure(count, width, height, toNumber(world.palette.accentB));
     this.paintBoss();
   }
 
@@ -153,29 +188,85 @@ export class Scene {
     const boss = this.boss;
     this.bossArt.visible = boss !== null;
     if (!boss) return;
-    const width = this.width;
-    const height = this.height * BOSS_ART_HEIGHT;
-    this.bossArt.texture = this.textures.get(assetKey(AssetFolder.Bosses, boss.id), () => paintBossArt(boss, width, height));
-    this.bossArt.width = width;
-    this.bossArt.height = height;
-    this.bossArt.position.set(0, 0);
+    const { width, height } = this.native;
+    this.bossArt.texture = this.textures.get(assetKey(AssetFolder.Bosses, `${boss.id}@${width}x${height}`), () => {
+      const canvas = paintBossArt(boss, width, Math.round(height * BOSS_ART_HEIGHT));
+      const ctx = canvas.getContext('2d');
+      if (ctx) quantize(ctx, BOSS_COLORS);
+      return canvas;
+    });
   }
 
   private resize(): void {
-    this.layout = computeLayout(this.width, this.height);
+    const renderer = this.app.renderer;
+    const res = renderer.resolution;
+    const devW = this.app.screen.width * res;
+    const devH = this.app.screen.height * res;
+    const fit = Math.min(devW / DESIGN.width, devH / DESIGN.height);
+    const deviceScale = fit >= INTEGER_SCALE_FROM ? Math.floor(fit) : Math.max(1, fit);
+    const width = Math.ceil(devW / deviceScale);
+    const height = Math.ceil(devH / deviceScale);
+    if (width !== this.native.width || height !== this.native.height) {
+      this.textures.evict(AssetFolder.Backgrounds);
+      this.textures.evict(AssetFolder.Bosses);
+      this.backdrops.clear();
+      const old = this.target;
+      this.target = RenderTexture.create({ width, height, scaleMode: 'nearest' });
+      this.display.texture = this.target;
+      old.destroy(true);
+      this.postfx.resize(width, height);
+      this.root.filters = this.postfx.filters();
+    }
+    this.root.filterArea = new Rectangle(0, 0, width, height);
+    this.native = { width, height, cssScale: deviceScale / res };
+    this.display.texture = this.target;
+    this.display.scale.set(this.native.cssScale);
+    this.applyLayout();
     this.refresh();
   }
 
+  private drawLamps(): void {
+    const g = this.lamps;
+    g.clear();
+    const b = this.backdrop;
+    if (!b) return;
+    const marks = this.postfx.bloom.lamps;
+    marks.clear();
+    const bloom = this.hasEffect(PostFxEffect.Bloom);
+    const ox = this.far.x;
+    const oy = this.far.y;
+    for (const lamp of b.lamps) {
+      const alpha = 0.65 + 0.35 * Math.sin(this.time * 1000 * LAMP_FLICKER + lamp.phase);
+      g.rect(Math.round(lamp.x + ox), Math.round(lamp.y + oy), 3, 5).fill({ color: b.lampColor, alpha });
+      g.rect(Math.round(lamp.x + ox) - 1, Math.round(lamp.y + oy) - 1, 5, 7).fill({ color: b.lampColor, alpha: alpha * 0.25 });
+      if (bloom) marks.rect(Math.round(lamp.x + ox), Math.round(lamp.y + oy), BLOOM.downscale, BLOOM.downscale).fill({ color: b.lampColor, alpha });
+    }
+    for (const glint of b.glints) {
+      if (Math.sin(this.time * 1000 * GLINT_TWINKLE + glint.phase * 3) <= GLINT_THRESHOLD) continue;
+      g.rect(Math.round(glint.x + ox), Math.round(glint.y + oy), 2, 1).fill(b.glintColor);
+      if (bloom) marks.rect(Math.round(glint.x + ox), Math.round(glint.y + oy), BLOOM.downscale, BLOOM.downscale).fill(b.glintColor);
+    }
+  }
+
   private update(dt: number): void {
-    const nx = this.pointer.x / Math.max(1, this.width) - 0.5;
-    const ny = this.pointer.y / Math.max(1, this.height) - 0.5;
-    this.far.position.set(-PARALLAX.far - nx * PARALLAX.far, -PARALLAX.far - ny * PARALLAX.far);
-    this.mid.position.set(-PARALLAX.mid - nx * PARALLAX.mid, -PARALLAX.mid - ny * PARALLAX.mid * 0.5);
-    this.near.position.set(-PARALLAX.near - nx * PARALLAX.near, -PARALLAX.near - ny * PARALLAX.near * 0.3);
+    this.time += dt;
+    const w = Math.max(1, this.app.screen.width);
+    const h = Math.max(1, this.app.screen.height);
+    const nx = this.pointer.x / w - 0.5;
+    const ny = this.pointer.y / h - 0.5;
+    const margin = PARALLAX.near;
+    this.far.position.set(Math.round(-margin - nx * PARALLAX.far), Math.round(-margin - ny * PARALLAX.far));
+    this.near.position.set(Math.round(-margin - nx * PARALLAX.near), Math.round(-margin - ny * PARALLAX.near * 0.5));
     this.bossPulse = Math.max(0, this.bossPulse - dt * 1.5);
     this.bossArt.alpha = 0.85 + 0.15 * Math.sin(performance.now() / 900) + this.bossPulse * 0.3;
-    this.particles.update(dt, this.width, this.height);
-    this.postfx.update(dt);
+    this.shake = Math.max(0, this.shake - dt * SHAKE_DECAY);
+    const jolt = Math.round(this.shake * SHAKE_PIXELS);
+    this.display.position.set(((Math.random() - 0.5) * 2 * jolt * this.native.cssScale) | 0, ((Math.random() - 0.5) * 2 * jolt * this.native.cssScale) | 0);
+    this.drawLamps();
+    this.particles.update(dt, this.native.width, this.native.height);
     for (const tick of [...this.tickers]) tick(dt);
+    this.postfx.syncUnits(this.units);
+    this.postfx.renderEmissive(this.app.renderer);
+    this.app.renderer.render({ container: this.root, target: this.target, clear: true });
   }
 }

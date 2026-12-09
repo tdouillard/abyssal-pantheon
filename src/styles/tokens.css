@@ -10,8 +10,14 @@
   --ui-ink-2: #18242b;
   --ui-ink-3: #22303a;
   --ui-rune-glow: #5ff2e0;
+  --slider-track: #6f7f86;
+  --slider-track-edge: #b8893a;
   --team-player: #35e0c8;
   --team-enemy: #ff4d5e;
+  --danger: #ff7a2e;
+  --danger-edge: #ffa03c;
+  --boss-hp: #d8453f;
+  --pip-off: #2a3138;
   --good: #6fd08c;
   --bad: #ff7a6b;
   --mana: #7fc8ff;
@@ -33,6 +39,7 @@
   --zone-accent-b: #c13cff;
 
   --font-display: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  --font-emoji: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
   --font-ui: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
   --fs-xs: 11px;
   --fs-s: 13px;
@@ -58,6 +65,27 @@
   --dock-min-h: 136px;
   --slot: clamp(40px, min(5.6vw, 6.4vh), 76px);
   --card-w: clamp(118px, 12.5vw, 176px);
+
+  /* Stat tones: one colour per kind of stat (bright, for dark panels). Tooltips use the darker set below. */
+  --tone-life: #6fd08c;
+  --tone-attack: #ff6b5e;
+  --tone-crit: #ff9f43;
+  --tone-speed: #f2d24b;
+  --tone-magic: #b98cff;
+  --tone-armor: #9fc0e0;
+  --tone-resist: #4f9dff;
+  --tone-shield: #bfe7ff;
+  --tone-mana: #5fd4ff;
+  --tone-vamp: #ff5c8a;
+  --tone-control: #ffc46b;
+  --tone-poison: #a8e05f;
+  --tone-range: #b0bcc4;
+  --tone-true: #ffffff;
+  /* Bench sprites stand on a shelf: slot height and the shelf plank colours. */
+  --bench-h: calc(var(--slot) * 1.35);
+  --shelf-top: #8a6236;
+  --shelf-mid: #5e4229;
+  --shelf-dark: #3d2a1b;
 
   --z-stage: 0;
   --z-overlay: 2;

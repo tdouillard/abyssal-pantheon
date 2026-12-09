@@ -10,8 +10,8 @@ export interface DragHandlers<TPayload, TTarget> {
   onDrop(payload: TPayload, target: TTarget): void;
   onStart?(payload: TPayload): void;
   onEnd?(): void;
-  /** Hover feedback while dragging. */
-  onOver?(target: TTarget | null): void;
+  /** Hover feedback while dragging: the target under the pointer and its element. */
+  onOver?(target: TTarget | null, el: HTMLElement | null): void;
 }
 
 /** Tracks one drag (or one selection) at a time across all registered sources. */
@@ -97,7 +97,8 @@ export class DragManager<TPayload, TTarget> {
       }
       ghost.style.left = `${event.clientX}px`;
       ghost.style.top = `${event.clientY}px`;
-      this.handlers.onOver?.(this.findTarget(event.clientX, event.clientY)?.target ?? null);
+      const over = this.findTarget(event.clientX, event.clientY);
+      this.handlers.onOver?.(over?.target ?? null, over?.el ?? null);
     };
     const up = (event: PointerEvent): void => {
       window.removeEventListener('pointermove', move);
@@ -107,7 +108,7 @@ export class DragManager<TPayload, TTarget> {
       ghost.remove();
       document.body.classList.remove(Cls.Dragging);
       const found = this.findTarget(event.clientX, event.clientY);
-      this.handlers.onOver?.(null);
+      this.handlers.onOver?.(null, null);
       this.handlers.onEnd?.();
       if (found) this.handlers.onDrop(payload, found.target);
       // Let the click event from this pointerup pass before re-enabling click targets.

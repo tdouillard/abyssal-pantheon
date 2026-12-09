@@ -1,17 +1,33 @@
-// Marine snow and rising bubbles: cheap pooled sprites drifting over the scene.
+// Marine snow and rising bubbles as single pixels drifting over the scene (native resolution).
 import { Container, Sprite, type Texture } from 'pixi.js';
-import { paintRng } from './color';
+import { makeCanvas, paintRng } from './color';
+import { pixelTexture } from './pixel/spriteCache';
 
 interface Mote {
   sprite: Sprite;
+  x: number;
+  y: number;
   vx: number;
   vy: number;
   wobble: number;
 }
 
 const BUBBLE_SHARE = 0.15;
-const SNOW_SPEED = 9;
-const BUBBLE_SPEED = -26;
+const SNOW_SPEED = 5;
+const BUBBLE_SPEED = -14;
+const WOBBLE = 2;
+const MARGIN = 4;
+
+let pixel: Texture | null = null;
+function pixelDot(): Texture {
+  if (!pixel) {
+    const { canvas, ctx } = makeCanvas(1, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 1, 1);
+    pixel = pixelTexture(canvas);
+  }
+  return pixel;
+}
 
 export class Particles {
   readonly container = new Container();
@@ -19,28 +35,23 @@ export class Particles {
   private time = 0;
   private readonly rand = paintRng(7);
 
-  constructor(
-    private readonly speck: Texture,
-    private readonly bubble: Texture,
-  ) {}
-
-  /** Rebuilds the pool for a new count and screen size. */
+  /** Rebuilds the pool for a new count and native screen size. */
   configure(count: number, width: number, height: number, tint: number): void {
     this.motes.forEach((mote) => mote.sprite.destroy());
     this.motes = [];
     for (let i = 0; i < count; i++) {
-      const isBubble = this.rand() < BUBBLE_SHARE;
-      const sprite = new Sprite(isBubble ? this.bubble : this.speck);
-      sprite.anchor.set(0.5);
-      sprite.scale.set(isBubble ? 0.25 + this.rand() * 0.35 : 0.15 + this.rand() * 0.3);
-      sprite.alpha = 0.2 + this.rand() * 0.45;
-      sprite.tint = isBubble ? 0xffffff : tint;
-      sprite.position.set(this.rand() * width, this.rand() * height);
+      const bubble = this.rand() < BUBBLE_SHARE;
+      const sprite = new Sprite(pixelDot());
+      sprite.scale.set(bubble ? 2 : 1);
+      sprite.alpha = 0.25 + this.rand() * 0.45;
+      sprite.tint = bubble ? 0xffffff : tint;
       this.container.addChild(sprite);
       this.motes.push({
         sprite,
-        vx: (this.rand() - 0.5) * 6,
-        vy: isBubble ? BUBBLE_SPEED * (0.5 + this.rand()) : SNOW_SPEED * (0.4 + this.rand()),
+        x: this.rand() * width,
+        y: this.rand() * height,
+        vx: (this.rand() - 0.5) * 3,
+        vy: bubble ? BUBBLE_SPEED * (0.5 + this.rand()) : SNOW_SPEED * (0.4 + this.rand()),
         wobble: this.rand() * Math.PI * 2,
       });
     }
@@ -49,13 +60,13 @@ export class Particles {
   update(dt: number, width: number, height: number): void {
     this.time += dt;
     for (const mote of this.motes) {
-      const s = mote.sprite;
-      s.x += (mote.vx + Math.sin(this.time + mote.wobble) * 4) * dt;
-      s.y += mote.vy * dt;
-      if (s.y > height + 8) s.y = -8;
-      if (s.y < -8) s.y = height + 8;
-      if (s.x < -8) s.x = width + 8;
-      if (s.x > width + 8) s.x = -8;
+      mote.x += (mote.vx + Math.sin(this.time + mote.wobble) * WOBBLE) * dt;
+      mote.y += mote.vy * dt;
+      if (mote.y > height + MARGIN) mote.y = -MARGIN;
+      if (mote.y < -MARGIN) mote.y = height + MARGIN;
+      if (mote.x < -MARGIN) mote.x = width + MARGIN;
+      if (mote.x > width + MARGIN) mote.x = -MARGIN;
+      mote.sprite.position.set(Math.round(mote.x), Math.round(mote.y));
     }
   }
 }

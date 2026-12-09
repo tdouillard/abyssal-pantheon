@@ -1,87 +1,67 @@
-// The single global post-process pass: canvas grain, vignette, zone colour grade and impact aberration.
-import { defaultFilterVert, Filter, GlProgram, UniformGroup } from 'pixi.js';
-import { toUnit } from './color';
+// The post stack at native resolution: bloom, grade and fog, each switched by the effects a quality level allows.
+import type { Container, Filter, Renderer } from 'pixi.js';
+import { PostFxEffect } from '../config/postfx';
+import type { WorldDef } from '../core/content/world';
+import { EmissiveBloom } from './filters/emissiveBloom';
+import { FogLayer } from './filters/fogLayer';
+import { GradeFilter } from './filters/gradeFilter';
 
-const fragment = `
-in vec2 vTextureCoord;
-out vec4 finalColor;
-uniform sampler2D uTexture;
-uniform highp vec4 uInputSize;
-uniform highp vec4 uOutputFrame;
-uniform float uTime;
-uniform float uGrain;
-uniform float uVignette;
-uniform vec3 uGrade;
-uniform float uGradeAmount;
-uniform float uAberration;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-void main() {
-  vec2 uv = vTextureCoord;
-  vec2 screen = uv * uInputSize.xy / uOutputFrame.zw;
-  vec2 offset = (screen - 0.5) * uAberration * 0.012 * uOutputFrame.zw * uInputSize.zw;
-  vec4 color = texture(uTexture, uv);
-  color.r = texture(uTexture, uv + offset).r;
-  color.b = texture(uTexture, uv - offset).b;
-  // Canvas weave plus slow paper fibres: static, so it reads as material rather than video noise.
-  vec2 px = screen * uOutputFrame.zw;
-  float weave = (sin(px.x * 1.7) * sin(px.y * 1.7)) * 0.5 + 0.5;
-  float fibre = noise(px * 0.05) * 0.6 + noise(px * 0.4) * 0.4;
-  float grain = (weave * 0.35 + fibre * 0.65 - 0.5) * uGrain;
-  color.rgb += grain * color.a;
-  vec3 graded = color.rgb * mix(vec3(1.0), uGrade * 1.6, uGradeAmount);
-  color.rgb = mix(color.rgb, graded, 0.5);
-  float d = distance(screen, vec2(0.5, 0.46));
-  color.rgb *= 1.0 - smoothstep(0.35, 0.85, d) * uVignette;
-  finalColor = color;
-}
-`;
-
-export interface PostFxParams {
-  grain: number;
-  vignette: number;
-  gradeAmount: number;
-}
-
-/** Wraps the filter and its uniforms. */
 export class PostFx {
-  readonly filter: Filter;
-  private readonly uniforms: UniformGroup;
-  private aberration = 0;
+  readonly fog = new FogLayer();
+  readonly bloom: EmissiveBloom;
+  private readonly grade = new GradeFilter();
+  private effects: ReadonlySet<PostFxEffect> = new Set();
+  private size = { width: 0, height: 0 };
+  private world: WorldDef | null = null;
 
-  constructor(params: PostFxParams = { grain: 0.09, vignette: 0.7, gradeAmount: 0.18 }) {
-    this.uniforms = new UniformGroup({
-      uTime: { value: 0, type: 'f32' },
-      uGrain: { value: params.grain, type: 'f32' },
-      uVignette: { value: params.vignette, type: 'f32' },
-      uGrade: { value: new Float32Array([1, 1, 1]), type: 'vec3<f32>' },
-      uGradeAmount: { value: params.gradeAmount, type: 'f32' },
-      uAberration: { value: 0, type: 'f32' },
-    });
-    this.filter = new Filter({
-      glProgram: GlProgram.from({ vertex: defaultFilterVert, fragment, name: 'abyssal-postfx' }),
-      resources: { postUniforms: this.uniforms },
-    });
+  constructor(width: number, height: number) {
+    this.bloom = new EmissiveBloom(width, height);
+    this.size = { width, height };
   }
 
-  /** Tints the whole frame toward a zone colour. */
-  setGrade(hex: string): void {
-    this.uniforms.uniforms.uGrade = new Float32Array(toUnit(hex));
+  has(effect: PostFxEffect): boolean {
+    return this.effects.has(effect);
   }
 
-  /** Brief chromatic split on heavy impacts. */
-  kick(amount: number): void {
-    this.aberration = Math.max(this.aberration, amount);
+  setEffects(effects: ReadonlySet<PostFxEffect>): void {
+    this.effects = effects;
+    this.fog.graphics.visible = effects.has(PostFxEffect.Fog);
+    this.repaintFog();
   }
 
-  update(dtSeconds: number): void {
-    this.aberration = Math.max(0, this.aberration - dtSeconds * 3);
-    this.uniforms.uniforms.uAberration = this.aberration;
-    this.uniforms.uniforms.uTime = (this.uniforms.uniforms.uTime as number) + dtSeconds;
+  /** Switches the grade tokens and fog colour to a zone's. */
+  setWorld(world: WorldDef): void {
+    this.world = world;
+    this.grade.setGrade(world.grade);
+    this.repaintFog();
+  }
+
+  resize(width: number, height: number): void {
+    this.size = { width, height };
+    this.bloom.resize(width, height);
+    this.repaintFog();
+  }
+
+  /** Filters for the world container, in draw order (bloom adds light, then the grade tints everything). */
+  filters(): Filter[] {
+    const list: Filter[] = [];
+    if (this.has(PostFxEffect.Bloom)) list.push(this.bloom.filter);
+    if (this.has(PostFxEffect.Grade)) list.push(this.grade.filter);
+    return list;
+  }
+
+  /** Draws the emissive marks into the small target; call before rendering the world. */
+  renderEmissive(renderer: Renderer): void {
+    if (this.has(PostFxEffect.Bloom)) this.bloom.render(renderer);
+  }
+
+  /** Copies the units layer's shake offset and visibility onto the emissive marks. */
+  syncUnits(units: Container): void {
+    this.bloom.units.position.copyFrom(units.position);
+    this.bloom.units.visible = units.visible;
+  }
+
+  private repaintFog(): void {
+    if (this.world && this.has(PostFxEffect.Fog)) this.fog.paint(this.size.width, this.size.height, this.world.depth, this.world.grade.fog);
   }
 }

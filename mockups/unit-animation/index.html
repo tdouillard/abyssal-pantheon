@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mockup · Unit combos & combat animation</title>
+<!-- Final look: painted-stack sprites with brush texture. Flat jointed SVG rigs here only judge poses, timing and FX density. -->
+<style>
+:root {
+  --ui-ink: #0d1418; --ui-ink-2: #18242b; --ui-brass: #b8893a; --ui-brass-hi: #f2cc6b; --ui-parchment: #e8d9b5;
+  --team-player: #35e0c8; --team-enemy: #ff4d5e; --mana: #7fc8ff; --good: #6fd08c;
+  --zone-top: #1e3b5c; --zone-mid: #0c1a2b; --zone-base: #05070d;
+  --t-tidecaller: #35c8e0; --t-abyssal: #8a5cf0; --t-coral: #ff7e6b; --t-storm: #f2d24b; --t-spirit: #9ad8ff;
+  --t-diver: #d9a441; --t-leviathan: #4fa3a0; --t-siren: #ff6f91; --t-drowned: #8fa3b8; --t-serpent: #39d98a;
+  --cost-2: #6fd08c; --cost-3: #4fa3ff; --cost-4: #c13cff; --cost-5: #f2cc6b;
+  --font: 'Palatino Linotype', Palatino, Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); color: var(--ui-parchment); background: var(--zone-base); overflow: hidden; }
+header { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; background: var(--ui-ink-2); border-bottom: 2px solid var(--ui-brass); }
+header b { color: var(--ui-brass-hi); margin-right: 8px; }
+button { font: inherit; font-size: 13px; color: var(--ui-parchment); background: var(--ui-ink); border: 1px solid var(--ui-brass); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+button.on, button:hover { background: var(--ui-brass); color: var(--ui-ink); }
+#stage { position: relative; height: calc(100vh - 52px); min-height: 560px; overflow: hidden;
+  background: radial-gradient(ellipse at 30% -10%, #3d7fa0 0, transparent 45%), linear-gradient(var(--zone-top), var(--zone-mid) 55%, var(--zone-base)); }
+#stage::before { content: ''; position: absolute; inset: 0; opacity: .25;
+  background: repeating-linear-gradient(105deg, transparent 0 60px, #ffffff10 60px 64px, transparent 64px 140px); animation: shaft 9s linear infinite; }
+@keyframes shaft { to { background-position: 280px 0; } }
+#ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 400; }
+.unit { position: absolute; width: 140px; height: 150px; transform: translate(-50%, -100%) scale(var(--size, 1)); transform-origin: 50% 100%; cursor: pointer; }
+.unit > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 2px var(--team-player)) drop-shadow(0 3px 0 #0008); }
+.enemy > svg { filter: drop-shadow(0 0 2px var(--team-enemy)) drop-shadow(0 3px 0 #0008); }
+.unit.glow > svg { filter: drop-shadow(0 0 10px var(--c)) brightness(1.35); }
+.ring { position: absolute; left: 15%; right: 15%; bottom: -8px; height: 18px; border-radius: 50%; border: 3px solid var(--team-player); box-shadow: 0 0 10px var(--team-player); background: #0006; }
+.enemy .ring { border-color: var(--team-enemy); box-shadow: 0 0 10px var(--team-enemy); }
+.unit.sel .ring { border-style: dashed; }
+.bars { position: absolute; left: 20%; right: 20%; top: -14px; height: 7px; background: var(--ui-ink); border: 1px solid #000; }
+.bars i { display: block; height: 4px; background: var(--team-player); transition: width .2s; }
+.enemy .bars i { background: var(--team-enemy); }
+.bars u { display: block; height: 2px; background: var(--mana); }
+.tag { position: absolute; top: -32px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; color: var(--ui-brass-hi); text-shadow: 0 1px 2px #000; }
+.flash .root * { fill: #fff !important; stroke: #fff !important; }
+.ghost { opacity: .5; } .ghost * { fill: var(--c) !important; stroke: var(--c) !important; }
+.silhouette .root * { fill: #000 !important; stroke: #000 !important; }
+.num { position: absolute; z-index: 450; pointer-events: none; font-weight: bold; font-size: 22px; color: #ffe2b8; text-shadow: 0 2px 0 #000, 0 0 6px #000; }
+.num.crit { font-size: 32px; color: #ffd23f; }
+#card { position: absolute; right: 12px; bottom: 12px; width: 300px; padding: 10px 12px; font-size: 13px; z-index: 500; background: #0d1418e8; border: 2px solid var(--ui-brass); border-radius: 6px; }
+#card h3 { margin: 0 0 2px; color: var(--ui-brass-hi); font-size: 17px; } #card p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <b>Unit combos</b>
+  <button data-s="idle">Idle</button><button data-s="walk">Walk</button><button data-s="attack">Attack combo</button>
+  <button data-s="cast">Cast</button><button data-s="hit">Hit</button><button data-s="death">Death</button>
+  <span style="width:16px"></span>
+  <button id="auto" class="on">Auto-battle</button><button id="sil">Silhouette check</button>
+  <button class="spd on" data-v="1">1x</button><button class="spd" data-v="2">2x</button><button class="spd" data-v="0.25">Slow-mo</button>
+</header>
+<div id="stage"><svg id="ov"><defs><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg></div>
+<script>
+// Rig: <g data-p=name data-o="pivotX,pivotY">. Clip keys: root [t, f(0..1 toward target), y, rot, sx, sy], part [t, rot, tx, ty, scale]; trailing 'o' = snap ease.
+const P = (n, ox, oy, s) => `<g data-p="${n}" data-o="${ox},${oy}">${s}</g>`;
+const ART = {
+  crab: P('legs', 0, -16, `<path d="M-22 -18 L-36 0M-10 -16 L-20 0M10 -16 L20 0M22 -18 L36 0" stroke="#5a1f14" stroke-width="4" fill="none"/>`)
+    + P('clawL', 14, -34, `<path d="M14 -34 L34 -50" stroke="#a8432f" stroke-width="6"/><ellipse cx="40" cy="-54" rx="12" ry="8" fill="#a8432f"/>`)
+    + P('body', 0, -22, `<ellipse cx="0" cy="-30" rx="38" ry="19" fill="#c8553d"/><path d="M-20 -46 l4 -12 4 10 4 -16 5 15 4 -9 4 12z" fill="var(--t-coral)"/><path d="M6 -46 V-58 M16 -46 V-58" stroke="#5a1f14" stroke-width="3"/><circle cx="6" cy="-60" r="3.5" fill="#fff"/><circle cx="16" cy="-60" r="3.5" fill="#fff"/>`)
+    + P('clawR', 24, -28, `<path d="M24 -28 L42 -36" stroke="#e06a4f" stroke-width="7"/><ellipse cx="52" cy="-38" rx="15" ry="10" fill="#e06a4f"/><path d="M58 -36 L74 -35 L62 -31z" fill="#5a1f14"/>` + P('jaw', 58, -42, `<path d="M58 -42 L74 -48 L66 -40z" fill="#5a1f14"/>`)),
+  brute: P('armL', -34, -76, `<path d="M-34 -76 L-44 -50" stroke="#6e4630" stroke-width="12" stroke-linecap="round"/><circle cx="-46" cy="-46" r="15" fill="#7d5034"/>`)
+    + P('legL', -14, -28, `<rect x="-24" y="-28" width="16" height="28" fill="#4a3a2c"/>`) + P('legR', 14, -28, `<rect x="8" y="-28" width="16" height="28" fill="#5c4a3a"/>`)
+    + P('torso', 0, -28, `<path d="M-34 -84 h68 l-6 58 h-56z" fill="#8a5a3c"/><path d="M-34 -70 h68 M-30 -50 h60" stroke="#5c3a24" stroke-width="3"/><circle cx="0" cy="-94" r="17" fill="var(--t-diver)"/><circle cx="2" cy="-94" r="9" fill="#7fe7ff" stroke="#5c4420" stroke-width="3"/>`)
+    + P('armR', 34, -76, `<path d="M34 -76 L44 -50" stroke="#a06a44" stroke-width="12" stroke-linecap="round"/><circle cx="46" cy="-46" r="16" fill="#b07a50"/>`),
+  reaper: P('body', 0, -4, `<path d="M-26 0 l6 -10 6 10 6 -12 6 12 6 -10 6 10 -4 -66 h-28z" fill="#2f3d44"/>`)
+    + P('head', 0, -62, `<path d="M-16 -66 q16 -30 32 0z" fill="#3c4c55"/><circle cx="-4" cy="-72" r="2.5" fill="var(--good)"/><circle cx="6" cy="-72" r="2.5" fill="var(--good)"/>`)
+    + P('anchor', 10, -52, `<path d="M10 -52 L24 -36" stroke="#3c4c55" stroke-width="6"/><g stroke="#8d9aa0" stroke-width="5" fill="none" stroke-linecap="round"><path d="M24 -30 V-98 M15 -42 h18"/><path d="M8 -84 q16 16 32 0" stroke-width="6"/></g>`),
+  wyrm: P('coils', 0, -12, `<ellipse cx="-14" cy="-12" rx="36" ry="12" fill="#2d8c6a"/><ellipse cx="-6" cy="-32" rx="28" ry="11" fill="#33a37a"/>`)
+    + P('neck', 8, -36, `<path d="M8 -36 q20 -20 8 -50" stroke="#39d98a" stroke-width="16" fill="none" stroke-linecap="round"/>`
+      + P('head', 16, -86, `<path d="M4 -96 l-6 -14 10 6 0 -14 8 14z" fill="var(--t-serpent)"/>` + P('jaw', 12, -86, `<path d="M12 -86 l26 2 -4 6 -22 -2z" fill="#1f6b50"/>`) + `<path d="M8 -96 l32 4 -2 6 -30 0z" fill="#2d8c6a"/><circle cx="22" cy="-92" r="3" fill="#ffd23f"/>`)),
+  ray: P('tail', -46, -30, `<path d="M-46 -30 L-84 -26" stroke="#2a3540" stroke-width="3"/><path d="M-84 -26 l-9 -5 0 10z" fill="var(--t-abyssal)"/>`)
+    + P('body', 0, -30, `<path d="M-48 -30 Q0 -62 46 -34 Q0 -14 -48 -30z" fill="#5a6f86"/><path d="M-30 -32 Q0 -48 36 -34" stroke="var(--t-abyssal)" stroke-width="3" fill="none"/><circle cx="28" cy="-38" r="2.5" fill="var(--t-abyssal)"/>`)
+    + P('wing', -4, -40, `<path d="M-4 -40 Q8 -70 28 -50 Q12 -44 -4 -40z" fill="#6f86a0"/>`),
+  octo: [-20, -12, -4, 4, 12, 20].map((x, i) => P('t' + i, x, -40, `<path d="M${x} -40 q${x / 3} 18 ${x / 2} 38 h6 q${-x / 4} -20 -2 -38z" fill="#6b3fb0"/>`)).join('')
+    + P('mantle', 0, -40, `<ellipse cx="0" cy="-60" rx="26" ry="30" fill="#8a5cf0"/><circle cx="-8" cy="-52" r="5" fill="#fff"/><circle cx="10" cy="-52" r="5" fill="#fff"/><circle cx="-7" cy="-52" r="2.5" fill="#000"/><circle cx="11" cy="-52" r="2.5" fill="#000"/><path d="M-10 -86 q10 -10 20 0" stroke="var(--t-siren)" stroke-width="4" fill="none"/>`),
+  heron: P('legL', -4, -38, `<path d="M-4 -38 L-6 0" stroke="#d9b66a" stroke-width="3"/>`) + P('legR', 4, -38, `<path d="M4 -38 L6 0" stroke="#c9a65a" stroke-width="3"/>`)
+    + P('body', -4, -50, `<ellipse cx="-4" cy="-50" rx="22" ry="13" fill="#cfd8de"/><path d="M-26 -50 l-16 6 6 -12z" fill="#9aa8b0"/>`)
+    + P('neck', 8, -54, `<path d="M8 -56 q14 -10 10 -30" stroke="#cfd8de" stroke-width="7" fill="none"/><circle cx="18" cy="-88" r="7" fill="#e6eef2"/><path d="M24 -90 L52 -86 L24 -84z" fill="var(--t-storm)"/><path d="M12 -94 l-10 -14 6 2 -2 -10 8 10z" fill="var(--t-storm)"/><circle cx="20" cy="-90" r="1.8" fill="#000"/>`)
+    + P('wing', -4, -54, `<path d="M-4 -54 Q-30 -72 -36 -48 Q-20 -42 -4 -54z" fill="#b5c2c9"/>`),
+  jelly: [-16, -6, 6, 16].map((x, i) => P('t' + i, x, -46, `<path d="M${x} -46 q6 12 0 22 q-6 12 0 22" stroke="var(--t-spirit)" stroke-width="2.5" fill="none" opacity=".85"/>`)).join('')
+    + P('bell', 0, -46, `<path d="M-30 -46 q0 -40 30 -40 q30 0 30 40 q-8 6 -15 0 q-8 6 -15 0 q-8 6 -15 0 q-8 6 -15 0z" fill="#9ad8ff" opacity=".85"/><circle cx="0" cy="-64" r="8" fill="#fff"/>`),
+  boneEater: `<g transform="scale(-1 1)"><path d="M-60 -40 q40 -60 100 -20 q-30 30 -100 20z" fill="#d8d0bb"/>${[0, 1, 2, 3].map((i) => `<path d="M${-10 - i * 14} -52 v34" stroke="#d8d0bb" stroke-width="5"/>`).join('')}
+    <circle cx="26" cy="-48" r="5" fill="var(--team-enemy)"/>${P('jaw', 10, -34, `<path d="M10 -34 L62 -30 L22 -20z" fill="#c4bba4"/>`)}</g>`,
+};
+const legs = (n, a, b) => [[a, 0], [a + .07, n], [a + .14, -n], [a + .21, n], [a + .28, -n], [b, 0]];
+const UNITS = [
+  { id: 'crab', name: 'Claw Bailiff', cost: 2, traits: 'Coral Guard · Tidecaller', trait: '--t-coral', fx: 'coral', size: .95, mid: 30, x: 24, y: 58,
+    desc: 'Scuttles in, double pincer jab, two-claw slam', sway: [['clawR', 4], ['clawL', 4]], cast: { clawR: -90, clawL: -100 },
+    attack: { root: [[0, 0], [.35, 1, -4], [.42, 1], [.8, 1, -12, 0, .95, 1.1], [.95, 1, 4, 0, 1.25, .78, 'o'], [1.15, 1], [1.25, 1], [1.55, 0]],
+      parts: { legs: [...legs(12, 0, .35), ...legs(12, 1.25, 1.55)], body: [[0, 0], [.48, -4], [.64, 4], [.8, -8], [.95, 6, 'o'], [1.2, 0]],
+        clawR: [[0, 0], [.38, 25, -10], [.48, -15, 16, -2, 1.1, 'o'], [.58, 0], [.8, -95, -4, -6, 1.1], [.95, 30, 10, 6, 1.2, 'o'], [1.15, 30, 6, 4], [1.3, 0]],
+        jaw: [[0, 0], [.38, -35], [.48, 0, 'o'], [.56, -30], [.95, 0, 'o']],
+        clawL: [[0, 0], [.52, 30, -8], [.64, -20, 18, -2, 1.1, 'o'], [.72, 0], [.8, -100, -4, -8], [.95, 35, 10, 8, 1.2, 'o'], [1.15, 35], [1.3, 0]] },
+      ev: [[.05, 'dust'], [.48, 'hit', .6, 'spark'], [.48, 'arc', 50, -40, 26, -60, 30, 5], [.64, 'hit', .6, 'spark'], [.64, 'arc', 50, -40, 26, -40, 40, 5], [.95, 'hit', 1.6], [.95, 'ripple'], [.95, 'dust'], [1.27, 'dust']] } },
+  { id: 'brute', name: 'Rustplate Colossus', cost: 4, traits: 'Mechanical Diver · Coral Guard', trait: '--t-diver', fx: 'rock', size: 1.4, mid: 55, x: 40, y: 50,
+    desc: 'Lumbering charge, right-left hooks, leaping double-fist quake', sway: [['armL', 3], ['armR', 3]], cast: { armR: -170, armL: -170 },
+    attack: { root: [[0, 0], [.25, .5, -6], [.5, 1], [.6, 1, 0, -6, .96, 1.02], [.72, 1.04, 0, 6, 1.05, .97, 'o'], [.85, 1.04, 0, -4], [.95, 1.06, 0, 6, 1, 1, 'o'], [1.1, 1.02, -6, -6, .95, 1.08], [1.32, 1, -30, -8, .92, 1.15], [1.45, 1.02, 0, 4, 1.28, .74, 'o'], [1.65, 1.02, 0, 0, 1.06, .95], [1.8, 1], [2.05, .5, -6], [2.3, 0]],
+      parts: { legL: [[0, 0], [.12, 20], [.25, -20], [.38, 20], [.5, 0], [1.32, -15], [1.45, 10, 'o'], [1.8, 0], [1.92, 20], [2.05, -20], [2.18, 20], [2.3, 0]],
+        legR: [[0, 0], [.12, -20], [.25, 20], [.38, -20], [.5, 0], [1.32, 15], [1.45, -10, 'o'], [1.8, 0], [1.92, -20], [2.05, 20], [2.18, -20], [2.3, 0]],
+        armR: [[0, 0], [.6, 55], [.72, -100, 12, 0, 1.15, 'o'], [.85, -60], [1.1, -60], [1.32, -175], [1.45, -35, 0, 0, 1.15, 'o'], [1.8, -20], [2, 0]],
+        armL: [[0, 0], [.72, 40], [.85, 50], [.95, -105, 14, 0, 1.1, 'o'], [1.1, -60], [1.32, -170], [1.45, -30, 0, 0, 1.1, 'o'], [1.8, -15], [2, 0]],
+        torso: [[0, 0], [.6, -6], [.72, 8, 'o'], [.85, -6], [.95, 8, 'o'], [1.32, -6], [1.45, 10, 'o'], [1.8, 0]] },
+      ev: [[.25, 'dust'], [.5, 'dust'], [.5, 'shake', .3], [.72, 'hit', 1, 'spark'], [.72, 'arc', 40, -60, 40, -120, 10, 8], [.95, 'hit', 1, 'spark'], [.95, 'arc', 30, -55, 40, -110, 20, 8], [1.45, 'hit', 2.2], [1.45, 'ripple'], [1.45, 'dust'], [2.05, 'dust']] } },
+  { id: 'reaper', name: 'Wreck Reaper', cost: 4, traits: 'Drowned Knight · Spirit', trait: '--t-drowned', fx: 'ink', size: 1.1, mid: 45, x: 38, y: 82,
+    desc: 'Afterimage dash, overhead anchor, spinning sweep, smash, backflip out', sway: [['anchor', 4], ['head', 3]], cast: { anchor: -120 },
+    attack: { root: [[0, 0], [.12, 0, 4, 0, 1.1, .85], [.3, 1, 0, 14, 1.15, .92, 'o'], [.4, 1], [.55, 1, -20], [.8, 1, -20, 360], [.95, 1, -30, 360], [1.05, 1, 0, 360, 1.2, .8, 'o'], [1.2, 1, 0, 360], [1.5, .4, -50, 0], [1.65, 0, 0, 0, 1.1, .9], [1.8, 0]],
+      parts: { anchor: [[0, 0], [.12, -50], [.3, -70], [.36, -80], [.45, 130, 0, 0, 1, 'o'], [.55, 90], [.8, 90], [.92, -160], [1.05, 110, 0, 0, 1, 'o'], [1.2, 110], [1.5, 0]],
+        head: [[0, 0], [.3, 10], [.45, 15], [1.05, 15], [1.3, 0]] },
+      ev: [[.12, 'dust'], [.12, 'ghost', .25], [.45, 'arc', 10, -52, 60, -100, 40, 9], [.45, 'hit', .8, 'spark'], [.55, 'ghost', .5], [.6, 'arc', 0, -45, 62, 0, 330, 7], [.65, 'hit', .5, 'spark'], [.78, 'hit', .5, 'spark'],
+        [1.05, 'arc', 10, -52, 62, -150, 40, 10], [1.05, 'hit', 1.8], [1.05, 'ripple'], [1.2, 'ghost', .35], [1.65, 'dust']] } },
+  { id: 'wyrm', name: 'Tide Wyrm', cost: 5, traits: 'Ancient Serpent · Leviathankin', trait: '--t-serpent', fx: 'venom', size: 1.3, mid: 45, x: 22, y: 86,
+    desc: 'Slithers in, rears, venom bite, shakes its prey, second strike', sway: [['neck', 5], ['head', 4]], cast: { neck: -25, jaw: 40 },
+    attack: { root: [[0, 0], [.1, .25, 0, 0, 1.12, .9], [.2, .5, 0, 0, .9, 1.08], [.3, .75, 0, 0, 1.12, .9], [.4, .9], [.55, .9, 0, -6, .95, 1.1], [.62, 1, 0, 8, 1.1, .95, 'o'], [.95, 1], [1.05, .95, 0, -6], [1.15, 1.05, 0, 8, 1.1, .95, 'o'], [1.3, 1], [1.4, .65, 0, 0, 1.1, .9], [1.5, .35, 0, 0, .9, 1.08], [1.6, 0]],
+      parts: { neck: [[0, 0], [.1, 10], [.2, -10], [.3, 10], [.4, 0], [.55, -30, -6], [.62, 60, 16, 0, 1, 'o'], [.95, 50, 14], [1.05, -30, -6], [1.15, 65, 18, 0, 1, 'o'], [1.3, 20], [1.6, 0]],
+        head: [[0, 0], [.55, -15], [.62, 10, 'o'], [.72, 25], [.78, -10], [.84, 25], [.9, -10], [.95, 0], [1.05, -15], [1.15, 10, 'o'], [1.3, 0]],
+        jaw: [[0, 0], [.55, 25], [.6, 40], [.64, 0, 'o'], [.95, 0], [1.05, 40], [1.15, 0, 'o'], [1.3, 0]], coils: [[0, 0], [.62, -4], [1.15, -4], [1.3, 0]] },
+      ev: [[.62, 'hit', 1], [.62, 'arc', 30, -60, 40, -80, 30, 7], [.72, 'hit', .3], [.84, 'hit', .3], [1.15, 'hit', 1.5], [1.15, 'arc', 30, -60, 46, -90, 40, 9]] } },
+  { id: 'ray', name: 'Razor Ray', cost: 3, traits: 'Abyssal · Siren', trait: '--t-abyssal', fx: 'ink', size: .9, mid: 30, float: true, x: 50, y: 70,
+    desc: 'Swoop dive, turns, triple tail-barb flurry, loop-de-loop exit', sway: [['wing', 12], ['tail', 8]], cast: { wing: -40 },
+    attack: { root: [[0, 0], [.3, .55, -60, -10], [.45, 1, -6, 20, 1, 1, 'o'], [.5, 1, -6], [.58, .95, -6, 0, -1, 1], [1, .95, -6, 0, -1, 1], [1.3, .5, -70, -360, -1, 1], [1.45, .2, -20, -360, 1, 1], [1.6, 0, 0, -360]],
+      parts: { wing: [[0, 0], [.08, -30], [.16, 10], [.24, -30], [.32, 10], [.4, -20], [.5, 0], [1.05, 0], [1.15, -30], [1.25, 10], [1.35, -30], [1.45, 10], [1.6, 0]],
+        tail: [[0, 0], [.6, 0], [.65, -25, 8], [.7, 10, -22, 0, 1, 'o'], [.75, -25, 8], [.8, 10, -22, 0, 1, 'o'], [.85, -25, 8], [.92, 15, -28, 0, 1.1, 'o'], [1, 0]] },
+      ev: [[0, 'ghost', .5], [.45, 'hit', .6], [.45, 'arc', 20, -30, 40, -120, 0, 6], [.7, 'hit', .5, 'spark'], [.8, 'hit', .5, 'spark'], [.92, 'hit', 1.3], [.92, 'arc', 40, -30, 40, -30, 60, 6], [1, 'ghost', .45], [1.05, 'arc', 0, -60, 40, 90, -250, 6]] } },
+  { id: 'octo', name: 'Ink Matron', cost: 3, traits: 'Abyssal · Siren', trait: '--t-siren', fx: 'ink', size: 1, mid: 50, mouth: ['mantle', 24, -50], x: 8, y: 48,
+    desc: 'Inflates and spits two ink blobs, then rears up for an ink geyser', sway: [0, 1, 2, 3, 4, 5].map((i) => ['t' + i, 8]), cast: { t0: -50, t1: 50, t2: -50, t3: 50, t4: -50, t5: 50 },
+    attack: { root: [[0, 0], [.25, 0, -6, -4, 1.06, 1.06], [.3, -.04, 0, 6, 1, 1, 'o'], [.45, 0], [.55, 0, -6, -4, 1.06, 1.06], [.6, -.04, 0, 6, 1, 1, 'o'], [.75, 0], [.95, 0, -16, -10, 1.05, 1.12], [1.05, -.06, 2, 10, 1.15, .85, 'o'], [1.25, 0], [1.4, 0]],
+      parts: { mantle: [[0, 0], [.25, -10, 0, 0, 1.18], [.3, 10, 0, 0, .88, 'o'], [.45, 0], [.55, -10, 0, 0, 1.18], [.6, 10, 0, 0, .88, 'o'], [.75, 0], [.95, -15, 0, 0, 1.25], [1.05, 15, 0, 0, .85, 'o'], [1.3, 0]],
+        ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => { const s = i % 2 ? 1 : -1; return ['t' + i, [[0, 0], [.25, -20 * s], [.3, 25 * s, 'o'], [.45, 0], [.55, -20 * s], [.6, 25 * s, 'o'], [.75, 0], [.95, -40], [1.05, 35, 'o'], [1.3, 0]]]; })) },
+      ev: [[.2, 'burst', 'bubble', 0, -50, 5], [.3, 'shot', 'ink', .7], [.6, 'shot', 'ink', .7], [1.05, 'shot', 'ink', 1.6], [1.05, 'burst', 'ink', 10, -40, 8]] } },
+  { id: 'heron', name: 'Gale Heron', cost: 3, traits: 'Storm · Tidecaller', trait: '--t-storm', fx: 'bolt', size: 1, mid: 50, mouth: ['neck', 52, -86], x: 10, y: 76,
+    desc: 'Leaps, hovers on beating wings, two lightning bolts from the beak, lands', sway: [['neck', 4], ['wing', 3]], cast: { wing: 90, neck: -30 },
+    attack: { root: [[0, 0], [.2, 0, 0, 0, 1.08, .82], [.4, -.02, -60, -6, .95, 1.08, 'o'], [.55, -.02, -62], [.62, -.06, -58, -10, 1, 1, 'o'], [.75, -.04, -62], [.85, -.07, -56, -10, 1, 1, 'o'], [1, -.04, -64], [1.25, 0, 0, 0, 1.12, .8], [1.4, 0]],
+      parts: { legL: [[0, 0], [.2, 15], [.4, -30], [1, -30], [1.25, 10], [1.4, 0]], legR: [[0, 0], [.2, -15], [.4, -40], [1, -40], [1.25, -10], [1.4, 0]],
+        wing: [[0, 0], [.2, 20], [.3, 90], [.38, 10], [.46, 90], [.55, 40], [.62, 90], [.7, 20], [.85, 90], [.95, 20], [1.1, 90], [1.25, 30], [1.4, 0]],
+        neck: [[0, 0], [.2, -30], [.45, -35], [.55, -40, -4], [.62, 45, 8, 0, 1, 'o'], [.7, 10], [.78, -40, -4], [.85, 50, 10, 0, 1, 'o'], [.95, 0], [1.4, 0]] },
+      ev: [[.2, 'dust'], [.3, 'burst', 'feather', -10, -50, 6], [.45, 'charge'], [.62, 'shot', 'bolt', .9], [.72, 'charge'], [.85, 'shot', 'bolt', 1.3], [1, 'burst', 'feather', -10, -50, 4], [1.25, 'dust']] } },
+  { id: 'jelly', name: 'Pearl Oracle', cost: 2, traits: 'Spirit · Tidecaller', trait: '--t-spirit', fx: 'pearl', size: .85, mid: 60, float: true, mouth: ['bell', 0, -64], x: 25, y: 30,
+    desc: 'Pulse-jets upward three times, each pulse fires a homing pearl', sway: [0, 1, 2, 3].map((i) => ['t' + i, 10]), cast: { t0: 40, t1: 20, t2: -20, t3: -40 },
+    attack: { root: [[0, 0], [.2, 0, 6, 0, 1.15, .8], [.25, -.02, -26, 0, .9, 1.15, 'o'], [.45, 0, -20], [.5, 0, -14, 0, 1.15, .8], [.55, -.02, -40, 0, .9, 1.15, 'o'], [.8, 0, -34], [.85, 0, -28, 0, 1.15, .8], [.95, -.03, -56, 0, .85, 1.2, 'o'], [1.5, 0, 0]],
+      parts: { bell: [[0, 0], [.2, 0, 0, 0, .85], [.25, 0, 0, 0, 1.15, 'o'], [.45, 0], [.5, 0, 0, 0, .85], [.55, 0, 0, 0, 1.15, 'o'], [.8, 0], [.85, 0, 0, 0, .85], [.95, 0, 0, 0, 1.2, 'o'], [1.2, 0]],
+        ...Object.fromEntries([0, 1, 2, 3].map((i) => { const s = i < 2 ? 1 : -1; return ['t' + i, [[0, 0], [.2, 35 * s], [.3, -10 * s], [.5, 35 * s], [.6, -10 * s], [.85, 40 * s], [1, -10 * s], [1.3, 0]]]; })) },
+      ev: [[.25, 'shot', 'pearl', .6], [.25, 'burst', 'bubble', 0, -10, 6], [.55, 'shot', 'pearl', .6], [.55, 'burst', 'bubble', 0, -10, 6], [.95, 'shot', 'pearl', 1.4], [.95, 'burst', 'bubble', 0, -10, 10]] } },
+];
+const BOSS = { id: 'boneEater', name: 'Bone Eater', enemy: true, trait: '--team-enemy', fx: 'rock', size: 2, mid: 45, x: 82, y: 66, sway: [['jaw', 6]], cast: {},
+  attack: { root: [[0, 0], [.3, 0, 0, -8, .95, 1.05], [.45, 1, 0, 6, 1.1, .92, 'o'], [.7, 1], [1, 0]], parts: { jaw: [[0, 0], [.3, 35], [.45, 0, 'o'], [.6, 30], [.7, 0, 'o'], [1, 0]] },
+    ev: [[.45, 'hit', 1.2], [.45, 'arc', -40, -40, 50, -140, -220, 8], [.7, 'hit', .6, 'spark']] } };
+const ALL = [BOSS, ...UNITS];
+const PK = { spark: ['#fff3b0', 140, 40, 2.5, .3], coral: ['#ff7e6b', 150, 160, 4, .6], rock: ['#7a6650', 170, 260, 5, .7], dust: ['#9c8f7a', 50, -20, 8, .7],
+  ink: ['#3a1d66', 140, 160, 5, .6], venom: ['#39d98a', 130, 150, 3.5, .6], bubble: ['#bfeaff', 80, -110, 4, .9, true], feather: ['#e6eef2', 90, 50, 4, 1],
+  pearl: ['#ffffff', 110, 0, 2.5, .5], bolt: ['#7df4ff', 170, 0, 2, .3] };
+const PROJ = { ink: ['#5b2aa8', 8, 120], pearl: ['#ffffff', 6, 60] };
+const stage = document.getElementById('stage'), ov = document.getElementById('ov'), card = document.createElement('div');
+const NS = 'http://www.w3.org/2000/svg', VB = 140 / 120;
+let speed = 1, selected = UNITS[1];
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+function svgEl(tag, attrs, parent = ov) { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); parent.appendChild(el); return el; }
+function anim(el, frames, ms, opts = {}) { const a = el.animate(frames, { duration: ms / speed, easing: 'cubic-bezier(.15,.7,.4,1)', ...opts }); if (!opts.fill) a.onfinish = () => el.remove(); return a; }
+
+/* ---------- clips ---------- */
+const ease = (u, snap) => snap ? 1 - (1 - u) ** 4 : u < .5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+function sample(keys, t, defs) {
+  const val = (k) => defs.map((d, i) => (typeof k[i + 1] === 'number' ? k[i + 1] : d));
+  if (!keys || !keys.length) return defs;
+  if (t <= keys[0][0]) return val(keys[0]);
+  for (let i = 1; i < keys.length; i++) {
+    const b = keys[i];
+    if (t > b[0]) continue;
+    const a = keys[i - 1], u = ease((t - a[0]) / (b[0] - a[0] || 1), b.at(-1) === 'o'), va = val(a), vb = val(b);
+    return va.map((x, j) => x + (vb[j] - x) * u);
+  }
+  return val(keys.at(-1));
+}
+const swing = (amp, d, s) => [[0, -amp * s], [d / 2, amp * s], [d, -amp * s]];
+function clips(u) {
+  const sway = (k, d) => Object.fromEntries(u.sway.map(([n, a], i) => [n, swing(a * k, d, i % 2 ? 1 : -1)]));
+  const fy = u.float ? -10 : 0;
+  const pose = (k) => Object.fromEntries(Object.entries(u.cast).map(([n, a]) => [n, [[0, 0], [.3, a * k], [.9, a * k], [1, -a * .3 * k, 'o'], [1.3, 0]]]));
+  const c = {
+    idle: { loop: true, root: [[0, 0, 0, 0, 1, 1], [1.2, 0, fy, 0, 1.02, .97], [2.4, 0, 0, 0, 1, 1]], parts: sway(1, 2.4) },
+    walk: { root: [[0, 0], [.25, .06, -8, 4], [.5, .12], [.75, .06, -8, -4], [1, 0]],
+      parts: { ...sway(2.5, .5), legL: swing(20, .5, 1), legR: swing(20, .5, -1), legs: swing(14, .25, 1), wing: swing(30, .25, 1) } },
+    attack: u.attack,
+    cast: { root: [[0, 0], [.3, 0, -28, 0, 1.05, 1.05], [.9, 0, -32, 0, 1.08, 1.08], [1, 0, 4, 0, 1.2, .8, 'o'], [1.3, 0]], parts: pose(1),
+      ev: [[.15, 'glow', 1], [.2, 'charge'], [.5, 'charge'], [1, 'aura'], [1, 'burst', u.fx, 0, -u.mid, 24], [1, 'castHit'], [1.25, 'glow', 0]] },
+    death: { root: [[0, 0], [.12, 0, -12, -8, 1.1, .9], [.6, 0, 8, 80, .8, .8]], ev: [[.05, 'burst', 'ink', 0, -30, 14], [.1, 'fade'], [1.6, 'revive']] },
+  };
+  for (const [name, clip] of Object.entries(c)) {
+    clip.name = name;
+    const times = [...(clip.root || []), ...Object.values(clip.parts || {}).flat(), ...(clip.ev || [])].map((k) => k[0]);
+    clip.dur = clip.dur ?? Math.max(...times);
+  }
+  return c;
+}
+
+/* ---------- units ---------- */
+function mount(u) {
+  u.k = VB * u.size; u.color = css(u.trait); u.hp = 1; u.mp = Math.random() * .5; u.alive = true; u.kick = 0; u.hold = 0;
+  u.el = document.createElement('div');
+  u.el.className = `unit${u.enemy ? ' enemy' : ''}`;
+  u.el.style.cssText = `left:${u.x}%;top:${u.y}%;--size:${u.size};z-index:${u.y};--c:${u.color}`;
+  u.el.innerHTML = `<div class="ring"></div><svg viewBox="-60 -110 120 120"><g class="root">${ART[u.id]}<circle data-m="center" cx="0" cy="${-u.mid}" r=".1" fill="none"/><circle data-m="feet" cx="0" cy="0" r=".1" fill="none"/></g><g class="fxl"></g></svg>
+    <div class="bars"><i style="width:100%"></i>${u.enemy ? '' : '<u></u>'}</div><div class="tag">${u.enemy ? u.name : '★'.repeat(1 + (u.cost > 3))}</div>`;
+  stage.appendChild(u.el);
+  u.svg = u.el.querySelector('svg'); u.rootEl = u.el.querySelector('.root'); u.fxl = u.el.querySelector('.fxl');
+  u.parts = [...u.el.querySelectorAll('[data-p]')].map((el) => ({ n: el.dataset.p, el, o: el.dataset.o.split(',').map(Number) }));
+  if (u.mouth) svgEl('circle', { 'data-m': 'mouth', cx: u.mouth[1], cy: u.mouth[2], r: .1, fill: 'none' }, u.el.querySelector(`[data-p="${u.mouth[0]}"]`));
+  u.mk = (m) => u.el.querySelector(`[data-m="${u.mouth || m !== 'mouth' ? m : 'center'}"]`);
+  u.clips = clips(u);
+  u.el.onclick = () => select(u);
+  setClip(u, 'idle');
+  mana(u);
+}
+function pt(u, m) { const r = u.mk(m).getBoundingClientRect(), s = stage.getBoundingClientRect(); return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2 }; }
+function setClip(u, name) {
+  u.clip = u.clips[name]; u.t = -1e-6; u.ghostUntil = -1;
+  u.el.style.zIndex = name === 'idle' ? u.y : 300;
+}
+function act(u, name) {
+  if (!u.alive && name !== 'idle') return;
+  u.target = u.enemy ? pick(UNITS.filter((x) => x.alive)) : BOSS;
+  if (u.target) {
+    const a = pt(u, 'feet'), b = pt(u.target, 'feet'), dir = Math.sign(b.x - a.x) || 1, stop = u.enemy ? 70 : 110 + 45 * u.size;
+    u.reach = { x: (b.x - dir * stop - a.x) / u.k, y: (b.y - a.y) / u.k };
+  }
+  setClip(u, name);
+  if (name === 'attack') { u.mp = Math.min(1, u.mp + .34); mana(u); }
+  if (name === 'cast') { u.mp = 0; mana(u); }
+}
+function step(u, dt) {
+  if (u.hold > 0) u.hold -= dt;
+  else {
+    const prev = u.t, c = u.clip;
+    u.t += dt * speed;
+    for (const e of c.ev || []) if (e[0] > prev && e[0] <= u.t) EV[e[1]](u, ...e.slice(2));
+    if (u.t >= c.dur && u.clip === c) { if (c.loop) u.t %= c.dur; else setClip(u, 'idle'); }
+  }
+  if (u.t < u.ghostUntil && u.t - (u.lastGhost ?? -1) > .03) { ghost(u); u.lastGhost = u.t; }
+  u.kick *= Math.exp(-dt * 12);
+  pose(u);
+}
+function pose(u) {
+  const c = u.clip, r = u.reach ?? { x: 0, y: 0 };
+  const [f, y, rot, sx, sy] = sample(c.root, u.t, [0, 0, 0, 1, 1]);
+  const x = f * r.x + u.kick, yy = f * r.y + y + (u.float ? -12 : 0);
+  u.pos = { x, y: yy };
+  u.rootEl.setAttribute('transform', `translate(${x} ${yy}) translate(0 ${-u.mid}) rotate(${rot}) translate(0 ${u.mid}) scale(${sx} ${sy})`);
+  for (const { n, el, o } of u.parts) {
+    const [pr, tx, ty, s] = sample(c.parts?.[n], u.t, [0, 0, 0, 1]);
+    el.setAttribute('transform', `translate(${tx + o[0]} ${ty + o[1]}) rotate(${pr}) scale(${s}) translate(${-o[0]} ${-o[1]})`);
+  }
+}
+const bars = (u) => (u.el.querySelector('.bars i').style.width = `${Math.max(0, u.hp) * 100}%`);
+const mana = (u) => { const m = u.el.querySelector('.bars u'); if (m) m.style.width = `${u.mp * 100}%`; };
+
+/* ---------- fx ---------- */
+function particles(p, kind, n, scale = 1) {
+  const [c, sp, g, r, life, hollow] = PK[kind] ?? PK.spark;
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), d = sp * rnd(.4, 1.2) * scale;
+    const dx = Math.cos(a) * d, dy = kind === 'dust' ? -Math.abs(Math.sin(a)) * d * .3 : Math.sin(a) * d;
+    const el = svgEl('circle', { cx: p.x, cy: p.y, r: r * rnd(.6, 1.4) * scale, fill: hollow ? 'none' : c, stroke: hollow ? c : 'none', 'stroke-width': 1.5 });
+    anim(el, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${dx * .7}px,${dy * .7}px)`, opacity: .9, offset: .5 }, { transform: `translate(${dx}px,${dy + g}px)`, opacity: 0 }], life * 1000);
+  }
+}
+function converge(p, col) {
+  for (let i = 0; i < 10; i++) {
+    const a = rnd(0, Math.PI * 2), d = rnd(30, 60), el = svgEl('circle', { cx: p.x + Math.cos(a) * d, cy: p.y + Math.sin(a) * d, r: 2.5, fill: col, filter: 'url(#glow)' });
+    anim(el, [{ transform: 'translate(0,0)', opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translate(${-Math.cos(a) * d}px,${-Math.sin(a) * d}px)`, opacity: .2 }], 260, { easing: 'ease-in' });
+  }
+}
+function impact(p, mult, col) {
+  const star = Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * Math.PI * 2 + rnd(0, .4), r = (i % 2 ? 10 : 34) * mult; return `${p.x + Math.cos(a) * r},${p.y + Math.sin(a) * r}`; }).join(' ');
+  anim(svgEl('polygon', { points: star, fill: '#fff8d0' }), [{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], 110, { easing: 'steps(2)' });
+  anim(svgEl('circle', { cx: p.x, cy: p.y, r: 6, fill: 'none', stroke: col, 'stroke-width': 4, filter: 'url(#glow)' }), [{ r: '6px', opacity: 1 }, { r: `${50 * mult}px`, opacity: 0 }], 300);
+}
+function ripple(p, col) { anim(svgEl('ellipse', { cx: p.x, cy: p.y, rx: 10, ry: 3, fill: 'none', stroke: col, 'stroke-width': 4 }), [{ rx: '10px', ry: '3px', opacity: 1 }, { rx: '160px', ry: '45px', opacity: 0 }], 550); }
+function shake(amt) { stage.animate([0, 1, 2, 3, 4].map((i) => ({ transform: `translate(${rnd(-1, 1) * amt * 12 / (i + 1)}px,${rnd(-1, 1) * amt * 10 / (i + 1)}px)` })).concat([{ transform: 'none' }]), { duration: 260 / speed }); }
+function screenFlash(col) { anim(svgEl('rect', { x: 0, y: 0, width: '100%', height: '100%', fill: col }), [{ opacity: .22 }, { opacity: 0 }], 140); }
+function lightning(a, b, col) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y), nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
+  const pts = Array.from({ length: 10 }, (_, i) => { const k = i / 9, j = i && i < 9 ? rnd(-22, 22) : 0; return `${a.x + (b.x - a.x) * k + nx * j},${a.y + (b.y - a.y) * k + ny * j}`; }).join(' ');
+  [[col, 7], ['#fff', 2]].forEach(([c, w]) => anim(svgEl('polyline', { points: pts, fill: 'none', stroke: c, 'stroke-width': w, filter: 'url(#glow)' }), [{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: .6 }, { opacity: 0 }], 280, { easing: 'steps(5)' }));
+  screenFlash(col);
+}
+function fly(a, b, kind, onArrive) {
+  const [col, r, lift] = PROJ[kind], el = svgEl('circle', { r, fill: col, stroke: '#fff', 'stroke-width': 1.5, filter: 'url(#glow)' });
+  const c = { x: (a.x + b.x) / 2 + rnd(-40, 40), y: Math.min(a.y, b.y) - lift * rnd(.6, 1.3) };
+  let k = 0, last = performance.now(), trail = 0;
+  (function frame(now) {
+    k += ((now - last) / 1000) * speed / .38; last = now;
+    const q = Math.min(1, k), x = (1 - q) ** 2 * a.x + 2 * (1 - q) * q * c.x + q * q * b.x, y = (1 - q) ** 2 * a.y + 2 * (1 - q) * q * c.y + q * q * b.y;
+    el.setAttribute('cx', x); el.setAttribute('cy', y);
+    if (now - trail > 25) { particles({ x, y }, kind, 1, .35); trail = now; }
+    if (q < 1) requestAnimationFrame(frame); else { el.remove(); onArrive(); }
+  })(last);
+}
+function ghost(u) { const g = u.rootEl.cloneNode(true); g.classList.add('ghost'); g.style.setProperty('--c', u.color); u.rootEl.before(g); anim(g, [{ opacity: .5 }, { opacity: 0 }], 260); }
+function arc(u, cx, cy, r, a0, a1, w) {
+  const x = u.pos.x + cx, y = u.pos.y + cy, span = Math.max(-359, Math.min(359, a1 - a0)), e = a0 + span, rad = Math.PI / 180;
+  const d = `M${x + r * Math.cos(a0 * rad)} ${y + r * Math.sin(a0 * rad)} A${r} ${r} 0 ${Math.abs(span) > 180 ? 1 : 0} ${span > 0 ? 1 : 0} ${x + r * Math.cos(e * rad)} ${y + r * Math.sin(e * rad)}`;
+  const len = (r * Math.abs(span) * rad).toFixed(1);
+  [[u.color, w * 1.8, .6], ['#fff', w * .5, 1]].forEach(([c, sw, op]) => {
+    const p = svgEl('path', { d, fill: 'none', stroke: c, 'stroke-width': sw, 'stroke-linecap': 'round', opacity: op, 'stroke-dasharray': len, filter: 'url(#glow)' }, u.fxl);
+    anim(p, [{ strokeDashoffset: len, opacity: op }, { strokeDashoffset: 0, opacity: op, offset: .3 }, { strokeDashoffset: 0, opacity: 0 }], 320);
+  });
+}
+function number(p, amount, crit) {
+  const n = document.createElement('div');
+  n.className = `num${crit ? ' crit' : ''}`; n.textContent = amount; n.style.left = `${p.x + rnd(-20, 20)}px`; n.style.top = `${p.y - 30}px`;
+  stage.appendChild(n);
+  anim(n, [{ transform: 'translate(-50%,0) scale(1.6)' }, { transform: 'translate(-50%,-18px) scale(1)', offset: .2 }, { transform: 'translate(-50%,-60px)', opacity: 0 }], 850);
+}
+function hit(u, mult = 1, kind = u.fx, ranged = false) {
+  const t = u.target;
+  if (!t || !t.alive) return;
+  const at = pt(t, 'center'), from = pt(u, 'feet'), crit = mult >= 1.5;
+  impact(at, mult, u.color); particles(at, kind, Math.round(7 * mult) + 3);
+  number(at, Math.round((50 + (u.cost ?? 4) * 22) * mult * rnd(.9, 1.1)), crit);
+  t.hold = Math.min(.14, .05 * mult); if (!ranged) u.hold = t.hold;
+  t.kick += (Math.sign(at.x - from.x) || 1) * 10 * mult / t.k;
+  t.el.classList.add('flash'); setTimeout(() => t.el.classList.remove('flash'), 70 / speed);
+  if (crit) { shake(.3 * mult); ripple(pt(t, 'feet'), u.color); }
+  t.hp -= t.enemy ? .02 * mult : .12 * mult;
+  if (t.enemy && t.hp <= 0) t.hp = 1;
+  bars(t);
+  if (!t.enemy && t.hp <= 0) { t.alive = false; setClip(t, 'death'); }
+}
+const EV = {
+  hit: (u, m, k) => hit(u, m, k),
+  arc, ghost: (u, d) => (u.ghostUntil = u.t + d), shake: (u, a) => shake(a),
+  dust: (u) => particles(pt(u, 'feet'), 'dust', 6),
+  ripple: (u) => ripple(pt(u.target, 'feet'), u.color),
+  burst: (u, kind, x, y, n) => { const f = pt(u, 'feet'); particles({ x: f.x + x * u.k, y: f.y + y * u.k }, kind, n); },
+  charge: (u) => converge(pt(u, 'mouth'), u.color),
+  glow: (u, on) => u.el.classList.toggle('glow', !!on),
+  aura: (u) => { const p = pt(u, 'center'); [0, 120].forEach((d) => anim(svgEl('circle', { cx: p.x, cy: p.y, r: 10, fill: 'none', stroke: u.color, 'stroke-width': 5, filter: 'url(#glow)' }), [{ r: '10px', opacity: 1 }, { r: '150px', opacity: 0 }], 600, { delay: d / speed })); },
+  castHit: (u) => { hit(u, 2.2, u.fx, true); screenFlash(u.color); },
+  shot: (u, kind, m) => {
+    if (!u.target?.alive) return;
+    const a = pt(u, 'mouth'), b = pt(u.target, 'center');
+    if (kind === 'bolt') { lightning(a, b, u.color); hit(u, m, 'bolt', true); } else fly(a, b, kind, () => hit(u, m, kind, true));
+  },
+  fade: (u) => (u.fadeAnim = u.svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600 / speed, fill: 'forwards' })),
+  revive: (u) => { u.fadeAnim?.cancel(); u.alive = true; u.hp = 1; bars(u); particles(pt(u, 'center'), 'bubble', 10); },
+};
+
+/* ---------- UI ---------- */
+function select(u) {
+  if (u.enemy) return;
+  UNITS.forEach((x) => x.el.classList.toggle('sel', x === u));
+  selected = u;
+  card.innerHTML = `<h3>${u.name}</h3><p style="color:var(--cost-${u.cost})">${u.cost} gold · ${u.traits}</p><p><b>Combo:</b> ${u.desc}</p><p>Attack length ${u.clips.attack.dur.toFixed(2)} s · FX ${u.fx}</p>`;
+}
+ALL.forEach(mount);
+card.id = 'card'; stage.appendChild(card); select(selected);
+document.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => {
+  const s = b.dataset.s;
+  if (s === 'hit') { BOSS.target = selected; hit(BOSS, 1, 'spark'); } else if (s === 'death') { selected.alive = false; setClip(selected, 'death'); } else act(selected, s);
+}));
+const auto = document.getElementById('auto');
+auto.onclick = () => auto.classList.toggle('on');
+document.getElementById('sil').onclick = (e) => { e.target.classList.toggle('on'); stage.classList.toggle('silhouette'); };
+document.querySelectorAll('.spd').forEach((b) => (b.onclick = () => { document.querySelectorAll('.spd').forEach((x) => x.classList.toggle('on', x === b)); speed = Number(b.dataset.v); }));
+let last = performance.now();
+requestAnimationFrame(function tick(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; ALL.forEach((u) => step(u, dt)); requestAnimationFrame(tick); });
+(function loop() {
+  if (auto.classList.contains('on')) {
+    const free = UNITS.filter((u) => u.alive && u.clip.name === 'idle');
+    if (Math.random() < .18 && BOSS.clip.name === 'idle') act(BOSS, 'attack');
+    else if (free.length) { const u = pick(free); act(u, u.mp >= 1 ? 'cast' : 'attack'); }
+  }
+  setTimeout(loop, 650 / speed);
+})();
+</script>
+</body>
+</html>

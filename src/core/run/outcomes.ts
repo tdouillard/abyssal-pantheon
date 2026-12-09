@@ -1,7 +1,7 @@
 // Applies story outcome primitives to the run state.
 import type { Rng } from '../../utils/rng';
 import type { Content } from '../content';
-import { CARRIER_REF, OutcomeKind, type Outcome } from '../content/story';
+import { CARRIER_REF, OutcomeKind, chapterKey, type Outcome, type RunFlag } from '../content/story';
 import { WaveKind } from '../content/wave';
 import { addGold } from '../economy';
 import { grantCompleted, grantComponents, takeBestItem } from '../items';
@@ -17,6 +17,17 @@ function stageBossRound(state: RunState, content: Content): number {
     if (content.waves.get(state.waves[index] ?? '').kind === WaveKind.Boss) return index;
   }
   return state.roundIndex;
+}
+
+function pushAugmentOffer(state: RunState, content: Content, rng: Rng): void {
+  const offer = rerollAugment(state, content, rng);
+  if (offer) state.pending.push(offer);
+}
+
+function setFlag(state: RunState, outcome: Extract<Outcome, { flag: RunFlag }>, story?: StoryProgress): void {
+  const untilRound = outcome.rounds ? state.roundIndex + outcome.rounds - 1 : FOREVER;
+  const ref = outcome.ref === CARRIER_REF ? String(story?.carrierUid ?? '') : outcome.ref;
+  state.flags[outcome.flag] = { value: outcome.value, untilRound, ref };
 }
 
 function applyOutcome(state: RunState, content: Content, outcome: Outcome, rng: Rng, story?: StoryProgress): void {
@@ -42,6 +53,10 @@ function applyOutcome(state: RunState, content: Content, outcome: Outcome, rng: 
     case OutcomeKind.Progress:
       if (story) story.progress += outcome.amount;
       return;
+    case OutcomeKind.Chapter:
+      state.chapter = Math.max(state.chapter, outcome.amount);
+      if (!state.stats.chaptersSeen.includes(chapterKey(outcome.amount))) state.stats.chaptersSeen.push(chapterKey(outcome.amount));
+      return;
     case OutcomeKind.Item:
       state.inventory.push(outcome.itemId);
       return;
@@ -52,11 +67,8 @@ function applyOutcome(state: RunState, content: Content, outcome: Outcome, rng: 
     case OutcomeKind.RelicChoice:
       state.pending.push(offerOfTier(state, content, outcome.tier, true, rng));
       return;
-    case OutcomeKind.AugmentChoice: {
-      const offer = rerollAugment(state, content, rng);
-      if (offer) state.pending.push(offer);
-      return;
-    }
+    case OutcomeKind.AugmentChoice:
+      return pushAugmentOffer(state, content, rng);
     case OutcomeKind.UpgradeAugment:
       upgradeAugment(state, content, rng);
       return;
@@ -66,12 +78,8 @@ function applyOutcome(state: RunState, content: Content, outcome: Outcome, rng: 
     case OutcomeKind.Unlock:
       if (!state.earnedUnlocks.includes(outcome.unlockId)) state.earnedUnlocks.push(outcome.unlockId);
       return;
-    case OutcomeKind.Flag: {
-      const untilRound = outcome.rounds ? state.roundIndex + outcome.rounds - 1 : FOREVER;
-      const ref = outcome.ref === CARRIER_REF ? String(story?.carrierUid ?? '') : outcome.ref;
-      state.flags[outcome.flag] = { value: outcome.value, untilRound, ref };
-      return;
-    }
+    case OutcomeKind.Flag:
+      return setFlag(state, outcome, story);
     case OutcomeKind.Fight:
       state.overrides.push({ roundIndex: state.roundIndex, waveId: outcome.waveId, win: [...outcome.win], lose: [...outcome.lose] });
       return;

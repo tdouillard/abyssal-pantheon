@@ -8,6 +8,8 @@ export interface Codex {
   worlds: string[];
   bosses: string[];
   stories: string[];
+  /** Codex ids of spine chapters seen (see chapterKey). */
+  chapters: string[];
 }
 
 export interface MetaProgress {
@@ -17,10 +19,12 @@ export interface MetaProgress {
   runs: number;
   victories: number;
   bestRound: number;
+  /** Highest spine chapter reached in any run; 4 = hidden ending. */
+  chapter: number;
 }
 
 export function emptyMeta(): MetaProgress {
-  return { pearls: 0, unlocks: [], codex: { units: [], worlds: [], bosses: [], stories: [] }, runs: 0, victories: 0, bestRound: 0 };
+  return { pearls: 0, unlocks: [], codex: { units: [], worlds: [], bosses: [], stories: [], chapters: [] }, runs: 0, victories: 0, bestRound: 0, chapter: 0 };
 }
 
 export function canBuyUnlock(meta: MetaProgress, content: Content, unlockId: string): boolean {
@@ -45,6 +49,7 @@ export function discover(meta: MetaProgress, codex: Partial<Codex>): void {
   addAll(meta.codex.worlds, codex.worlds ?? []);
   addAll(meta.codex.bosses, codex.bosses ?? []);
   addAll(meta.codex.stories, codex.stories ?? []);
+  addAll(meta.codex.chapters, codex.chapters ?? []);
 }
 
 /** Banks a finished (or abandoned) run: pearls, story unlocks and records. Returns pearls earned. */
@@ -56,5 +61,7 @@ export function bankRun(meta: MetaProgress, state: RunState, victory: boolean): 
   meta.bestRound = Math.max(meta.bestRound, state.roundIndex);
   addAll(meta.unlocks, state.earnedUnlocks);
   addAll(meta.codex.stories, state.stats.storiesSeen);
+  addAll(meta.codex.chapters, state.stats.chaptersSeen);
+  meta.chapter = Math.max(meta.chapter, state.chapter);
   return pearls;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { completedItems, components, findRecipe } from '../../src/core/items';
+import { completedItems, components, findRecipe, ForgeKind, previewCombine, previewEquip } from '../../src/core/items';
 import { Zone } from '../../src/core/roster';
 import { traitStatuses } from '../../src/core/traits';
 import { ComponentId, SpecialItemId, TraitId, UnitId } from '../../src/data/ids';
@@ -34,6 +34,32 @@ describe('items', () => {
     const unit = benchUnit(run, UnitId.ReefWarden, 1, ['kingsCutlass', 'bloodPearl', 'deepMantle']);
     run.state.inventory = [SpecialItemId.StormEmblem];
     expect(run.equip(0, unit.uid)).toEqual({ ok: false, reason: 'itemsFull' });
+  });
+
+  it('still combines into a full unit that holds a component', () => {
+    const run = planRun();
+    const unit = benchUnit(run, UnitId.ReefWarden, 1, ['kingsCutlass', 'deepMantle', ComponentId.Heart]);
+    run.state.inventory = [ComponentId.Cutlass];
+    const preview = previewEquip(run.state, content, 0, unit.uid);
+    expect(preview).toMatchObject({ ok: true, kind: ForgeKind.Combine, result: 'leviathanCleaver', slot: 2 });
+    expect(run.equip(0, unit.uid).ok).toBe(true);
+    expect(unit.items).toEqual(['kingsCutlass', 'deepMantle', 'leviathanCleaver']);
+  });
+
+  it('combines two components in the inventory, keeping the result at the earlier slot', () => {
+    const run = planRun();
+    run.state.inventory = [ComponentId.Fin, ComponentId.Cutlass, ComponentId.Plate, ComponentId.Cutlass];
+    expect(previewCombine(run.state, content, 3, 1)).toMatchObject({ ok: true, result: 'kingsCutlass', slot: 1 });
+    expect(run.combine(3, 1).ok).toBe(true);
+    expect(run.state.inventory).toEqual([ComponentId.Fin, 'kingsCutlass', ComponentId.Plate]);
+  });
+
+  it('refuses to combine completed items or the same slot', () => {
+    const run = planRun();
+    run.state.inventory = ['kingsCutlass', ComponentId.Fin];
+    expect(run.combine(0, 1)).toEqual({ ok: false, reason: 'noRecipe' });
+    expect(run.combine(1, 1)).toEqual({ ok: false, reason: 'invalid' });
+    expect(run.state.inventory).toEqual(['kingsCutlass', ComponentId.Fin]);
   });
 });
 

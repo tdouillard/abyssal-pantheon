@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Story portraits mockup</title>
+<style>
+:root{--ui-parchment:#e8d9b5;--ui-brass:#b8893a;--ui-brass-hi:#f2cc6b;--ui-ink:#0d1418;--ui-ink-3:#22303a;--zone-accent-a:#39ff9e;
+--zone-top:#1e3b5c;--zone-mid:#0c1a2b;--zone-base:#05070d;--font-ui:'Palatino Linotype',Palatino,Georgia,serif;
+--px:6;--panel-bg:linear-gradient(160deg,rgba(24,36,43,.94),rgba(13,20,24,.96));--frame:2px solid var(--ui-brass)}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 var(--font-ui);color:var(--ui-parchment);background:var(--zone-base)}
+.bar{display:flex;gap:8px;padding:8px 12px;background:var(--ui-ink);border-bottom:var(--frame)}
+button{font:inherit;color:inherit;cursor:pointer;background:var(--ui-ink-3);border:1px solid var(--ui-brass);padding:3px 10px;border-radius:9px 4px}
+button[aria-pressed=true]{border-color:var(--zone-accent-a);color:var(--zone-accent-a)}
+.stage{min-height:420px;display:flex;align-items:flex-end;padding:18px;background:linear-gradient(var(--zone-top),var(--zone-mid) 60%,var(--zone-base))}
+.dlg{display:flex;gap:12px;width:100%;background:var(--panel-bg);border:var(--frame);border-radius:9px 4px;padding:12px;box-shadow:0 3px 12px #000c}
+canvas{flex:none;width:calc(var(--px)*16px);height:calc(var(--px)*16px);image-rendering:pixelated;border:2px solid var(--zone-accent-a);background:#0a1218}
+.name{color:var(--ui-brass-hi);font-size:13px;letter-spacing:.08em;text-transform:uppercase}.line{font-size:19px}
+.row{display:flex;gap:12px;padding:12px;background:var(--ui-ink)}.row canvas{width:64px;height:64px}
+</style></head><body>
+<div class="bar"><span>Speaker:</span><span id="who"></span><button id="beat" aria-pressed="false">Per-beat override: off (Cartographer interrupts Wick)</button></div>
+<div class="row" id="row" aria-label="All four portraits at 4x"></div>
+<div class="stage"><div class="dlg"><canvas id="p" width="16" height="16" role="img" aria-label="Portrait"></canvas>
+<div><div class="name" id="n"></div><div class="line" id="l"></div></div></div></div>
+<script>
+// Palette per portrait: . clear, o outline, s skin, h hair/hood, c cloth, a accent, e eye/glow
+const P={
+wick:{name:'Wick, the Lamplighter',line:'"One more beacon, Captain. The dark is only dreaming."',pal:{o:'#2a1a12',s:'#d9a066',h:'#7a4a2a',c:'#3b5b7a',a:'#ffd24a',e:'#fff3b0'},
+ art:['................','.....oooooo.....','....ohhhhhho....','...ohhhhhhhho...','...ohsssssshho..','...ohsessesho...','...ohssssssho...','....oshhhhso....','....occaacco....','...occcaaccco...','..occcccccccco..','..occaaaaaacco..','..occaeaaeacco..','..occcaaaacco...','..ooooooooooo...','................']},
+bell:{name:'The Bell-ringer',line:'"Three tolls, no more. The drowned remember the count."',pal:{o:'#10181c',s:'#8fb0a6',h:'#2f4a46',c:'#5c4420',a:'#f2cc6b',e:'#5ff2e0'},
+ art:['................','....oooooooo....','...ohhhhhhhho...','..ohhhhhhhhhho..','..ohhsssssshho..','..ohsseessesho..','..ohssssssssho..','..ohhsssssshho..','...occaaaacco...','..occcaeeaccco..','.occcccaaccccco.','.occaccaaccacco.','.occcccaaccccco.','..occcccccccco..','..oooooooooooo..','................']},
+siren:{name:'The Siren',line:'"Sing back, little captain. I only borrow what you offer."',pal:{o:'#1a0f2a',s:'#a8d8d0',h:'#7a2a8c',c:'#2a8c8a',a:'#ff8fd8',e:'#fff'},
+ art:['....oooooooo....','...ohhhhhhhhho..','..ohhhhhhhhhhho.','..ohhssssssshho.','.ohhsseessesshho','.ohhssssssssshho','.ohhsssaassshho.','.ohh.ossssoh.ho.','.oh..occcco..ho.','.oh.occaacco.ho.','..o.occccccco.o.','....occcaaccco..','.....occccco....','......oooooo....','................','................']},
+carto:{name:'The Cartographer',line:'"Four pieces of a chart, and a city that asks to be found."',pal:{o:'#2a2018',s:'#c99a6a',h:'#d9d2c0',c:'#8c3a2a',a:'#e8d9b5',e:'#fff'},
+ art:['.....oooooo.....','....oaaaaaao....','...oaaaaaaaao...','..ooooooooooooo.','...ohsssssho....','...osessesho....','...ossssssso....','...osdhhhhso....','...ohhhhhhho....','....occaacco....','...occaaaacco...','..occcaaaaccco..','..occcaaaaccco..','..occcccccccco..','..ooooooooooooo.','................']}};
+const ids=Object.keys(P),cv=document.getElementById('p');
+function draw(c,k){const d=P[k],x=c.getContext('2d');x.clearRect(0,0,16,16);
+ d.art.forEach((r,y)=>[...r].forEach((ch,i)=>{if(ch==='.')return;x.fillStyle=d.pal[ch]||'#7a4a2a';x.fillRect(i,y,1,1)}))}
+const row=document.getElementById('row'),who=document.getElementById('who');let cur='wick',ov=false;
+ids.forEach(k=>{const c=document.createElement('canvas');c.width=c.height=16;draw(c,k);row.append(c);
+ const b=document.createElement('button');b.textContent=P[k].name;b.onclick=()=>{cur=k;show()};who.append(b)});
+function show(){const k=ov&&cur==='wick'?'carto':cur;draw(cv,k);n.textContent=P[k].name;l.textContent=P[k].line;
+ [...who.children].forEach((b,i)=>b.setAttribute('aria-pressed',ids[i]===cur))}
+beat.onclick=()=>{ov=!ov;beat.setAttribute('aria-pressed',ov);beat.textContent='Per-beat override: '+(ov?'on':'off')+' (Cartographer interrupts Wick)';show()};
+const n=document.getElementById('n'),l=document.getElementById('l');show();
+</script></body></html>

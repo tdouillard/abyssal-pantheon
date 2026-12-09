@@ -1,5 +1,5 @@
 // Keyboard shortcuts and gamepad support (Steam Deck): spatial focus navigation plus action buttons.
-import { Attr } from './classes';
+import { Attr, Cls } from './classes';
 
 export const Action = {
   Reroll: 'reroll',
@@ -10,6 +10,7 @@ export const Action = {
   Speed: 'speed',
   Tide: 'tide',
   Cancel: 'cancel',
+  Inspect: 'inspect',
   Buy1: 'buy1',
   Buy2: 'buy2',
   Buy3: 'buy3',
@@ -30,6 +31,7 @@ const KEYS: Record<string, Action> = {
   s: Action.Speed,
   t: Action.Tide,
   Escape: Action.Cancel,
+  i: Action.Inspect,
   '1': Action.Buy1,
   '2': Action.Buy2,
   '3': Action.Buy3,
@@ -38,7 +40,7 @@ const KEYS: Record<string, Action> = {
 };
 
 /** Standard gamepad mapping indices. */
-const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, select: 8, start: 9, up: 12, down: 13, left: 14, right: 15 } as const;
+const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, select: 8, start: 9, rs: 11, up: 12, down: 13, left: 14, right: 15 } as const;
 const PAD_ACTIONS: ReadonlyArray<readonly [number, Action]> = [
   [PAD.b, Action.Cancel],
   [PAD.x, Action.Reroll],
@@ -47,15 +49,23 @@ const PAD_ACTIONS: ReadonlyArray<readonly [number, Action]> = [
   [PAD.rb, Action.Speed],
   [PAD.start, Action.Fight],
   [PAD.select, Action.Tide],
+  [PAD.rs, Action.Inspect],
 ];
 const STICK_DEADZONE = 0.55;
 const REPEAT_MS = 180;
 
 type Direction = 'up' | 'down' | 'left' | 'right';
 
+/** Keeps only candidates inside the topmost modal; with no modal open, all candidates stay. */
+export function limitToModal<T extends Node>(candidates: readonly T[], topModal: Node | null): T[] {
+  return topModal ? candidates.filter((el) => topModal.contains(el)) : [...candidates];
+}
+
 /** Moves keyboard focus to the nearest focusable element in a direction. */
 export function moveFocus(direction: Direction): void {
-  const candidates = [...document.querySelectorAll<HTMLElement>(`[${Attr.Focus}]`)].filter((el) => el.offsetParent !== null && !(el as HTMLButtonElement).disabled);
+  const modals = document.querySelectorAll<HTMLElement>(`.${Cls.ModalBackdrop}`);
+  const visible = [...document.querySelectorAll<HTMLElement>(`[${Attr.Focus}]`)].filter((el) => el.offsetParent !== null && !(el as HTMLButtonElement).disabled);
+  const candidates = limitToModal(visible, modals[modals.length - 1] ?? null);
   const current = document.activeElement instanceof HTMLElement && candidates.includes(document.activeElement) ? document.activeElement : null;
   if (!current) return candidates[0]?.focus();
   const from = current.getBoundingClientRect();

@@ -1,15 +1,8 @@
 // Turns effect primitives and content into readable text, so descriptions never drift from the data.
 import { COMBAT } from '../config/combat';
-import { STAR_SCALE } from '../config/balance';
-import type { Content } from '../core/content';
 import { Affects, EffectKind, scaled, Trigger, type Effect, type ModifierBundle, type Passive, type Scaled } from '../core/content/effects';
-import type { ItemDef } from '../core/content/item';
 import { ModOp, type StatMod } from '../core/content/stats';
-import type { TraitDef } from '../core/content/trait';
-import type { UnitDef } from '../core/content/unit';
 import { t, text } from '../i18n';
-import { Cls } from './classes';
-import { h, type Child } from './dom';
 
 const PERCENT = 100;
 const FRACTION_STATS = new Set(['critChance']);
@@ -68,55 +61,4 @@ export function describePassive(passive: Passive): string {
 
 export function describeBundle(bundle: ModifierBundle): string[] {
   return [...(bundle.mods ?? []).map(describeMod), ...(bundle.passives ?? []).map(describePassive)];
-}
-
-const row = (...children: Child[]): HTMLElement => h('div', { cls: Cls.TipRow }, ...children);
-
-/** Tooltip body for a unit. `star` 0 is used in the shop (shows 1/2/3-star values). */
-export function unitTooltip(content: Content, def: UnitDef, star: number, items: readonly string[] = []): HTMLElement {
-  const scale = STAR_SCALE[Math.max(1, star)] ?? 1;
-  const stats = def.stats;
-  const ability = def.ability;
-  return h(
-    'div',
-    {},
-    h('div', { cls: Cls.TipTitle, text: `${text.unit(def.id)} ${star > 0 ? t('tip.star', { n: star }) : ''}` }),
-    h('div', { cls: Cls.TipSub, text: [def.cost > 0 ? t('tip.cost', { n: def.cost }) : '', ...def.traits.map(text.trait)].filter(Boolean).join(' · ') }),
-    h(
-      'div',
-      { cls: Cls.TipStats },
-      `${t('stat.hp')} ${Math.round(stats.hp * scale)}`,
-      `${t('stat.attackDamage')} ${Math.round(stats.attackDamage * scale)}`,
-      `${t('stat.range')} ${stats.range}`,
-      `${t('stat.armor')} ${stats.armor}`,
-      `${t('stat.resist')} ${stats.resist}`,
-      `${t('stat.attackSpeed')} ${stats.attackSpeed}`,
-    ),
-    ability
-      ? row(h('b', { text: `${text.ability(def.id)} ` }), `(${t(`target.${ability.target}`)}, ${t('tip.mana', { cur: stats.startMana, max: stats.maxMana })}): `, ability.effects.map((effect) => describeEffect(effect, star)).join(', '))
-      : row(h('span', { cls: Cls.TipMuted, text: t('tip.noAbility') })),
-    items.length > 0 ? row(items.map((id) => `${content.items.get(id).icon} ${text.item(id)}`).join(', ')) : null,
-  );
-}
-
-export function itemTooltip(item: ItemDef): HTMLElement {
-  const recipe = item.recipe;
-  return h(
-    'div',
-    {},
-    h('div', { cls: Cls.TipTitle, text: `${item.icon} ${text.item(item.id)}` }),
-    recipe ? h('div', { cls: Cls.TipSub, text: t('codex.recipe', { a: text.item(recipe[0]), b: text.item(recipe[1]) }) }) : h('div', { cls: Cls.TipSub, text: t('tip.components') }),
-    ...describeBundle(item).map((line) => row(line)),
-    item.emblemTrait ? row(text.traitDesc(item.emblemTrait)) : null,
-  );
-}
-
-export function traitTooltip(trait: TraitDef, count: number): HTMLElement {
-  return h(
-    'div',
-    {},
-    h('div', { cls: Cls.TipTitle, text: `${trait.icon} ${text.trait(trait.id)} (${count})` }),
-    row(text.traitDesc(trait.id)),
-    ...trait.tiers.map((tier) => row(h('b', { text: `${tier.count}: ` }), describeBundle(tier).join('; '))),
-  );
 }

@@ -1,21 +1,26 @@
-// HUD around the board: traits top-left, stage and Hull top-centre, items on the right edge, combat controls.
+// HUD around the board: traits top-left, stage and Hull top-centre, combat controls (items live in itemRail.ts).
 import type { Content } from '../../core/content';
 import { RunFlag } from '../../core/content/story';
-import { WaveKind, type BossDef } from '../../core/content/wave';
+import { WaveKind } from '../../core/content/wave';
+import type { BossForecast } from '../../core/combat/bossForecast';
 import { traitStatuses } from '../../core/traits';
+import { LAYOUT } from '../../render/layout';
 import { roundInfo, waveFor, worldFor } from '../../core/run/route';
 import type { Run } from '../../core/run/run';
 import { Phase } from '../../core/run/state';
 import { t, text } from '../../i18n';
-import { Attr, Cls } from '../classes';
+import { Cls } from '../classes';
 import { button, progressBar } from '../components/basic';
-import type { DragManager } from '../components/drag';
 import type { AppContext } from '../context';
-import { itemTooltip, traitTooltip } from '../describe';
+import { traitTooltip } from '../tooltips';
 import { h, replace, toggle } from '../dom';
-import { PayloadKind, type GameCommands, type Payload, type Target } from './types';
+import { BossBand } from './bossBand';
+import type { GameCommands } from './types';
 
 const BANNER_MS = 1800;
+const VH = 100;
+/** CSS custom property that carries the boss band height (set from the layout config, read by game.css). */
+const CssVar = { BossBand: '--band-h' } as const;
 
 export class Hud {
   readonly elements: HTMLElement[];
@@ -24,26 +29,27 @@ export class Hud {
   private readonly hull = progressBar(Cls.HullBar);
   private readonly wave = h('div', { cls: Cls.WaveLabel });
   private readonly timer = h('div', { cls: Cls.Timer });
-  private readonly phases = h('div', { cls: Cls.PhaseTrack });
+  private readonly band = new BossBand();
+  private speed = 1;
   private readonly augments = h('div', { cls: Cls.Augments });
-  private readonly items = h('div', { cls: Cls.ItemsRail });
   private readonly speedBtn: HTMLButtonElement;
   private readonly tideBtn: HTMLButtonElement;
   private readonly banner = h('div', { cls: Cls.Banner });
+  private readonly hints = h('div', { cls: Cls.KeyHints });
   private bannerTimer = 0;
 
   constructor(
     private readonly ctx: AppContext,
     private readonly run: Run,
-    private readonly drag: DragManager<Payload, Target>,
     commands: GameCommands,
   ) {
     this.speedBtn = button('', () => commands.cycleSpeed(), { small: true });
     this.tideBtn = button(`🌊 ${t('hud.tidePower')}`, () => commands.tidePower(), { small: true, title: t('hud.tidePowerHint') });
-    const center = h('div', { cls: Cls.HudCenter }, this.stage, this.hull.el, this.wave, this.timer, this.phases, this.augments);
+    const center = h('div', { cls: Cls.HudCenter }, this.stage, this.hull.el, this.wave, this.timer, this.augments);
     const combat = h('div', { cls: Cls.CombatBar }, this.speedBtn, this.tideBtn, button(t('hud.menu'), () => commands.menu(), { small: true }));
-    const hints = h('div', { cls: Cls.KeyHints, text: t('hud.keys') });
-    this.elements = [this.traits, center, this.items, combat, this.banner, hints];
+    // The band comes first so CSS sibling rules can move the traits and combat bar below it on boss rounds.
+    this.elements = [this.band.el, this.traits, center, combat, this.banner, this.hints];
+    document.documentElement.style.setProperty(CssVar.BossBand, `${LAYOUT.bossBand * VH}vh`);
   }
 
   private get content(): Content {
@@ -58,8 +64,10 @@ export class Hud {
     this.hull.set(state.hull, state.maxHull, `${t('hud.hull')} ${Math.max(0, Math.round(state.hull))}/${state.maxHull}`);
     this.wave.textContent = this.waveText();
     this.wave.title = text.worldRule(world.id);
+    const bossId = waveFor(state, this.content).bossId;
+    const boss = bossId ? this.content.bosses.get(bossId) : null;
+    this.band.setBoss(boss, `${t('hud.round', { label: info?.label ?? '' })} · ${text.worldName(world.id)}`);
     this.renderTraits();
-    this.renderItems();
     replace(
       this.augments,
       ...state.augments.map((id) => {
@@ -69,6 +77,7 @@ export class Hud {
       }),
     );
     this.tideBtn.disabled = state.tidePowerUses <= 0 || state.phase !== Phase.Combat;
+    this.hints.textContent = t(state.phase === Phase.Combat ? 'hud.keysFight' : 'hud.keys');
   }
 
   private waveText(): string {
@@ -98,30 +107,29 @@ export class Hud {
     );
   }
 
-  private renderItems(): void {
-    replace(
-      this.items,
-      ...this.run.state.inventory.map((id, index) => {
-        const item = this.content.items.get(id);
-        const slot = h('div', { cls: Cls.ItemSlot, text: item.icon, attrs: { [Attr.Focus]: '', tabindex: 0 } });
-        this.drag.source(slot, { kind: PayloadKind.Item, index }, () => h('div', { cls: Cls.ItemSlot, text: item.icon }));
-        this.ctx.tooltip.attach(slot, () => itemTooltip(item));
-        return slot;
-      }),
-    );
-  }
-
   setTimer(seconds: number | null): void {
     this.timer.textContent = seconds === null ? '' : t('hud.timer', { n: Math.ceil(seconds) });
   }
 
   setSpeed(speed: number): void {
+    this.speed = speed;
     this.speedBtn.textContent = `⏩ ${t('hud.speed', { n: speed })}`;
   }
 
   /** Boss phase pips: filled for every phase reached. */
-  setBossPhase(boss: BossDef | null, phaseIndex: number): void {
-    replace(this.phases, ...(boss?.phases ?? []).map((_, index) => h('span', { cls: [Cls.PhasePip, index <= phaseIndex && Cls.PhasePipDone], title: text.bossPhase(boss?.id ?? '', index) })));
+  setBossPhase(phaseIndex: number): void {
+    this.band.setPhase(phaseIndex);
+  }
+
+  /** Back to the plan phase: no phase reached, full HP, no cast. */
+  resetBoss(): void {
+    this.band.setPhase(-1);
+    this.band.setForecast(null, this.speed);
+  }
+
+  /** Live boss readout (core HP and the next ability's cast bar); null outside combat. */
+  setBossForecast(forecast: BossForecast | null): void {
+    this.band.setForecast(forecast, this.speed);
   }
 
   showBanner(title: string, sub: string, boss = false, ms = BANNER_MS): void {

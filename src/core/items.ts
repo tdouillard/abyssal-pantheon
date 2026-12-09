@@ -24,25 +24,55 @@ export function findRecipe(content: Content, a: string, b: string): ItemDef | un
   );
 }
 
-/** Moves an inventory item onto a unit, combining with a held component when a recipe exists. */
-export function equipItem(state: RunState, content: Content, inventoryIndex: number, uid: number): CommandResult {
+export const ForgeKind = { Equip: 'equip', Combine: 'combine' } as const;
+export type ForgeKind = (typeof ForgeKind)[keyof typeof ForgeKind];
+
+/** What a drop would do, computed before it happens so the UI can preview it. */
+export type ForgePreview =
+  | { ok: true; kind: ForgeKind; result: string; inputs: readonly string[]; slot: number }
+  | { ok: false; reason: FailReason };
+
+/** Previews equipping inventory item `inventoryIndex` on unit `uid` (combining with a held component when a recipe exists). */
+export function previewEquip(state: RunState, content: Content, inventoryIndex: number, uid: number): ForgePreview {
   const itemId = state.inventory[inventoryIndex];
   const unit = ownedUnits(state).find((owned) => owned.uid === uid);
-  if (!itemId || !unit) return fail(FailReason.Invalid);
-  const incoming = content.items.get(itemId);
-  if (isComponent(incoming)) {
-    const heldIndex = unit.items.findIndex((held) => isComponent(content.items.get(held)));
-    const held = unit.items[heldIndex];
+  if (!itemId || !unit) return { ok: false, reason: FailReason.Invalid };
+  if (isComponent(content.items.get(itemId))) {
+    const slot = unit.items.findIndex((held) => isComponent(content.items.get(held)) && findRecipe(content, held, itemId));
+    const held = unit.items[slot];
     const recipe = held ? findRecipe(content, held, itemId) : undefined;
-    if (recipe) {
-      unit.items[heldIndex] = recipe.id;
-      state.inventory.splice(inventoryIndex, 1);
-      return OK;
-    }
+    if (held && recipe) return { ok: true, kind: ForgeKind.Combine, result: recipe.id, inputs: [held, itemId], slot };
   }
-  if (unit.items.length >= BOARD.maxItemsPerUnit) return fail(FailReason.ItemsFull);
-  unit.items.push(itemId);
+  if (unit.items.length >= BOARD.maxItemsPerUnit) return { ok: false, reason: FailReason.ItemsFull };
+  return { ok: true, kind: ForgeKind.Equip, result: itemId, inputs: [itemId], slot: unit.items.length };
+}
+
+/** Moves an inventory item onto a unit, combining with a held component when a recipe exists. */
+export function equipItem(state: RunState, content: Content, inventoryIndex: number, uid: number): CommandResult {
+  const preview = previewEquip(state, content, inventoryIndex, uid);
+  const unit = ownedUnits(state).find((owned) => owned.uid === uid);
+  if (!preview.ok || !unit) return fail(preview.ok ? FailReason.Invalid : preview.reason);
+  unit.items[preview.slot] = preview.result;
   state.inventory.splice(inventoryIndex, 1);
+  return OK;
+}
+
+/** Previews combining two components that sit in the inventory. */
+export function previewCombine(state: RunState, content: Content, a: number, b: number): ForgePreview {
+  const first = state.inventory[a];
+  const second = state.inventory[b];
+  if (a === b || !first || !second) return { ok: false, reason: FailReason.Invalid };
+  const recipe = isComponent(content.items.get(first)) && isComponent(content.items.get(second)) ? findRecipe(content, first, second) : undefined;
+  if (!recipe) return { ok: false, reason: FailReason.NoRecipe };
+  return { ok: true, kind: ForgeKind.Combine, result: recipe.id, inputs: [first, second], slot: Math.min(a, b) };
+}
+
+/** Combines two inventory components into a completed item, kept in the inventory at the earlier slot. */
+export function combineInventory(state: RunState, content: Content, a: number, b: number): CommandResult {
+  const preview = previewCombine(state, content, a, b);
+  if (!preview.ok) return fail(preview.reason);
+  state.inventory[preview.slot] = preview.result;
+  state.inventory.splice(Math.max(a, b), 1);
   return OK;
 }
 

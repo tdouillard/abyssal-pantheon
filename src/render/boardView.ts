@@ -1,13 +1,12 @@
-// The board plane: hex grid, world feature hexes, placement highlights and hazard telegraphs.
-import { Container, Graphics } from 'pixi.js';
-import { BOARD } from '../config/balance';
-import { FeatureKind } from '../core/content/world';
+// The board plane: pixel hex tiles, world feature hexes, placement highlights and hazard telegraphs.
+import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { FeatureKind, type WorldDef } from '../core/content/world';
 import type { Hex } from '../utils/hex';
-import { toNumber } from './color';
-import { hexCorners, hexToScreen, TILT, type BoardLayout } from './layout';
-import { TEAM_COLOR } from './unitArt';
+import { DANGER } from '../config/art';
+import { centroid, hexCorners, hexToScreen, TILT, type BoardLayout } from './layout';
+import { paintBoardTiles } from './pixel/boardTiles';
+import { pixelTexture } from './pixel/spriteCache';
 
-const GRID_LINE = 0xbfe7ff;
 const TELEGRAPH = 0xff4d5e;
 const FEATURE_COLOR: Record<FeatureKind, number> = {
   [FeatureKind.Kelp]: 0x4f9a3a,
@@ -29,29 +28,27 @@ export interface Telegraph {
 
 export class BoardView {
   readonly container = new Container();
-  private readonly grid = new Graphics();
+  private readonly tiles = new Sprite();
   private readonly features = new Graphics();
   private readonly marks = new Graphics();
   private telegraphs: Telegraph[] = [];
   private highlights: Array<{ hex: Hex; color: number }> = [];
   private time = 0;
+  private calm = false;
+  private paintedKey = '';
 
   constructor() {
-    this.container.addChild(this.grid, this.features, this.marks);
+    this.container.addChild(this.tiles, this.features, this.marks);
   }
 
-  /** Redraws the static grid. `showEnemyHalf` dims the enemy rows during planning. */
-  drawGrid(layout: BoardLayout): void {
-    const g = this.grid;
-    g.clear();
-    for (let row = 0; row < BOARD.totalRows; row++) {
-      for (let col = 0; col < BOARD.cols; col++) {
-        const corners = hexCorners(layout, { col, row }, 0.96);
-        const playerHalf = row >= BOARD.playerRows;
-        g.poly(corners.flatMap((p) => [p.x, p.y])).fill({ color: toNumber(playerHalf ? TEAM_COLOR.player : TEAM_COLOR.enemy), alpha: 0.07 });
-        g.poly(corners.flatMap((p) => [p.x, p.y])).stroke({ color: GRID_LINE, alpha: 0.35, width: 1.5 });
-      }
-    }
+  /** Repaints the stone tiles when the world, the layout or the native size changes. */
+  paint(layout: BoardLayout, world: WorldDef, width: number, height: number): void {
+    const key = `${world.id}:${width}x${height}:${layout.radius}:${layout.originX}:${layout.originY}`;
+    if (key === this.paintedKey) return;
+    this.paintedKey = key;
+    const old = this.tiles.texture === Texture.EMPTY ? null : this.tiles.texture;
+    this.tiles.texture = pixelTexture(paintBoardTiles(layout, world, width, height));
+    old?.destroy(true);
   }
 
   /** Draws world feature hexes (kelp, pillars, gears...). */
@@ -92,6 +89,11 @@ export class BoardView {
     this.telegraphs.push({ hexes, color, left: seconds, total: seconds });
   }
 
+  /** Calm mode (reduced motion or Low quality) keeps telegraphs steady instead of pulsing. */
+  setCalm(calm: boolean): void {
+    this.calm = calm;
+  }
+
   clearTelegraphs(): void {
     this.telegraphs = [];
   }
@@ -102,16 +104,25 @@ export class BoardView {
     const g = this.marks;
     g.clear();
     for (const { hex, color } of this.highlights) {
-      g.poly(hexCorners(layout, hex, 0.9).flatMap((p) => [p.x, p.y])).fill({ color, alpha: 0.3 }).stroke({ color, width: 2, alpha: 0.9 });
+      g.poly(hexCorners(layout, hex, 0.9).flatMap((p) => [p.x, p.y])).fill({ color, alpha: 0.3 }).stroke({ color, width: 1, alpha: 0.9 });
     }
-    for (const entry of this.telegraphs) {
-      // Pulses faster as the strike approaches, and the fill grows toward the edge.
-      const progress = 1 - entry.left / entry.total;
-      const pulse = 0.35 + 0.35 * Math.abs(Math.sin(this.time * (4 + progress * 10)));
-      for (const hex of entry.hexes) {
-        g.poly(hexCorners(layout, hex, 0.95).flatMap((p) => [p.x, p.y])).stroke({ color: entry.color, width: 3, alpha: 0.95 });
-        g.poly(hexCorners(layout, hex, 0.95 * progress).flatMap((p) => [p.x, p.y])).fill({ color: entry.color, alpha: pulse });
-      }
+    this.telegraphs.forEach((entry) => this.drawTelegraph(g, entry, layout));
+  }
+
+  /** Danger zone: a full hex tint (pulsing faster near the strike unless calm) and a countdown ring. */
+  private drawTelegraph(g: Graphics, entry: Telegraph, layout: BoardLayout): void {
+    const progress = 1 - entry.left / entry.total;
+    const pulse = this.calm ? 0 : DANGER.pulse * Math.abs(Math.sin(this.time * (DANGER.pulseHz + progress * DANGER.pulseHzGain)));
+    for (const hex of entry.hexes) {
+      const outline = hexCorners(layout, hex, DANGER.inset).flatMap((p) => [p.x, p.y]);
+      g.poly(outline).fill({ color: entry.color, alpha: DANGER.fill + pulse });
+      g.poly(outline).stroke({ color: entry.color, width: 1, alpha: DANGER.edge });
     }
+    const centre = centroid(entry.hexes.map((hex) => hexToScreen(layout, hex)));
+    const radius = layout.radius * DANGER.ringRadius;
+    g.circle(centre.x, centre.y, radius).stroke({ color: 0x000000, width: DANGER.ringWidth + 1, alpha: DANGER.ringTrack });
+    const start = -Math.PI / 2;
+    // moveTo first: Pixi's arc would otherwise join the previous path point to the arc start.
+    g.moveTo(centre.x, centre.y - radius).arc(centre.x, centre.y, radius, start, start + Math.PI * 2 * progress).stroke({ color: 0xffffff, width: DANGER.ringWidth });
   }
 }

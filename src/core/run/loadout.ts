@@ -49,6 +49,12 @@ function bundlesFor(state: RunState, content: Content, unit: UnitInstance): Modi
   return bundles;
 }
 
+/** A player unit's stats before and after its items, traits and augments (for the profile window). */
+export function unitSheet(state: RunState, content: Content, unit: UnitInstance): { base: Stats; final: Stats } {
+  const base = baseStats(content.units.get(unit.defId), unit.star);
+  return { base, final: applyMods(base, bundlesFor(state, content, unit).flatMap((bundle) => bundle.mods ?? [])) };
+}
+
 export function playerSpecs(state: RunState, content: Content): UnitSpec[] {
   return state.board.map(({ unit, col, row }) => {
     const def = content.units.get(unit.defId);

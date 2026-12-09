@@ -6,7 +6,7 @@ import { RunFlag } from './content/story';
 import { UnitRole, type UnitDef } from './content/unit';
 import { addGold } from './economy';
 import { addToBench, mergeAll, removeUnit } from './roster';
-import { fail, FailReason, OK, ownedUnits, Phase, type CommandResult, type RunState } from './run/state';
+import { canManage, fail, FailReason, OK, ownedUnits, Phase, type CommandResult, type RunState } from './run/state';
 
 /** Shop units the player may see, given their meta unlocks. */
 export function shopUnits(content: Content, unlocked: readonly string[]): UnitDef[] {
@@ -62,7 +62,7 @@ function completesMerge(state: RunState, unitId: string): boolean {
 }
 
 export function buyUnit(state: RunState, content: Content, slot: number): CommandResult {
-  if (state.phase !== Phase.Plan) return fail(FailReason.WrongPhase);
+  if (!canManage(state)) return fail(FailReason.WrongPhase);
   const unitId = state.shop.slots[slot];
   if (!unitId) return fail(FailReason.EmptySlot);
   const price = unitPrice(state, content, unitId);
@@ -99,7 +99,7 @@ export function sellUnit(state: RunState, content: Content, uid: number): Comman
 }
 
 export function reroll(state: RunState, content: Content, rng: Rng): CommandResult {
-  if (state.phase !== Phase.Plan) return fail(FailReason.WrongPhase);
+  if (!canManage(state)) return fail(FailReason.WrongPhase);
   if (state.shop.freeRerolls > 0) state.shop.freeRerolls -= 1;
   else if (state.gold < ECONOMY.rerollCost) return fail(FailReason.NoGold);
   else state.gold -= ECONOMY.rerollCost;

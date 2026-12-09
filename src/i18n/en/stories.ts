@@ -1,5 +1,5 @@
 // English story text, copied from the stories mockup and split per beat and per choice.
-import { StoryId as S } from '../../data/ids';
+import { SpeakerId as Sp, StoryId as S } from '../../data/ids';
 
 export interface StoryText {
   title: string;
@@ -13,6 +13,46 @@ export interface StoryText {
 }
 
 export const STORY_TEXT: Record<string, StoryText> = {
+  [S.WickShallows]: {
+    title: 'Wick and the First Beacon',
+    zone: 'Shallows',
+    length: '1 round',
+    hook: 'A lantern-keeper drifts alongside, asking where the light went.',
+    payoff: 'Chapter 1 of the Wick spine. Lending your gold can unlock the Lamplighter unit.',
+    beats: ['Wick rows up in a boat with a dead lamp. They say the dark is rising, not sinking, and the first beacon went out last night.'],
+    choices: {
+      lend: ['Lend your gold', '−4 gold. Wick lights the beacon and gives you their lamp. Unlocks the Lamplighter for later runs. Chapter 1 recorded.'],
+      listen: ['Just listen', 'Wick tells the whole story. Chapter 1 recorded. No cost.'],
+      wave: ['Wave them off', 'Wick rows away. +1 elite next round.'],
+    },
+  },
+  [S.WickDeep]: {
+    title: 'Wick at the Trench Edge',
+    zone: 'Deep',
+    length: '1 round',
+    hook: "Wick's beacon gutters at the lip of the Trench. Sleeping things answer light.",
+    payoff: 'Chapter 2 of the Wick spine. The lamp from the Shallows pays off here.',
+    beats: ['Wick is back, shielding a guttering flame. "Down there, light is an invitation," they whisper. "Something under the Trench dreams in the dark you keep."'],
+    choices: {
+      raise: ["Raise Wick's lamp", 'Needs the lamp. The next 2 waves are revealed, but enemies attack 10% faster next round. Chapter 2 recorded.'],
+      shutter: ['Shutter your lanterns', '+3 Hull from a quiet rest in the dark. Chapter 2 recorded.'],
+      sail: ['Sail on', "+4 gold. Wick's warning goes unheard: no chapter progress."],
+    },
+  },
+  [S.WickMythic]: {
+    title: 'Wick on the Storm Peak',
+    zone: 'Mythic sky',
+    length: '1 round',
+    hook: 'The last beacon is lit on the storm peak, and the lamp shows what the Sleeper is.',
+    payoff: 'Chapter 3 of the Wick spine, just before the storm guardian.',
+    beats: ['Wick fights the wind to light the last beacon. In its glare the sea shows its shape: a closed eye as wide as the abyss. "It is not dark that rises," they say. "It is a dream, and the storm is the hand holding the lid."'],
+    choices: {
+      hold: ["Hold up Wick's lamp", 'Needs the lamp. The beam shows cracks in the dream: +1 completed item. Chapter 3 recorded.'],
+      oil: ['Buy oil for the beacon', '−8 gold, +2 components. Chapter 3 recorded.'],
+      hear: ['Hear Wick out', '+4 gold. Chapter 3 recorded.'],
+      dark: ['Leave the beacon dark', '+1 elite next round. No chapter progress.'],
+    },
+  },
   [S.BellOfYs]: {
     title: 'The Bell of Ys',
     zone: 'Sunken Ruins',
@@ -147,12 +187,27 @@ export const STORY_TEXT: Record<string, StoryText> = {
     zone: 'Hadal Trench → Mythic',
     length: 'Whole stage',
     hook: 'Something under the trench is dreaming of you, and its offers are very generous.',
-    payoff: 'A greed test with a secret boss for players who push it.',
+    payoff: "A greed test with a secret boss for players who push it and carry Wick's lamp.",
     beats: ['A whisper offers power for a piece of the ship.', 'The whisper returns. The madness meter fills with every gift.', 'The dream grows louder.', 'At full madness, you can wake it.'],
     choices: {
       accept: ['Accept a gift', 'Upgrade one augment by a tier. Max Hull −10.'],
       refuse: ['Refuse', '+1 Hull.'],
-      wake: ['Wake it (full madness)', 'Secret boss replaces the stage boss. Win: prismatic relic + codex ending.'],
+      wake: ['Wake it (full madness)', "Needs Wick's lamp, unlocked earlier or lent this run. Secret boss replaces the stage boss. Win: prismatic relic + codex ending + Chapter 4."],
     },
   },
+};
+
+/** Speaker display names by SpeakerId. */
+export const SPEAKER_NAMES: Record<string, string> = {
+  [Sp.Captain]: 'Tide Captain',
+  [Sp.Wick]: 'Wick, the Lamplighter',
+  [Sp.BellRinger]: 'The Bell-ringer',
+  [Sp.FirstMate]: 'The First Mate',
+  [Sp.Siren]: 'The Siren',
+  [Sp.VaultWarden]: 'The Vault Warden',
+  [Sp.BoneGatherer]: 'The Bone-gatherer',
+  [Sp.Cartographer]: 'The Cartographer',
+  [Sp.SerpentPriest]: 'The Serpent Priest',
+  [Sp.Pilgrim]: 'The Storm Pilgrim',
+  [Sp.Whisper]: 'The Whisper',
 };

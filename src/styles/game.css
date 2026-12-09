@@ -7,6 +7,11 @@
 .cell { position: absolute; pointer-events: auto; border-radius: 50%; background: transparent; border: 0; padding: 0; cursor: pointer; transform: translate(-50%, -50%); }
 .cell--target { background: radial-gradient(ellipse at center, rgba(95, 242, 224, 0.28), transparent 70%); }
 .cell--occupied { cursor: grab; }
+/* Planned-unit chip under the feet while the fight plays: small and see-through so the live sprites stay visible. */
+.cell__chip { position: absolute; left: 50%; bottom: 2px; width: 30px; transform: translateX(-50%); opacity: 0.8; pointer-events: none;
+  border: 1px solid var(--team-player); border-radius: 4px; background: var(--ui-ink); box-shadow: 0 1px 4px #000; }
+.cell__chip .portrait { border-radius: 3px; }
+.cell__chip .stars { font-size: 8px; top: -9px; }
 
 .hud-traits { position: absolute; z-index: var(--z-hud); left: 1%; top: 2%; width: 30%; max-height: 60vh; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
 .trait-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border: 1px solid rgba(184, 137, 58, 0.5); border-radius: 14px; font-size: var(--fs-s);
@@ -17,20 +22,47 @@
 .trait-chip__count { color: var(--ui-brass-hi); font-variant-numeric: tabular-nums; }
 
 .hud-center { position: absolute; z-index: var(--z-hud); left: 35%; top: 1.5%; width: 30%; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
-.stage-label { font-family: var(--font-display); font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 2px 4px #000; letter-spacing: 0.08em; }
+.stage-label { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-display); font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 2px 4px #000; letter-spacing: 0.08em; }
 .hull-bar { width: 100%; }
 .hull-bar .progress__fill { background: linear-gradient(90deg, var(--ui-coral), var(--ui-brass-hi)); }
 .wave-label { font-size: var(--fs-s); color: var(--ui-parchment); text-shadow: 0 1px 3px #000; }
 .timer { font-size: var(--fs-m); color: var(--ui-rune-glow); text-shadow: var(--glow-rune); font-variant-numeric: tabular-nums; }
 .augments { display: flex; gap: 4px; pointer-events: auto; }
 .augments > span { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--ui-brass); border-radius: 50%; background: rgba(13, 20, 24, 0.85); font-size: 14px; cursor: help; }
-.phase-track { display: flex; gap: 6px; }
-.phase-pip { width: 34px; height: 6px; border-radius: 3px; background: rgba(255, 77, 94, 0.25); border: 1px solid var(--team-enemy); }
-.phase-pip--done { background: var(--team-enemy); box-shadow: 0 0 8px var(--team-enemy); }
+/* Boss nameplate band: a reserved strip above the board (height from LAYOUT.bossBand), so nothing overlaps units. */
+.boss-band { display: none; position: absolute; z-index: var(--z-hud); left: 0; right: 0; top: 0; height: var(--band-h); box-sizing: border-box; padding: 0 1%; gap: var(--sp-3);
+  grid-template-columns: minmax(0, 28%) minmax(0, 1fr) minmax(0, 32%); align-items: start; pointer-events: none;
+  background: linear-gradient(180deg, rgba(5, 7, 12, 0.94), rgba(5, 7, 12, 0.8)); border-bottom: 1px solid var(--ui-brass-dark); }
+.boss-band--on { display: grid; }
+.boss-band__title { padding-top: 3px; min-width: 0; }
+.boss-band__name { font-family: var(--font-display); font-size: var(--fs-l); line-height: 1.15; color: var(--ui-brass-hi); letter-spacing: 0.04em; text-shadow: 0 2px 4px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-band__sub { font-size: var(--fs-xs); color: var(--ui-parchment-shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-band__centre { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; min-width: 0; }
+.boss-hp { height: 14px; border-color: #000; }
+.boss-hp .progress__fill { background: linear-gradient(180deg, var(--boss-hp), #8a2420); }
+.boss-cast { display: none; margin-top: 4px; height: 16px; border-color: var(--danger); background: rgba(26, 18, 8, 0.9); }
+.boss-cast--on { display: block; }
+.boss-cast .progress__fill { background: color-mix(in srgb, var(--danger) 55%, transparent); transition: none; }
+.boss-cast--armed .progress__fill { background: var(--danger); }
+.boss-cast .progress__label { line-height: 14px; }
+.boss-band--on ~ .hud-traits { top: calc(var(--band-h) + 6px); }
+.boss-band--on ~ .combat-bar { top: calc(var(--band-h) + 6px); }
+.boss-band--on ~ .items-rail { top: calc(var(--band-h) + 52px); }
+/* On boss rounds the stage and wave lines give way to the band; Hull, timer and augments sit in its right column. */
+.boss-band--on ~ .hud-center { left: auto; right: 1%; top: calc(var(--band-h) * 0.5); width: 32%; flex-direction: row; align-items: center; gap: var(--sp-2); }
+.boss-band--on ~ .hud-center .stage-label, .boss-band--on ~ .hud-center .wave-label { display: none; }
+.boss-band--on ~ .hud-center .hull-bar { flex: 1; min-width: 0; }
+.phase-track { display: flex; gap: var(--sp-1); }
+.phase-pip { flex: 1; min-width: 0; text-align: center; font-size: var(--fs-xs); line-height: 1.2; color: var(--ui-parchment-shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+.phase-pip__bar { display: block; height: 6px; margin-bottom: 2px; background: var(--pip-off); border: 1px solid #000; }
+.phase-pip--done { color: var(--ui-brass-hi); }
+.phase-pip--done .phase-pip__bar { background: var(--ui-brass-hi); box-shadow: 0 0 6px var(--ui-brass-hi); }
+.phase-pip--now { color: #fff; }
 
-.items-rail { position: absolute; z-index: var(--z-hud); right: 1%; top: 12%; width: 6.5%; min-width: 54px; max-height: 52vh; display: flex; flex-direction: column; gap: 5px; align-items: center; overflow: auto; }
-.item-slot { position: relative; width: 46px; height: 46px; display: grid; place-items: center; font-size: 24px; border: 2px solid var(--ui-coral); border-radius: 8px;
-  background: radial-gradient(circle at 35% 30%, #4a2a22, #1d0f0c); box-shadow: 0 2px 6px #000; cursor: grab; touch-action: none; }
+/* Overflow stays visible so completion hints can sit to the left of the rail. */
+.items-rail { position: absolute; z-index: var(--z-hud); right: 1%; top: 12%; width: 6.5%; min-width: 62px; display: flex; flex-direction: column; gap: 5px; align-items: center; }
+.item-slot { position: relative; width: 54px; height: 54px; display: grid; place-items: center; border: 2px solid var(--ui-brass); border-radius: 6px;
+  background: radial-gradient(circle at 35% 30%, #2a3640, #0d1418); box-shadow: 0 2px 6px #000; cursor: grab; touch-action: none; }
 .item-slot:hover { filter: brightness(1.3); }
 .item-pips { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 1px; font-size: 11px; pointer-events: none; }
 
@@ -42,8 +74,10 @@
 .dock__middle { position: relative; }
 .shop-card .gold { font-size: var(--fs-s); line-height: 1.3; }
 .dock__actions { display: flex; flex-direction: column; gap: 6px; }
-.bench { display: flex; gap: 5px; justify-content: center; margin-bottom: 6px; }
-.bench-slot { position: relative; width: var(--slot); height: var(--slot); border: 1px dashed rgba(184, 137, 58, 0.55); border-radius: 8px; background: rgba(0, 0, 0, 0.35); padding: 2px; cursor: grab; touch-action: none; }
+.bench { display: flex; gap: 2px; justify-content: center; margin-bottom: 6px; padding: 0 6px;
+  background: linear-gradient(180deg, transparent calc(100% - 10px), var(--shelf-top) calc(100% - 10px), var(--shelf-top) calc(100% - 8px), var(--shelf-mid) calc(100% - 8px), var(--shelf-mid) calc(100% - 3px), var(--shelf-dark) calc(100% - 3px)); }
+.bench-slot { position: relative; width: var(--slot); height: var(--bench-h); display: flex; align-items: flex-end; justify-content: center; border-radius: 6px 6px 0 0; cursor: grab; touch-action: none; }
+.bench-slot:empty { border: 1px dashed rgba(184, 137, 58, 0.35); border-bottom: 0; }
 .bench-slot.cell--target { border-color: var(--ui-rune-glow); background: rgba(95, 242, 224, 0.15); }
 .shop { display: flex; gap: 6px; justify-content: center; }
 .shop-card { position: relative; width: var(--card-w); height: calc(var(--slot) * 0.95); display: grid; grid-template-columns: calc(var(--slot) * 0.8) 1fr; gap: 4px; align-items: center; padding: 3px; text-align: left; cursor: pointer;
@@ -51,6 +85,7 @@
 .shop-card:hover { filter: brightness(1.2); transform: translateY(-2px); }
 .shop-card--empty { visibility: hidden; }
 .shop-card--owned { box-shadow: 0 0 10px var(--ui-brass-hi), 0 2px 6px #000; }
+.shop-card--merge { animation: merge-glow 0.6s steps(3) infinite alternate; }
 .shop-card__text { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .shop-card__name, .shop-card__traits { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .shop-card__name { font-size: var(--fs-s); color: #fff; line-height: 1.2; }
@@ -59,7 +94,7 @@
 .sell-zone--active { display: grid; }
 
 .combat-bar { position: absolute; z-index: var(--z-hud); right: 1%; top: 2%; display: flex; gap: 5px; align-items: center; }
-.key-hints { position: absolute; z-index: var(--z-hud); left: 50%; bottom: calc(max(var(--dock-h), var(--dock-min-h)) + 4px); transform: translateX(-50%); font-size: var(--fs-xs); color: var(--ui-parchment-shade); text-shadow: 0 1px 2px #000; pointer-events: none; }
+.key-hints { position: absolute; z-index: var(--z-hud); left: 50%; bottom: calc(max(var(--dock-h), var(--dock-min-h)) + 4px); transform: translateX(-50%); font-size: var(--fs-xs); color: var(--ui-parchment-shade); text-shadow: 0 1px 2px #000; pointer-events: none; padding: 1px 10px; border-radius: 10px; background: rgba(13, 20, 24, 0.78); }
 
 .banner { position: absolute; z-index: var(--z-banner); left: 50%; top: 38%; transform: translate(-50%, -50%) scale(0.9); padding: var(--sp-3) var(--sp-5); text-align: center; pointer-events: none; opacity: 0;
   font-family: var(--font-display); font-size: var(--fs-xl); color: var(--ui-brass-hi); text-shadow: 0 2px 8px #000; transition: opacity var(--t-med), transform var(--t-med);

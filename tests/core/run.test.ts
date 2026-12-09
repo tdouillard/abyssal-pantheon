@@ -63,9 +63,9 @@ describe('run loop', () => {
     expect(kinds.has(PendingKind.Drift)).toBe(true);
   });
 
-  it('schedules at most the per-run story limit without shared rounds', () => {
+  it('schedules at most the per-run side story limit without shared rounds (spine stories are exempt)', () => {
     for (let seed = 1; seed < 40; seed++) {
-      const { stories } = Run.create(content, seed).state;
+      const stories = Run.create(content, seed).state.stories.filter((story) => !content.stories.get(story.storyId).spine);
       expect(stories.length).toBeLessThanOrEqual(STORY.maxPerRun);
       const rounds = stories.flatMap((story) => story.beatRounds);
       expect(new Set(rounds).size).toBe(rounds.length);
