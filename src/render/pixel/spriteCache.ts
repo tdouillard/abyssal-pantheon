@@ -77,10 +77,15 @@ const frames = new Map<string, UnitFrame>();
 function evictOldest(): void {
   while (frames.size > MAX_FRAMES) {
     const [key, frame] = frames.entries().next().value as [string, UnitFrame];
-    frame.texture.destroy(true);
-    frame.flash?.destroy(true);
+    releaseFrame(frame);
     frames.delete(key);
   }
+}
+
+/** Frees GPU memory without destroying: a live sprite may still hold the texture and will re-upload it. */
+function releaseFrame(frame: UnitFrame): void {
+  frame.texture.source.unload();
+  frame.flash?.source.unload();
 }
 
 /** A unit frame for a team rim colour (null for no rim light), built on first use. */
@@ -116,10 +121,7 @@ export function flashTexture(frame: UnitFrame): Texture {
 
 /** Drops every cached frame (quality or rim changes). */
 export function clearUnitFrames(): void {
-  frames.forEach((frame) => {
-    frame.texture.destroy(true);
-    frame.flash?.destroy(true);
-  });
+  frames.forEach(releaseFrame);
   frames.clear();
 }
 
