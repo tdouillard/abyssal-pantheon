@@ -87,6 +87,14 @@ export const DRIFT = {
   costByStage: [2, 3, 4] as readonly number[],
 } as const;
 
+/** Route choice per leg: rounds a leg spans, headings offered, odds one is uncharted, and tries to find distinct ones. */
+export const HEADING = {
+  legRounds: 2,
+  maxOptions: 3,
+  unchartedChance: 0.35,
+  attempts: 12,
+} as const;
+
 export const STORY = {
   maxPerRun: 2,
   /** Progress at which the Sleeper can be woken. */

@@ -9,6 +9,7 @@ Provenance per asset family lives in `src/assets/manifest.ts` (`ASSET_ENTRIES`: 
 | Family | Generator | `aiGenerated` |
 |---|---|---|
 | `backgrounds/*-far`, `backgrounds/*-near` | `src/render/pixel/backdrop/` | no |
+| `backgrounds/deck@*` (ship deck, sea and chalk grid) | `src/render/pixel/deckTiles.ts` and `deck*.ts` | no |
 | `units/*` | `src/render/pixel/` (ellipsoid rig) | no |
 | `bosses/*` | `src/render/paint/bossArt.ts` | no |
 | `fx/*` | `src/render/textures.ts` | no |

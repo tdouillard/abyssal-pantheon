@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Captain's Log · heading choice</title>
+<!-- Mockup: end-of-leg heading choice as a logbook over the battle view. The route graph stays hidden behind a hand-drawn chart. -->
+<style>
+:root{
+  --ui-parchment:#e8d9b5;--ui-brass:#b8893a;--ui-brass-hi:#f2cc6b;--ui-brass-dark:#5c4420;--ui-ink:#0d1418;--team-enemy:#ff4d5e;
+  --font-ui:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;--font-hand:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;
+  --font-emoji:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;
+  --fs-xs:11px;--fs-s:13px;--fs-m:15px;--fs-l:19px;--sp-2:8px;--sp-3:12px;--sp-4:18px;--radius-frame:9px 4px 9px 4px;
+  --page:linear-gradient(170deg,#efe2c1,#dcc795 60%,#c8ae79);--page-edge:#8c6d3f;--ink:#3b2a18;--ink-soft:rgba(59,42,24,.45);
+  --ink-pick:#8a2b1d;--spine:rgba(60,40,15,.45);
+}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:grid;place-items:center;background:#000;font-family:var(--font-ui)}
+#game{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;background:url(battle.png) center/cover;overflow:hidden}
+#heading{position:absolute;top:14.5%;left:50%;transform:translateX(-50%);display:none;padding:3px 12px;font:var(--fs-s) var(--font-hand);color:var(--ink);
+  background:var(--page);border:1px solid var(--page-edge);border-radius:var(--radius-frame);box-shadow:0 2px 8px #000a;cursor:pointer}
+#veil{position:absolute;inset:0;background:rgba(3,8,12,.7);display:grid;place-items:center}
+body.embed{background:transparent}body.embed #game{background:none}body.embed #veil{background:rgba(3,8,12,.55)}
+.book{width:80%;height:88%;display:grid;grid-template-columns:1fr 1.25fr;background:var(--page);border:3px solid var(--ui-brass-dark);
+  border-radius:6px;box-shadow:0 10px 40px #000,inset 0 0 40px rgba(120,80,30,.35);position:relative;color:var(--ink)}
+.book::after{content:'';position:absolute;left:44.4%;top:0;bottom:0;width:26px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,var(--spine),transparent)}
+.page{padding:var(--sp-4) 26px;display:flex;flex-direction:column;gap:var(--sp-2);min-height:0;overflow:auto}
+h2{margin:0;font:600 var(--fs-l) var(--font-ui);border-bottom:1px solid var(--ink-soft);padding-bottom:4px}
+.date{font-size:var(--fs-xs);letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+.entry{font:var(--fs-s)/1.6 var(--font-hand)}.entry .loot{color:var(--ink-pick)}
+.q{margin-top:var(--sp-2);font:italic var(--fs-m) var(--font-ui)}
+.choice{display:flex;gap:var(--sp-2);align-items:baseline;padding:3px 6px;border-radius:4px;font:var(--fs-s) var(--font-hand);cursor:pointer}
+.choice::before{content:'○';color:var(--ink-pick)}.choice.on{background:rgba(138,43,29,.1)}.choice.picked::before{content:'●'}
+.choice.faded{opacity:.35;pointer-events:none}.choice small{opacity:.6;margin-left:auto;white-space:nowrap}
+#note{min-height:86px;padding:var(--sp-2) var(--sp-3);border-left:3px solid var(--ink-pick);background:rgba(255,250,235,.35);font:var(--fs-s)/1.5 var(--font-hand)}
+#note b{font-family:var(--font-ui)}#note .who{color:var(--ink-pick)}
+.foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-s)}
+button{font:var(--fs-s) var(--font-ui);background:var(--ui-ink);color:var(--ui-brass-hi);border:1px solid var(--ui-brass);border-radius:var(--radius-frame);padding:6px 14px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+svg{width:100%;flex:1;min-height:0}svg text{font-family:var(--font-hand);fill:var(--ink)}
+.sk{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-linecap:round}.trail{stroke-dasharray:1 5;stroke-width:2.4}
+.route{stroke-dasharray:7 5;stroke-width:1.6;transition:all .25s;cursor:pointer}.route.on{stroke:var(--ink-pick);stroke-width:3;stroke-dasharray:none}
+.route.faded{opacity:.15}.far{opacity:.35;stroke-dasharray:2 6}.glyph{font:20px var(--font-emoji);filter:grayscale(1) sepia(1) contrast(1.6) brightness(.55)}
+.lbl{font-size:10px}.lbl.big{font-size:12px}.hatch{fill:url(#hatch)}
+</style></head><body>
+<div id="game">
+  <div id="heading" title="Reopen the log"></div>
+  <div id="veil"><div class="book">
+    <div class="page">
+      <div class="date">Day 3 · Round 1-3 · Sunlit Shallows</div><h2>Captain's Log</h2>
+      <div class="entry">Beat back the crab tide at the sandbar. The Coral Colossus took every blow and never stepped back. Hull holds at 100.
+        <span class="loot">Found: a Barnacle Plate (component).</span><br>Since dusk the crew keeps talking about a bell. Nobody saw where it rang.</div>
+      <div class="q">Where do we steer for the next two days?</div>
+      <div id="choices"></div>
+      <div id="note">Hover a heading, here or on the chart.</div>
+    </div>
+    <div class="page"><svg viewBox="0 0 400 300" id="map">
+      <defs><filter id="wob"><feTurbulence baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>
+        <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(59,42,24,.3)"/></pattern></defs>
+      <g filter="url(#wob)">
+        <path class="sk" d="M10 18 C60 8 120 30 180 14 S330 30 392 10"/><text x="300" y="30" class="lbl">the last lit harbour</text>
+        <path class="sk trail" d="M300 22 C250 35 160 30 130 48 S180 66 200 72"/>
+        <text x="122" y="44" class="lbl">sandbar · crabs</text>
+        <path class="sk" d="M192 64 l16 16 M208 64 l-16 16"/><text x="214" y="68" class="lbl big">we are here</text>
+        <path class="sk" d="M330 110 C350 100 380 120 392 105 L392 175 C370 170 345 185 330 170 Z" style="stroke-dasharray:3 4"/><rect class="hatch" x="332" y="112" width="58" height="60"/>
+        <path class="sk far" d="M85 175 C110 220 170 225 200 240 M200 182 L200 240 M300 165 C260 200 220 225 200 240 M360 150 C330 210 240 230 200 240"/>
+        <ellipse class="sk" cx="200" cy="250" rx="46" ry="12" style="fill:rgba(20,15,10,.25)"/><text x="176" y="254" class="lbl">ink sea?</text>
+        <path class="sk" d="M150 296 C155 270 175 275 170 290 M190 298 C195 262 215 266 208 292 M232 297 C240 272 258 280 250 294"/>
+        <text x="262" y="292" class="lbl">here the first beacon died</text>
+        <g id="routes"></g>
+      </g></svg>
+      <div class="foot"><label><input type="checkbox" id="lookout"> 🧭 Ghost Corsair on the board <small>(Spirit: knows drowned waters)</small></label>
+        <button id="close" disabled>Close the log</button></div>
+    </div>
+  </div></div>
+</div>
+<script>
+// Each heading hides one route node; the player only sees a drawn direction, rumours and the world.
+const H=[
+  {id:'kelp',label:'West, into the kelp',days:'2 days',world:'Kelp Maze',rule:'kelp blocks ranged sight',d:'M200 72 C170 100 120 120 88 160',at:[70,175],g:'🌿',
+    vague:'Something with teeth moves in the kelp. The crew sharpens hooks.',clear:'A moray den. A hard fight, but they hoard finished blades.'},
+  {id:'reef',label:'South, with the warm current',days:'2 days',world:'Coral Necropolis',rule:'the fallen rise once as spirits',d:'M200 80 C210 110 190 140 200 175',at:[190,192],g:'🏮',
+    vague:'Lights on the dead reef. Lanterns, or eyes?',clear:'A lantern cove. Someone trades there, and patches hulls.'},
+  {id:'bell',label:'Toward the bell',days:'2 days',world:'Sargasso Graveyard',rule:'wrecks drop loot when they fall',d:'M205 75 C250 90 280 110 295 150',at:[290,168],g:'🔔',
+    vague:'A bell rang once under the sand. Nobody will sleep near it.',clear:'An old bell of Ys, buried in a wreck field. It wants to be found.'},
+  {id:'blank',label:'East, where the chart is blank',days:'? days',world:'uncharted',rule:'unknown',d:'M210 70 C260 60 310 90 340 130',at:[352,145],g:'❔',
+    vague:'Blank on every chart we own. The current runs strangely there.',clear:'Water so still it mirrors the hull. Whatever lives there copies us.'}];
+const $=id=>document.getElementById(id);let picked=null;
+const routes=$('routes'),choices=$('choices');
+H.forEach(h=>{
+  routes.insertAdjacentHTML('beforeend',`<path class="sk route" data-id="${h.id}" d="${h.d}"/><text class="glyph" x="${h.at[0]-10}" y="${h.at[1]}">${h.g}</text>`+
+    `<text class="lbl" x="${h.at[0]-24}" y="${h.at[1]+16}">${h.world==='uncharted'?'?':h.world}</text>`);
+  choices.insertAdjacentHTML('beforeend',`<div class="choice" data-id="${h.id}">${h.label}<small>${h.days}</small></div>`)});
+const els=id=>document.querySelectorAll(`[data-id="${id}"]`);
+function note(h){const known=$('lookout').checked;
+  $('note').innerHTML=`<b>${h.label}</b> · ${h.world==='uncharted'?'uncharted water':h.world+' ('+h.rule+')'}<br>`+
+    (known?`<span class="who">Ghost Corsair:</span> "${h.clear}"`:`<span class="who">Crew rumour:</span> "${h.vague}"`)}
+function hover(h,on){if(picked)return;els(h.id).forEach(e=>e.classList.toggle('on',on));if(on)note(h)}
+function pick(h){if(picked)return;picked=h;H.forEach(o=>els(o.id).forEach(e=>e.classList.add(o===h?'on':'faded')));
+  els(h.id).forEach(e=>e.classList.add('picked'));note(h);
+  $('note').insertAdjacentHTML('beforeend',`<br><i>Decided. We steer ${h.label.toLowerCase()}.</i>`);$('close').disabled=false}
+document.querySelectorAll('[data-id]').forEach(e=>{const h=H.find(o=>o.id===e.dataset.id);
+  e.onmouseenter=()=>hover(h,true);e.onmouseleave=()=>hover(h,false);e.onclick=()=>pick(h)});
+$('lookout').onchange=()=>{const on=document.querySelector('.route.on');if(on)note(H.find(h=>h.id===on.dataset.id))};
+// Embedded in the cabin: hand the heading back to the cabin instead of showing the board chip.
+const EMBED=new URLSearchParams(location.search).has('embed');if(EMBED)document.body.classList.add('embed');
+if(EMBED)$('close').disabled=false;
+$('close').onclick=()=>EMBED?parent.postMessage(picked?{heading:`${picked.label.toLowerCase()} · ${picked.days}`}:{},'*'):closeLog();
+const closeLog=()=>{$('veil').style.display='none';$('heading').style.display='block';$('heading').textContent=`⚓ Heading: ${picked.label.toLowerCase()} · ${picked.days}`};
+$('heading').onclick=()=>{$('veil').style.display='grid'};
+</script></body></html>

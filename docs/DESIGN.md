@@ -4,8 +4,9 @@ A PvE-only auto chess vertical slice. The player is a Tide Captain descending th
 
 ## Round loop
 
-1. **Plan.** Buy from a 5-card shop, sell, reroll, lock, buy XP, and place units on the 7×4 player half (bench of 9). Each unit holds up to 3 items. A plan timer (60 s) fights automatically at 0. It can be turned off in Settings.
-2. **Fight.** Deterministic real-time combat (`src/core/combat`). The player can only change speed (1×/2×/4×) and use Tide Power once per run.
+0. **Cabin (lobby).** Every round opens in the captain's cabin. The board is seen through the observation window, standing on the ship's deck: the next fight site is not known yet. The desk holds the **Captain's Log**: a dated entry about the last fight and a hand-drawn sketch map. At the start of each 2-round leg (`HEADING` in `src/config/balance.ts`) the log offers up to 3 **headings**: compass directions toward a world, described only by crew rumours (wave, elite, story hook, or a blank uncharted area). A Spirit unit on the board acts as lookout and turns rumours into clear hints. Picking a heading rewrites the world and wave for the leg's rounds (`src/core/run/headings.ts`). Option 0 is always the course planned at run creation, and it is taken automatically if the player fights without choosing. Steering away from a world-anchored story that has not started skips it.
+1. **Plan (on deck).** Click the window (B) to manage the board on deck: buy from a 5-card shop, sell, reroll, lock, buy XP, and place units on the 7×4 player half (bench of 9). Each unit holds up to 3 items. A plan timer (60 s) fights automatically at 0. It can be turned off in Settings. C returns to the cabin, J opens the log.
+2. **Landfall and fight.** Fight swaps the deck for the real world (its board rule, palette and enemies appear), then deterministic real-time combat runs (`src/core/combat`). The player can only change speed (1×/2×/4×) and use Tide Power once per run.
 3. **Resolve.** Win or lose, the round pays gold. A loss costs Hull. Hull at 0 ends the run.
 
 Interlude rounds open a choice modal before planning: augments, Treasure Drift (a unit with a pre-attached item), story beats, or the Feather carrier.

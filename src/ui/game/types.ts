@@ -39,4 +39,10 @@ export interface GameCommands {
   /** Highlights inventory items that would complete a component the unit holds (null clears). */
   hoverUnit(uid: number | null): void;
   sellUnit(uid: number): void;
+  /** Looks out at the board on deck (between fights only). */
+  showDeck(): void;
+  /** Returns to the captain's cabin (between fights only). */
+  showCabin(): void;
+  /** Opens the captain's log. */
+  openLog(): void;
 }

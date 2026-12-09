@@ -1,0 +1,96 @@
+/* Ship cabin lobby between fights, the deck view, and the landfall fade. Mockup: mockups/ship-cabin/index.html. */
+:root {
+  --cabin-wood-1: #2b1a0d;
+  --cabin-wood-2: #21140a;
+  --cabin-wood-seam: #120a04;
+  --cabin-wood-desk: #4a2e16;
+  --cabin-wood-desk-edge: #6b4422;
+  --cabin-brass: #b8893a;
+  --cabin-brass-dark: #5c4420;
+  --cabin-leather: #6e2a1c;
+  --cabin-leather-dark: #41170e;
+  --cabin-lamp: #ffd27a;
+  --cabin-glass-tint: rgba(20, 90, 110, 0.14);
+  --cabin-page: linear-gradient(170deg, #efe2c1, #dcc795 60%, #c8ae79);
+  --cabin-radius: 9px 4px 9px 4px;
+  --cabin-window-radius: 50% 50% 6px 6px / 42% 42% 6px 6px;
+  --cabin-zoom-ms: 600ms;
+  --cabin-pulse-ms: 1400ms;
+}
+
+/* The cabin covers the stage above the canvas and below the HUD. Its frame keeps 16:9 and covers the screen. */
+.cabin { position: absolute; inset: 0; z-index: var(--z-overlay); overflow: hidden; container-type: size; transition: visibility 0s linear 0s; }
+.cabin--away { visibility: hidden; pointer-events: none; transition: visibility 0s linear var(--cabin-zoom-ms); }
+.cabin__frame { position: absolute; left: 50%; top: 50%; width: max(100cqw, 100cqh * 16 / 9); height: max(100cqh, 100cqw * 9 / 16);
+  transform: translate(-50%, -50%); transform-origin: 50% 40%; transition: transform var(--cabin-zoom-ms) ease-in, opacity var(--cabin-zoom-ms); }
+.cabin--away .cabin__frame { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+
+/* Wall SVG: planks, beam and posts, the arched hole, glass and brass frame. */
+.cabin__wall { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.cabin__plank { fill: var(--cabin-wood-1); }
+.cabin__plank-edge { fill: var(--cabin-wood-2); }
+.cabin__seam { fill: var(--cabin-wood-seam); }
+.cabin__beam { fill: var(--cabin-wood-2); filter: drop-shadow(0 6px 10px #000); }
+.cabin__post { fill: var(--cabin-wood-1); }
+.cabin__halo { stroke: var(--cabin-wood-seam); }
+.cabin__tint { fill: var(--cabin-glass-tint); }
+.cabin__brass-edge { stroke: var(--cabin-brass); }
+.cabin__brass { stroke: var(--cabin-brass-dark); }
+.cabin__rivets { stroke: var(--ui-brass-hi); opacity: 0.55; }
+
+/* Window hit area sits exactly over the arched hole. */
+.cabin__window { position: absolute; left: 12%; top: 10%; width: 76%; height: 63%; padding: 0; border: 0; background: transparent; cursor: pointer;
+  border-radius: var(--cabin-window-radius); transition: box-shadow 0.2s; }
+.cabin__window:hover { box-shadow: 0 0 40px color-mix(in srgb, var(--ui-rune-glow) 45%, transparent); }
+.cabin__window:focus-visible { outline: 2px solid var(--ui-rune-glow); outline-offset: 6px; }
+
+.cabin__status { position: absolute; top: 1.2%; left: 50%; transform: translateX(-50%); font: var(--fs-m) var(--font-ui); color: var(--ui-brass-hi);
+  text-shadow: 0 2px 2px #000; white-space: nowrap; }
+
+.cabin__hint { position: absolute; left: 50%; transform: translateX(-50%); padding: 4px 12px; font: var(--fs-s) var(--font-ui); white-space: nowrap;
+  background: rgba(13, 20, 24, 0.85); border: 1px solid var(--ui-brass); border-radius: var(--cabin-radius); pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.cabin__hint--window { top: 66%; }
+.cabin__hint--log { bottom: 30%; }
+.cabin__window:hover ~ .cabin__hint--window,
+.cabin__log:hover ~ .cabin__hint--log { opacity: 1; }
+
+/* Pinned note on the window frame. */
+.cabin__pin { position: absolute; left: 4%; top: 44%; width: 16%; padding: 8px 10px; transform: rotate(-4deg); background: var(--cabin-page); color: var(--ui-ink);
+  font: var(--fs-s) / 1.4 var(--font-hand); white-space: pre-line; box-shadow: 4px 6px 0 #0008; border-radius: 2px; }
+.cabin__pin--warn { outline: 2px solid var(--cabin-lamp); animation: cabin-pulse var(--cabin-pulse-ms) infinite; }
+@keyframes cabin-pulse { 50% { box-shadow: 0 0 14px var(--cabin-lamp); } }
+
+/* Desk along the bottom, with the emoji props. */
+.cabin__desk { position: absolute; left: 0; right: 0; bottom: 0; height: 27%;
+  background: linear-gradient(var(--cabin-wood-desk-edge) 0 5%, var(--cabin-wood-desk) 5%, var(--cabin-wood-2)); box-shadow: 0 -6px 20px #000; }
+.cabin__desk::before { content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 30% 90% at 78% 30%, rgba(255, 210, 122, 0.28), transparent 70%); }
+.cabin__prop { position: absolute; left: var(--prop-x); top: var(--prop-y); font: clamp(20px, 3vw, 40px) var(--font-emoji); filter: drop-shadow(0 4px 0 #0008); }
+
+/* The captain's log: a leather book with a ribbon and a "new entry" tag. */
+.cabin__log { position: absolute; left: 38%; bottom: 3%; width: 24%; height: 20%; display: grid; place-items: center; padding: 0; text-align: center; cursor: pointer;
+  transform: rotate(-2.5deg); background: linear-gradient(160deg, var(--cabin-leather), var(--cabin-leather-dark));
+  border: 3px solid var(--cabin-brass-dark); border-radius: 4px 10px 10px 4px; box-shadow: 6px 8px 0 #0008, inset 10px 0 0 var(--cabin-leather-dark);
+  transition: transform 0.2s; }
+.cabin__log:hover { transform: rotate(-2.5deg) translateY(-6px); }
+.cabin__log:focus-visible { outline: 2px solid var(--ui-rune-glow); outline-offset: 4px; }
+.cabin__log-title { margin: 0; font: 600 clamp(14px, 2vw, 28px) var(--font-ui); color: var(--ui-brass-hi); letter-spacing: 0.08em; text-shadow: 0 2px 0 #000;
+  text-transform: uppercase; }
+.cabin__ribbon { position: absolute; right: 18%; bottom: -18%; width: 5%; height: 34%; background: var(--ui-rune-glow);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+.cabin__seal { display: none; position: absolute; right: -4%; top: -10%; padding: 2px 8px; font: var(--fs-xs) var(--font-hand); color: var(--ui-ink);
+  background: var(--cabin-lamp); border-radius: 10px; }
+.cabin__seal--on { display: block; animation: cabin-pulse var(--cabin-pulse-ms) infinite; }
+
+/* Deck view: the board is seen through the window; HUD is shown and the cabin is gone. */
+.game--cabin > :not(.cabin) { display: none; }
+.deck-back { display: none; position: absolute; left: 1%; top: 1.5%; z-index: var(--z-hud); }
+.game--deck > .deck-back { display: block; }
+/* The deck title and next-fight line sit on a dark plate so they read against the bright sky. */
+.game--deck .stage-label,
+.game--deck .wave-label { display: inline-block; padding: 1px 12px; border-radius: 4px; background: var(--ui-ink); }
+
+/* Landfall: the deck fades to black, then the real fight site shows. */
+.landfall { display: none; position: absolute; inset: 0; z-index: var(--z-hud); background: var(--ui-ink); pointer-events: none; }
+.landfall--on { display: block; animation: landfall-fade var(--landfall-ms) ease-out forwards; }
+@keyframes landfall-fade { from { opacity: 1; } to { opacity: 0; } }

@@ -37,6 +37,8 @@ export class Hud {
   private readonly banner = h('div', { cls: Cls.Banner });
   private readonly hints = h('div', { cls: Cls.KeyHints });
   private bannerTimer = 0;
+  /** Cabin and deck views: replaces the stage and wave labels so the next world stays hidden. */
+  private deckLabel: { title: string; sub: string } | null = null;
 
   constructor(
     private readonly ctx: AppContext,
@@ -60,13 +62,14 @@ export class Hud {
     const state = this.run.state;
     const info = roundInfo(this.content, state.roundIndex);
     const world = worldFor(state, this.content);
-    this.stage.textContent = `${t('hud.round', { label: info?.label ?? '' })} · ${text.worldName(world.id)}`;
+    const label = this.deckLabel;
+    this.stage.textContent = label?.title ?? `${t('hud.round', { label: info?.label ?? '' })} · ${text.worldName(world.id)}`;
     this.hull.set(state.hull, state.maxHull, `${t('hud.hull')} ${Math.max(0, Math.round(state.hull))}/${state.maxHull}`);
-    this.wave.textContent = this.waveText();
-    this.wave.title = text.worldRule(world.id);
+    this.wave.textContent = label?.sub ?? this.waveText();
+    this.wave.title = label ? '' : text.worldRule(world.id);
     const bossId = waveFor(state, this.content).bossId;
     const boss = bossId ? this.content.bosses.get(bossId) : null;
-    this.band.setBoss(boss, `${t('hud.round', { label: info?.label ?? '' })} · ${text.worldName(world.id)}`);
+    this.band.setBoss(label ? null : boss, `${t('hud.round', { label: info?.label ?? '' })} · ${text.worldName(world.id)}`);
     this.renderTraits();
     replace(
       this.augments,
@@ -105,6 +108,12 @@ export class Hud {
         return chip;
       }),
     );
+  }
+
+  /** Deck and cabin views pass a title and subtitle; null restores the stage and wave labels. */
+  setDeckLabel(title: string | null, sub: string | null): void {
+    this.deckLabel = title === null || sub === null ? null : { title, sub };
+    this.render();
   }
 
   setTimer(seconds: number | null): void {

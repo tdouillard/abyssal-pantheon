@@ -53,6 +53,12 @@ export class BoardView {
     old?.destroy(true);
   }
 
+  /** Deck mode hides the stone tiles and world features; marks (highlights, telegraphs) stay. */
+  setGroundVisible(visible: boolean): void {
+    this.tiles.visible = visible;
+    this.features.visible = visible;
+  }
+
   /** Draws world feature hexes (kelp, pillars, gears...). */
   drawFeatures(layout: BoardLayout, features: ReadonlyMap<string, FeatureKind>): void {
     const g = this.features;

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sea Chart · Zone 1 Shallows</title>
+<!-- Mockup: branching route chart for one zone. Final look: pixel-art sonar map painted over the zone's far background. -->
+<style>
+:root{
+  --ui-parchment:#e8d9b5;--ui-brass:#b8893a;--ui-brass-hi:#f2cc6b;--ui-brass-dark:#5c4420;--ui-coral:#d9614e;
+  --ui-ink:#0d1418;--ui-ink-2:#18242b;--ui-ink-3:#22303a;--ui-rune-glow:#5ff2e0;--team-player:#35e0c8;
+  --team-enemy:#ff4d5e;--good:#6fd08c;--bad:#ff7a6b;--mana:#7fc8ff;--tier-gold:#f2cc6b;
+  --font-ui:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;
+  --font-emoji:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;
+  --fs-xs:11px;--fs-s:13px;--fs-m:15px;--fs-l:19px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:18px;
+  --radius-frame:9px 4px 9px 4px;--frame-shadow:0 3px 12px rgba(0,0,0,.75),inset 0 0 0 1px rgba(242,204,107,.15);
+  --panel-bg:linear-gradient(160deg,rgba(24,36,43,.94),rgba(13,20,24,.96));
+  --chart-top:#2a9fb0;--chart-mid:#0f3f58;--chart-deep:#050c16;--light:#ffd27a;--node:46px;
+}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--ui-ink);color:var(--ui-parchment);font-family:var(--font-ui)}
+header{display:flex;gap:var(--sp-4);align-items:center;padding:var(--sp-2) var(--sp-4);background:var(--panel-bg);border-bottom:2px solid var(--ui-brass)}
+header h1{font-size:var(--fs-l);margin:0;color:var(--ui-brass-hi)}header label,header button{font-size:var(--fs-s)}
+button{font-family:inherit;background:var(--ui-ink-3);color:var(--ui-parchment);border:1px solid var(--ui-brass);border-radius:var(--radius-frame);padding:4px 10px;cursor:pointer}
+main{flex:1;display:flex;min-height:0}
+#chart{flex:1;position:relative;overflow:hidden;background:
+  repeating-linear-gradient(100deg,transparent 0 60px,rgba(255,240,190,.05) 60px 90px,transparent 90px 200px),
+  linear-gradient(180deg,var(--chart-top),var(--chart-mid) 45%,var(--chart-deep) 85%)}
+#chart svg{position:absolute;inset:0;width:100%;height:100%}
+.band{position:absolute;left:var(--sp-3);font-size:var(--fs-xs);letter-spacing:.12em;text-transform:uppercase;color:rgba(232,217,181,.55);border-top:1px dashed rgba(232,217,181,.25);width:calc(100% - 24px);padding-top:2px}
+line{stroke:rgba(232,217,181,.22);stroke-width:2}line.reach{stroke:var(--team-player);stroke-dasharray:6 5;stroke-width:3;animation:flow 1s linear infinite}
+line.done{stroke:var(--light);stroke-width:3}line.fog{stroke:rgba(232,217,181,.07)}line.secret{stroke:var(--tier-gold);stroke-dasharray:2 6}
+@keyframes flow{to{stroke-dashoffset:-22}}
+.node{position:absolute;width:var(--node);height:var(--node);margin:calc(var(--node)/-2);border-radius:50%;display:grid;place-items:center;font:22px var(--font-emoji);
+  background:radial-gradient(circle at 35% 30%,var(--ui-ink-3),var(--ui-ink));border:2px solid var(--ui-brass-dark);box-shadow:var(--frame-shadow);cursor:default;transition:transform .15s}
+.node.reach{border-color:var(--team-player);box-shadow:0 0 0 3px rgba(53,224,200,.25),0 0 16px var(--team-player);cursor:pointer;animation:pulse 1.4s ease-in-out infinite}
+.node.reach:hover{transform:scale(1.15)}.node.done{opacity:.55;border-color:var(--light)}
+.node.here{opacity:1;border-color:var(--light);box-shadow:0 0 0 4px rgba(255,210,122,.3),0 0 26px var(--light)}
+.node.fog{background:rgba(5,12,22,.8);border-style:dashed;color:rgba(232,217,181,.35);font:16px var(--font-ui)}
+.node.boss{--node:84px;font-size:46px;border-color:var(--team-enemy);box-shadow:0 0 40px rgba(255,77,94,.55)}
+.node.realm{border-color:var(--tier-gold);box-shadow:0 0 22px var(--tier-gold)}.node.hidden{display:none}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(53,224,200,.1),0 0 24px var(--team-player)}}
+.node .tag{position:absolute;top:100%;margin-top:3px;font:var(--fs-xs) var(--font-ui);white-space:nowrap;color:var(--ui-parchment);text-shadow:0 1px 2px #000}
+.ping{position:absolute;border:2px solid var(--team-player);border-radius:50%;pointer-events:none;animation:ping 2.4s ease-out infinite;opacity:0}
+@keyframes ping{0%{width:0;height:0;margin:0;opacity:.7}100%{width:var(--r);height:var(--r);margin:calc(var(--r)/-2);opacity:0}}
+aside{width:300px;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3);background:var(--panel-bg);border-left:2px solid var(--ui-brass)}
+.res{display:grid;grid-template-columns:auto 1fr auto;gap:4px var(--sp-2);align-items:center;font-size:var(--fs-s)}
+.bar{height:10px;background:#0006;border:1px solid var(--ui-brass-dark);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--light);transition:width .3s}
+.bar.hull i{background:var(--good)}
+.card{background:#0005;border:1px solid var(--ui-brass-dark);border-radius:var(--radius-frame);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-s);min-height:130px}
+.card h3{margin:0 0 4px;font-size:var(--fs-m);color:var(--ui-brass-hi)}.card .rule{color:var(--mana)}.card .cost{color:var(--light)}.card .warn{color:var(--bad)}
+#log{flex:1;overflow:auto;font-size:var(--fs-s);font-style:italic;border-top:1px solid var(--ui-brass-dark);padding-top:var(--sp-2)}
+#log p{margin:0 0 6px}#log b{font-style:normal;color:var(--ui-brass-hi)}
+</style></head><body>
+<header><h1>Sea Chart · Zone 1 · The Shallows</h1>
+<label><input type="checkbox" id="metaBell"> Meta: Bell flag carried from an earlier run</label>
+<button id="reset">Reset voyage</button></header>
+<main><div id="chart"><svg id="edges"></svg></div>
+<aside>
+  <div class="res">
+    <span>🏮 Light</span><div class="bar"><i id="lightBar"></i></div><b id="light"></b>
+    <span>⚓ Hull</span><div class="bar hull"><i id="hullBar"></i></div><b id="hull"></b>
+    <span>🪙 Gold</span><span></span><b id="gold"></b>
+    <span>🗺️ Charts</span><span></span><b id="charts"></b>
+  </div>
+  <div class="card" id="info"><h3>Hover a node</h3>Sonar reads 2 rows ahead with 3+ light, 1 row with less. Unknown nodes cost 1 extra light.</div>
+  <div id="log"></div>
+</aside></main>
+<script>
+const W={sun:['Sunlit Shallows','No rule.'],kelp:['Kelp Maze','Kelp hexes block ranged line of sight.'],sarg:['Sargasso Graveyard','Wreck hexes drop loot on death.'],
+  coral:['Coral Necropolis','Fallen units rise once as weak Spirits.'],mirror:['Mirror Lagoon','Enemy formation mirrors yours.'],ink:['The Ink Sea','Ink clouds blind units for 2 s.'],
+  ys:['Bell-tower of Ys','Pillars give +20 armor to adjacent units.']};
+const T={wave:['⚔️','Wave','3 gold · 1 item component'],elite:['☠️','Elite','Completed item · −hull if you lose'],story:['📜','Story',''],
+  wreck:['⚓','Wreck','Loot · may hold a chart fragment'],haven:['🏮','Haven','Shop · +2 light · +10 hull'],unknown:['❔','Unknown','Sonar cannot read it. Costs +1 light.'],
+  boss:['🐙','Kraken','Zone boss. It ate the first beacon.'],realm:['🔔','Mythic Realm','Relic: Bell of Ys · codex chapter "The Bell"']};
+// id: [row, x%, type, world, title?]
+const N={A:[0,50,'wave','sun'],B:[1,32,'wave','sun'],C:[1,68,'story','sun','The Lamplighter'],D:[2,20,'wreck','sun'],E:[2,50,'unknown','sun'],F:[2,80,'wave','sun'],
+  G:[3,22,'elite','kelp'],H:[3,48,'story','sarg','A Bell Under the Sand'],I:[3,78,'haven','coral'],J:[4,15,'unknown','mirror'],K:[4,45,'wave','kelp'],L:[4,78,'elite','coral'],
+  Y:[4,90,'realm','ys','Bell-tower of Ys'],M:[5,30,'haven','ink'],O:[5,64,'wave','ink'],Z:[6,48,'boss','ink','The Kraken']};
+const E=[['A','B'],['A','C'],['B','D'],['B','E'],['C','E'],['C','F'],['D','G'],['D','H'],['E','H'],['E','I'],['F','I'],['G','J'],['G','K'],['H','K'],['I','K'],['I','L'],
+  ['H','Y',1],['L','Y',1],['Y','O'],['J','M'],['K','M'],['K','O'],['L','O'],['M','Z'],['O','Z']];
+const STORY={C:['Wick trims our lamp with steady hands. "Light is a debt the deep collects." +3 light.',s=>s.light+=3],
+  H:['A bell rings once beneath the sand, though there is no current. Sonar paints a tower to the east.',s=>s.bell=true]};
+const UNKNOWN=[['wreck','A drowned skiff. Its log ends mid-sentence.'],['wave','The ping was teeth. Something was hunting us.'],['story','Whale song. The crew sleeps easy tonight. +5 hull.']];
+const MAX_LIGHT=8,MAX_HULL=100,AMBUSH=8;let s;const $=id=>document.getElementById(id),chart=$('chart');
+const xy=id=>({x:N[id][1],y:6+N[id][0]*13.2});
+const secretOpen=()=>s.bell||$('metaBell').checked;
+const edgeOpen=e=>!e[2]||secretOpen();
+const reach=()=>E.filter(e=>e[0]===s.at&&edgeOpen(e)).map(e=>e[1]);
+const range=()=>s.light>=3?2:s.light>=1?1:0;
+const fogged=id=>N[id][2]!=='boss'&&N[id][0]>N[s.at][0]+range()&&!s.path.includes(id);
+const typeOf=id=>s.resolved[id]||N[id][2];
+function reset(){s={at:'A',path:['A'],light:6,hull:80,gold:4,charts:0,bell:false,resolved:{},day:1};$('log').innerHTML='';log('We cast off from the last lit harbour. The beacon chain goes dark below us.');render()}
+function log(t){$('log').insertAdjacentHTML('afterbegin',`<p><b>Day ${s.day}.</b> ${t}</p>`)}
+function bands(){[[0,'Sunlit Shallows'],[3,'The Kelp Forks'],[5,'The Ink Sea'],[6,'Kraken\'s Maw']].forEach(([r,t])=>
+  chart.insertAdjacentHTML('beforeend',`<div class="band" style="top:${6+r*13.2-5}%">${t}</div>`))}
+function render(){
+  chart.querySelectorAll('.node,.band,.ping').forEach(n=>n.remove());bands();const r=reach();
+  $('edges').innerHTML=E.filter(edgeOpen).map(e=>{const a=xy(e[0]),b=xy(e[1]);
+    const done=s.path.includes(e[0])&&s.path[s.path.indexOf(e[0])+1]===e[1];
+    const cls=done?'done':e[0]===s.at?'reach':fogged(e[1])?'fog':e[2]?'secret':'';
+    return `<line class="${cls}" x1="${a.x}%" y1="${a.y}%" x2="${b.x}%" y2="${b.y}%"/>`}).join('');
+  for(const id in N){const [,, ,w,title]=N[id],t=typeOf(id),p=xy(id),el=document.createElement('div');
+    const fog=fogged(id),hidden=N[id][2]==='realm'&&!secretOpen();
+    el.className=`node ${t}${fog?' fog':''}${hidden?' hidden':''}${r.includes(id)?' reach':''}${s.path.includes(id)?' done':''}${id===s.at?' here':''}`;
+    el.style.left=p.x+'%';el.style.top=p.y+'%';el.innerHTML=fog?'~':T[t][0]+(t==='boss'||title?`<span class="tag">${title||T[t][1]}</span>`:'');
+    el.onmouseenter=()=>info(id);if(r.includes(id))el.onclick=()=>travel(id);chart.appendChild(el)}
+  const h=xy(s.at),ping=document.createElement('div');ping.className='ping';ping.style.cssText=`left:${h.x}%;top:${h.y}%;--r:${range()*190+60}px`;chart.appendChild(ping);
+  $('light').textContent=`${s.light}/${MAX_LIGHT}`;$('lightBar').style.width=s.light/MAX_LIGHT*100+'%';
+  $('hull').textContent=`${s.hull}/${MAX_HULL}`;$('hullBar').style.width=s.hull/MAX_HULL*100+'%';$('gold').textContent=s.gold;$('charts').textContent=`${s.charts}/4`}
+function cost(id){return 1+(N[id][2]==='unknown'?1:0)}
+function info(id){const c=$('info');if(fogged(id)){c.innerHTML='<h3>~ Beyond sonar ~</h3>The ping fades before it returns. Carry more light to read deeper.';return}
+  const t=typeOf(id),[icon,name,reward]=T[t],[wn,rule]=W[N[id][3]],k=cost(id),dark=s.light<k;
+  c.innerHTML=`<h3>${icon} ${N[id][4]||name}</h3><div>${wn}</div><div class="rule">Board rule: ${rule}</div><div>${reward||'An event chain. Choices shape the run.'}</div>`+
+  (reach().includes(id)?`<div class="cost">Travel: −${k} light</div>${dark?`<div class="warn">Not enough light: ambush on arrival (−${AMBUSH} hull)</div>`:''}`:'')}
+function travel(id){const k=cost(id);s.day++;
+  if(s.light<k){s.hull-=AMBUSH;log('The lamp guttered out. They came at us in the dark.');s.light=0}else s.light-=k;
+  s.at=id;s.path.push(id);let t=N[id][2];
+  if(t==='unknown'){const [rt,txt]=UNKNOWN[Math.floor(Math.random()*UNKNOWN.length)];s.resolved[id]=rt;log(txt);if(rt==='story')s.hull=Math.min(MAX_HULL,s.hull+5);t=rt}
+  if(STORY[id]){log(STORY[id][0]);STORY[id][1](s)}
+  else if(t==='wave'){s.gold+=3;log(`Held the line in the ${W[N[id][3]][0]}. +3 gold.`)}
+  else if(t==='elite'){s.hull-=6;log('A hard fight. The prize was worth the dents. Completed item.')}
+  else if(t==='wreck'){s.gold+=2;if(Math.random()<.5){s.charts++;log('Inside the wreck: a torn chart fragment, inked in a careful hand.')}else log('Salvage. +2 gold.')}
+  else if(t==='haven'){s.light=Math.min(MAX_LIGHT,s.light+2);s.hull=Math.min(MAX_HULL,s.hull+10);log('A lit cove. We trade, patch the hull, refill the lamp.')}
+  else if(t==='realm'){s.charts++;log('The tower of Ys. Its bell hangs silent, waiting. Relic: Bell of Ys.')}
+  else if(t==='boss')log('Tentacles rise from the ink. The lamp shakes. (Boss fight starts here.)');
+  render();info(id)}
+$('reset').onclick=reset;$('metaBell').onchange=render;reset();
+</script></body></html>

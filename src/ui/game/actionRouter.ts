@@ -31,6 +31,12 @@ export function routeAction(action: Action, host: ActionHost): void {
       return game.cycleSpeed();
     case Action.Tide:
       return game.tidePower();
+    case Action.Deck:
+      return game.showDeck();
+    case Action.Cabin:
+      return game.showCabin();
+    case Action.Log:
+      return game.openLog();
     case Action.Cancel:
       if (profile.isOpen) return profile.close();
       if (drag.selection) return drag.clearSelection();

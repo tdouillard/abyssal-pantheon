@@ -69,6 +69,10 @@ export interface ModalOptions {
   compact?: boolean;
   /** Called on Escape / gamepad B. Omit for decisions that must be made. */
   onCancel?: () => void;
+  /** Extra class on the dialog box, e.g. the captain's log book frame. */
+  boxClass?: Cls;
+  /** Skips the heading and divider so the body draws its own header; `title` stays the accessible name. */
+  untitled?: boolean;
 }
 
 export interface ModalHandle {
@@ -80,11 +84,13 @@ let open: ModalHandle | null = null;
 
 export function openModal(options: ModalOptions): ModalHandle {
   open?.close();
+  const base = options.compact ? [Cls.Panel, Cls.Modal, Cls.ModalCompact] : [Cls.Panel, Cls.Modal];
+  const titleRow = options.untitled ? [] : [h('h2', { cls: Cls.ModalTitle, text: options.title }), h('div', { cls: Cls.Divider })];
+  const named: Record<string, string> = options.untitled ? { 'aria-label': options.title } : {};
   const box = h(
     'div',
-    { cls: options.compact ? [Cls.Panel, Cls.Modal, Cls.ModalCompact] : [Cls.Panel, Cls.Modal], attrs: { role: 'dialog', 'aria-modal': 'true' } },
-    h('h2', { cls: Cls.ModalTitle, text: options.title }),
-    h('div', { cls: Cls.Divider }),
+    { cls: [...base, options.boxClass], attrs: { role: 'dialog', 'aria-modal': 'true', ...named } },
+    ...titleRow,
     options.hero,
     options.body ? h('div', { cls: Cls.ModalBody }, options.body) : null,
     options.cards ? h('div', { cls: Cls.ModalCards }, ...options.cards) : null,

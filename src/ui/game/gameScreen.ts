@@ -29,11 +29,11 @@ import { ItemRail } from './itemRail';
 import { bossAchievement, finishRun, reactToCombat, resultText } from './outcome';
 import { TeamPlanner } from './planner';
 import { UnitProfile } from './profile';
-import { announceRound } from './roundBanner';
 import { GameDrops } from './gameDrops';
 import { CombatControls } from './combatControls';
 import { ShopCommands } from './shopCommands';
 import { decodeTarget, type GameCommands, type Payload, type Target } from './types';
+import { VoyageView } from './voyageView';
 
 const RESULT_DELAY = 0.9;
 const RESULT_SHOW = 2.6;
@@ -52,6 +52,7 @@ export class GameScreen implements Screen, GameCommands {
   private readonly drops: GameDrops;
   private readonly shop: ShopCommands;
   private readonly controls: CombatControls;
+  private readonly voyage: VoyageView;
   private timer: number | null = null;
   private combat: CombatSim | null = null;
   private resultIn = -1;
@@ -81,7 +82,8 @@ export class GameScreen implements Screen, GameCommands {
     this.drops = new GameDrops(run, this.dock, this.cells, this.forge, this.shop, () => this.sync());
     this.profile = new UnitProfile(ctx, run, this.drag, (uid) => this.sellUnit(uid));
     this.planner = new TeamPlanner(ctx, run);
-    this.root.append(this.cells.el, ...this.hud.elements, this.planner.bar, this.rail.el, this.dock.el, this.profile.scrim, this.profile.el, this.rail.preview, this.planner.el);
+    this.voyage = new VoyageView({ ctx, run, hud: this.hud, root: this.root, sync: () => this.sync() });
+    this.root.append(...this.voyage.elements, this.cells.el, ...this.hud.elements, this.planner.bar, this.rail.el, this.dock.el, this.profile.scrim, this.profile.el, this.rail.preview, this.planner.el);
     ctx.root.append(this.root);
     ctx.battle.setVisible(true);
     this.offTick = ctx.scene.onTick((dt) => this.frame(dt));
@@ -101,6 +103,7 @@ export class GameScreen implements Screen, GameCommands {
     this.offTick();
     closeModal();
     this.planner.dispose();
+    this.voyage.dispose();
     this.ctx.input.bind(null);
     window.removeEventListener('resize', this.onResize);
     this.ctx.battle.endCombat();
@@ -117,8 +120,11 @@ export class GameScreen implements Screen, GameCommands {
     const boss = wave.bossId ? content.bosses.get(wave.bossId) : null;
     this.ctx.scene.setWorld(world);
     this.ctx.scene.setBoss(boss);
-    applyZoneTokens(world);
-    this.ctx.audio.setZone(world.id, world.depth);
+    // On deck the next world stays unheard and unseen until landfall.
+    if (!this.voyage.onDeck) {
+      applyZoneTokens(world);
+      this.ctx.audio.setZone(world.id, world.depth);
+    }
     this.ctx.battle.relayout();
     this.hud.render();
     this.dock.render();
@@ -128,7 +134,7 @@ export class GameScreen implements Screen, GameCommands {
     this.planner.refresh();
     if (!this.combat) {
       const reveal = wave.kind === WaveKind.Boss || Boolean(state.flags[RunFlag.RevealNextWave]);
-      this.ctx.battle.showPlan(state.board, reveal ? enemySpecs(state, content) : null, this.drops.draggingUid, (unit) => unitSheet(state, content, unit).final);
+      this.ctx.battle.showPlan(state.board, reveal && !this.voyage.onDeck ? enemySpecs(state, content) : null, this.drops.draggingUid, (unit) => unitSheet(state, content, unit).final);
       if (state.phase === Phase.Plan) this.hud.resetBoss();
     }
     discover(this.ctx.meta, { units: ownedUnits(state).map((unit) => unit.defId), worlds: [world.id], bosses: boss ? [boss.id] : [] });
@@ -138,6 +144,7 @@ export class GameScreen implements Screen, GameCommands {
   private enterRound(): void {
     if (this.disposed) return;
     const state = this.run.state;
+    if (state.phase === Phase.Plan || state.phase === Phase.Choice) this.voyage.arrive();
     this.sync();
     if (state.phase === Phase.Ended) return this.endRun();
     this.ctx.saves.saveRun(state);
@@ -149,7 +156,6 @@ export class GameScreen implements Screen, GameCommands {
       openChoice(this.ctx, this.run, pending, (answer) => this.answer(answer));
       return;
     }
-    announceRound(this.ctx, this.run, this.hud);
     const seconds = state.roundIndex === 0 ? PACING.firstRoundPlanSeconds : PACING.planSeconds;
     this.timer = this.ctx.settings.planTimer ? seconds : null;
   }
@@ -168,6 +174,9 @@ export class GameScreen implements Screen, GameCommands {
   readonly buyXp = (): void => this.shop.buyXp();
   readonly lock = (): void => this.shop.lock();
   readonly sellUnit = (uid: number): void => this.shop.sell(uid);
+  readonly showDeck = (): void => this.voyage.showDeck();
+  readonly showCabin = (): void => this.voyage.showCabin();
+  readonly openLog = (): void => this.voyage.openLog();
 
   readonly cycleSpeed = (): void => this.controls.cycleSpeed();
   readonly tidePower = (): void => this.controls.tidePower();
@@ -187,11 +196,17 @@ export class GameScreen implements Screen, GameCommands {
   };
   readonly hoverUnit = (uid: number | null): void => this.rail.setHint(uid);
 
+  /** Lands the crew on the fight site (from the cabin or deck), then starts the fight. */
   fight(): void {
-    if (this.run.state.phase !== Phase.Plan || modalOpen()) return;
+    if (this.voyage.landing || this.run.state.phase !== Phase.Plan || modalOpen()) return;
     this.timer = null;
     this.hud.setTimer(null);
     this.drag.clearSelection();
+    this.voyage.land(() => this.launch());
+  }
+
+  /** Starts the combat once the crew has reached the fight site. */
+  private launch(): void {
     const sim = this.run.startCombat();
     if (!sim) {
       this.nextIn = RESULT_SHOW;
@@ -218,6 +233,7 @@ export class GameScreen implements Screen, GameCommands {
 
   private frame(dt: number): void {
     if (this.disposed) return;
+    this.voyage.tick(dt);
     this.dock.tick(dt);
     this.profile.tick(dt);
     if (!this.profile.isOpen) this.ctx.battle.showRange(null);
@@ -248,6 +264,7 @@ export class GameScreen implements Screen, GameCommands {
     this.combat = null;
     this.resultIn = -1;
     bossAchievement(this.ctx, waveFor(this.run.state, this.run.content), report);
+    this.voyage.recordReport(report);
     const { title, sub } = resultText(this.run.content, report);
     this.hud.showBanner(title, sub, false, RESULT_SHOW * MS_PER_SECOND);
     this.ctx.audio.play(report.won ? Sfx.Victory : Sfx.Defeat);

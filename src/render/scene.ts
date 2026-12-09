@@ -13,6 +13,7 @@ import { paintBossArt } from './paint/bossArt';
 import { Particles } from './particles';
 import { DESIGN, paintBackdrop, type Backdrop } from './pixel/backdrop/paintBackdrop';
 import { quantize } from './pixel/backdrop/quantize';
+import { DeckMode } from './deckMode';
 import { PostFx } from './postfx';
 import { TextureStore } from './textures';
 
@@ -44,6 +45,7 @@ export class Scene {
   private readonly near = new Sprite();
   private readonly lamps = new Graphics();
   private readonly bossArt = new Sprite();
+  private readonly deckMode: DeckMode;
   readonly postfx = new PostFx(DESIGN.width, DESIGN.height);
   private readonly particles = new Particles();
   private backdrop: Backdrop | null = null;
@@ -63,7 +65,8 @@ export class Scene {
     this.preset = QUALITY_PRESETS[settings.quality];
     this.units.sortableChildren = true;
     this.lamps.blendMode = 'add';
-    this.root.addChild(this.far, this.postfx.fog.graphics, this.lamps, this.bossArt, this.board, this.units, this.fx, this.particles.container, this.near);
+    this.deckMode = new DeckMode([this.far, this.near, this.lamps, this.bossArt, this.particles.container, this.postfx.fog.graphics]);
+    this.root.addChild(this.deckMode.sprite, this.far, this.postfx.fog.graphics, this.lamps, this.bossArt, this.board, this.units, this.fx, this.particles.container, this.near);
     app.stage.addChild(this.display);
     this.layout = computeLayout(DESIGN.width, DESIGN.height);
     this.screenLayout = this.layout;
@@ -132,6 +135,18 @@ export class Scene {
     this.boss = boss;
     this.applyLayout();
     this.paintBoss();
+    this.refreshDeck();
+  }
+
+  /** Deck mode: the crew's ship deck replaces the cave ground (backdrop, lamps, fog, particles, boss art). Idempotent. */
+  setDeck(on: boolean): void {
+    this.deckMode.set(on);
+    this.refreshDeck();
+  }
+
+  /** Whether deck mode is on. */
+  get deck(): boolean {
+    return this.deckMode.active;
   }
 
   /** Recomputes the board geometry (boss rounds leave room for the nameplate band). */
@@ -165,6 +180,7 @@ export class Scene {
   }
 
   private refresh(): void {
+    this.refreshDeck();
     const world = this.zone;
     if (!world) return;
     const { width, height } = this.native;
@@ -225,13 +241,18 @@ export class Scene {
     this.refresh();
   }
 
+  /** Repaints the deck (when on) for the current native size and layout. */
+  private refreshDeck(): void {
+    this.deckMode.refresh(this.textures, this.layout, this.native.width, this.native.height, this.boss !== null);
+  }
+
   private drawLamps(): void {
     const g = this.lamps;
     g.clear();
-    const b = this.backdrop;
-    if (!b) return;
     const marks = this.postfx.bloom.lamps;
     marks.clear();
+    const b = this.backdrop;
+    if (!b || this.deck) return;
     const bloom = this.hasEffect(PostFxEffect.Bloom);
     const ox = this.far.x;
     const oy = this.far.y;

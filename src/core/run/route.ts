@@ -1,7 +1,7 @@
 // Round lookup and route generation: which world and wave each round of the run uses.
 import type { Rng } from '../../utils/rng';
 import type { Content } from '../content';
-import { WaveKind, type RoundDef, type WaveDef } from '../content/wave';
+import { WaveKind, type RoundDef, type StageDef, type WaveDef } from '../content/wave';
 import type { WorldDef } from '../content/world';
 import type { FightOverride, RunState } from './state';
 
@@ -36,14 +36,22 @@ export function generateRoute(content: Content, rng: Rng): { route: string[]; wa
   const route: string[] = [];
   const waves: string[] = [];
   for (const stage of content.stages) {
-    const picks = stage.segments.map((segment) => ({ from: segment.fromRound, worldId: rng.pick(segment.worldPool) }));
+    const worlds = stage.segments.map((segment) => rng.pick(segment.worldPool));
     stage.rounds.forEach((round, roundIndex) => {
-      const segment = picks.filter((pick) => pick.from <= roundIndex).pop() ?? picks[0];
-      route.push(segment?.worldId ?? '');
+      route.push(worlds[segmentIndex(stage, roundIndex)] ?? '');
       waves.push(rng.pick(round.waveIds));
     });
   }
   return { route, waves };
+}
+
+/** Index of the stage segment covering a round: the last one starting at or before it. */
+export function segmentIndex(stage: StageDef, roundInStage: number): number {
+  let index = 0;
+  stage.segments.forEach((segment, position) => {
+    if (segment.fromRound <= roundInStage) index = position;
+  });
+  return index;
 }
 
 export function overrideFor(state: RunState, index = state.roundIndex): FightOverride | undefined {

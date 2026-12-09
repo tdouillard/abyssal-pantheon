@@ -55,10 +55,11 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Story scene pacing: typewriter speed and how many lines the backlog keeps. */
 export const STORY_SCENE = { msPerChar: 35, backlogSize: 10 } as const;
 
-/** Seconds per plan phase, and the speed options during combat. */
+/** Seconds per plan phase, the landfall fade, and the speed options during combat. */
 export const PACING = {
   planSeconds: 45,
   firstRoundPlanSeconds: 60,
   speeds: [1, 2, 4] as readonly number[],
   resultSeconds: 0,
+  landfallSeconds: 2.2,
 } as const;

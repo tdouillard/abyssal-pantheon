@@ -1,5 +1,7 @@
 // English interface text. `{name}` placeholders are filled by t().
 
+import { LOG_UI } from './log';
+
 export const UI = {
   'app.title': 'Abyssal Pantheon',
   'app.subtitle': 'Descend. Assemble your crew. Face the gods of the deep.',
@@ -32,6 +34,23 @@ export const UI = {
   'hud.unlock': 'Unlock shop',
   'hud.fight': 'Fight!',
   'hud.ready': 'Ready ▶',
+  'cabin.logTitle': "Captain's Log",
+  'cabin.logNew': 'new entry',
+  'cabin.windowTip': 'Look out at the deck (B)',
+  'cabin.windowHint': '🔭 Look out at the board · shop, bench, positions (B)',
+  'cabin.logHint': "📖 Open the captain's log (J)",
+  'cabin.pinNone': '⚓ No heading set.\nOpen the log to choose where we steer.',
+  'cabin.pinHolding': '⚓ Holding course.\nThe chart is settled for this leg.',
+  'cabin.pinHeading': '⚓ Heading:\n{heading}',
+  'cabin.status': 'Round {label} {outcome} · Hull {hull}/{max} · 🪙 {gold}',
+  'cabin.statusStart': 'Open water ahead · Hull {hull}/{max} · 🪙 {gold}',
+  'cabin.won': 'won',
+  'cabin.lost': 'lost',
+  'cabin.back': 'Back to the cabin (C)',
+  'deck.title': 'On deck · day {day}',
+  'deck.next': 'next fight: {heading}',
+  'deck.unset': 'unknown waters, heading not set',
+  'landfall.title': 'Landfall at {world}',
   'hud.nextIncome': '+{n} next round',
   'hud.assumeWin': 'Assumes a win (streak {streak})',
   'hud.assumeLoss': 'Assumes a loss (streak {streak})',
@@ -265,6 +284,7 @@ export const UI = {
   'arch.bruiser': 'Bruiser',
   'arch.fighter': 'Fighter',
   'arch.marksman': 'Marksman',
+  ...LOG_UI,
   'arch.mage': 'Mage',
   'arch.support': 'Support',
 } as const;

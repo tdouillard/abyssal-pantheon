@@ -57,6 +57,7 @@ const generated = (key: string, tool: string, technicalChecksPassed: boolean): A
 export const ASSET_ENTRIES: readonly AssetEntry[] = [
   generated(`${AssetFolder.Backgrounds}/*-far`, 'src/render/pixel/backdrop/paintBackdrop.ts', false),
   generated(`${AssetFolder.Backgrounds}/*-near`, 'src/render/pixel/backdrop/paintBackdrop.ts', false),
+  generated(`${AssetFolder.Backgrounds}/deck@*`, 'src/render/pixel/deckTiles.ts', false),
   generated(`${AssetFolder.Units}/*`, 'src/render/pixel/ (ellipsoid rig rasteriser)', false),
   generated(`${AssetFolder.Bosses}/*`, 'src/render/paint/bossArt.ts', false),
   generated(`${AssetFolder.Fx}/*`, 'src/render/textures.ts', false),
@@ -76,4 +77,12 @@ export function assetKey(folder: AssetFolder, id: string, variant?: AssetVariant
 
 export function assetUrl(key: string): string {
   return `assets/${key}.png`;
+}
+
+/**
+ * Deck-mode backdrop id: `deck@640x360` for the board, `deck@640x360-boss` when a boss band moves it down.
+ * Key: backgrounds/<id>, file: public/assets/backgrounds/<id>.png. A painted file must match computeLayout(width, height, bossBand).
+ */
+export function deckAssetId(width: number, height: number, bossBand: boolean): string {
+  return `deck@${width}x${height}${bossBand ? '-boss' : ''}`;
 }

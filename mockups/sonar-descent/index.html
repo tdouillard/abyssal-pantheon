@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sonar Descent · Zone 1 Shallows</title>
+<!-- Mockup: free exploration of a zone cross-section. Final look: pixel-art cave cross-section with lamp light and sonar overlay. -->
+<style>
+:root{
+  --ui-parchment:#e8d9b5;--ui-brass:#b8893a;--ui-brass-hi:#f2cc6b;--ui-brass-dark:#5c4420;--ui-ink:#0d1418;--ui-ink-3:#22303a;
+  --ui-rune-glow:#5ff2e0;--team-enemy:#ff4d5e;--good:#6fd08c;--bad:#ff7a6b;--mana:#7fc8ff;--tier-gold:#f2cc6b;
+  --font-ui:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;--font-emoji:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;
+  --fs-xs:11px;--fs-s:13px;--fs-m:15px;--fs-l:19px;--sp-2:8px;--sp-3:12px;--sp-4:18px;--radius-frame:9px 4px 9px 4px;
+  --panel-bg:linear-gradient(160deg,rgba(24,36,43,.94),rgba(13,20,24,.96));
+  --sea-top:#2a9fb0;--sea-mid:#0f3f58;--sea-deep:#050c16;--rock:#24343c;--rock-edge:#3d5560;--kelp:#2f6b3a;--light:#ffd27a;--sonar:#5ff2e0;
+  --fog-unseen:rgba(3,7,13,.94);--fog-sonar:rgba(3,7,13,.72);--fog-mapped:rgba(3,7,13,.4);
+}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--ui-ink);color:var(--ui-parchment);font-family:var(--font-ui)}
+header{display:flex;gap:var(--sp-4);align-items:center;padding:var(--sp-2) var(--sp-4);background:var(--panel-bg);border-bottom:2px solid var(--ui-brass)}
+header h1{font-size:var(--fs-l);margin:0;color:var(--ui-brass-hi)}header small{font-size:var(--fs-s);opacity:.7}
+button{font-family:inherit;font-size:var(--fs-s);background:var(--ui-ink-3);color:var(--ui-parchment);border:1px solid var(--ui-brass);border-radius:var(--radius-frame);padding:5px 12px;cursor:pointer}
+button.ping{border-color:var(--sonar);color:var(--sonar)}
+main{flex:1;display:flex;min-height:0}#stage{flex:1;display:grid;place-items:center;padding:var(--sp-3)}
+#sea{position:relative;display:grid;grid-template-columns:repeat(20,1fr);width:min(100%,calc((100vh - 90px)*20/11));aspect-ratio:20/11;
+  background:linear-gradient(180deg,var(--sea-top),var(--sea-mid) 45%,var(--sea-deep));border:2px solid var(--ui-brass-dark);overflow:hidden}
+.c{position:relative;display:grid;place-items:center;font:clamp(14px,1.6vw,24px) var(--font-emoji)}
+.c::after{content:'';position:absolute;inset:0;pointer-events:none;transition:background .4s}
+.f-unseen::after{background:var(--fog-unseen)}.f-sonar::after{background:var(--fog-sonar)}.f-mapped::after{background:var(--fog-mapped)}
+.t-rock{background:var(--rock);box-shadow:inset 0 0 0 1px var(--rock-edge)}.f-sonar.t-rock{box-shadow:inset 0 0 0 1px var(--sonar)}
+.t-kelp{background:repeating-linear-gradient(90deg,transparent 0 5px,var(--kelp) 5px 8px)}
+.t-cur{color:rgba(232,217,181,.35);font:clamp(12px,1.2vw,18px) var(--font-ui)}.t-lair{background:radial-gradient(circle,rgba(255,77,94,.45),transparent 70%)}
+.adj{cursor:pointer}.adj:hover{outline:2px solid var(--light);outline-offset:-2px;z-index:1}
+.ship{z-index:2;filter:drop-shadow(0 0 8px var(--light))}
+.blip{z-index:2;width:70%;height:70%;display:grid;place-items:center;border:2px solid var(--sonar);border-radius:50%;color:var(--sonar);font-size:.7em;animation:blip 1.6s infinite}
+@keyframes blip{50%{box-shadow:0 0 14px var(--sonar)}}.done{z-index:2;opacity:.45;filter:grayscale(.6)}.seen{z-index:2;filter:drop-shadow(0 0 5px #000)}
+.ring{position:absolute;border:2px solid var(--sonar);border-radius:50%;pointer-events:none;animation:ring 1.2s ease-out forwards;z-index:3}
+@keyframes ring{from{width:0;height:0;opacity:.9}to{width:var(--r);height:var(--r);opacity:0}}
+aside{width:310px;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3);background:var(--panel-bg);border-left:2px solid var(--ui-brass);overflow:auto}
+.res{display:grid;grid-template-columns:auto 1fr auto;gap:4px var(--sp-2);align-items:center;font-size:var(--fs-s)}
+.bar{height:10px;background:#0006;border:1px solid var(--ui-brass-dark);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--light)}.bar.hull i{background:var(--good)}
+.card{background:#0005;border:1px solid var(--ui-brass-dark);border-radius:var(--radius-frame);padding:var(--sp-2) var(--sp-3);font-size:var(--fs-s)}
+.card h3{margin:0 0 4px;font-size:var(--fs-m);color:var(--ui-brass-hi)}.mute{opacity:.6}.sig{color:var(--sonar)}
+#codex div{display:flex;justify-content:space-between;gap:6px}#log{font-size:var(--fs-s);font-style:italic}#log p{margin:0 0 6px}#log b{font-style:normal;color:var(--ui-brass-hi)}
+</style></head><body>
+<header><h1>Sonar Descent · Zone 1 · The Shallows</h1><button class="ping" id="ping">📡 Ping (−1 light)</button><button id="reset">Reset</button>
+<small>Move: click a neighbouring cell or WASD / arrows · Ping: Space</small></header>
+<main><div id="stage"><div id="sea"></div></div>
+<aside>
+  <div class="res"><span>🏮 Light</span><div class="bar"><i id="lightBar"></i></div><b id="light"></b>
+    <span>⚓ Hull</span><div class="bar hull"><i id="hullBar"></i></div><b id="hull"></b><span>🪙 Gold</span><span></span><b id="gold"></b></div>
+  <div class="card" id="info"><h3>Explore freely</h3>Light shows what is near. Sonar hears farther but only gives a sound. Kelp hides contacts from sonar. Descend to the Kraken's Maw whenever you are ready.</div>
+  <div class="card"><h3>Sonar codex</h3><div id="codex"></div></div>
+  <div class="card"><h3>Discoveries <span id="discN"></span></h3><div id="disc" class="mute">None yet.</div></div>
+  <div id="log"></div>
+</aside></main>
+<script>
+const MAP=['........S...........','..##........###.....','.kkk....>>>>.....##.','.kkk.##..........#..','..k..##...###.......','#.......#.###..kkk.#',
+  '##..<<<<.......kkk.#','#...##.....##.......','#..###..##.##..##..#','##.......#.......###','###.....XXXX....####'];
+const COLS=20,ROWS=11,MAX_LIGHT=8,MAX_HULL=100,PING_R=7;
+const TERRAIN={'#':'rock','.':'water',S:'water',k:'kelp','>':'cur','<':'cur',X:'lair'};
+const SIG={murmur:['〰️','Murmur','many small bodies'],click:['⚙️','Metallic click','hull, chain or anchor'],echo:['🌀','Slow giant echo','something huge'],
+  chime:['🔔','Chime','ringing with no current'],glow:['✨','Warm return','light thrown back'],static:['📡','Static','sonar cannot resolve it']};
+const KIND={wave:['⚔️','Wave'],elite:['☠️','Elite'],wreck:['⚓','Wreck'],haven:['🏮','Haven'],story:['📜','Story'],landmark:['🗿','Landmark'],realm:['🏛️','Mythic Realm'],whale:['🐋','Whale']};
+const C=[
+  {x:4,y:3,sig:'murmur',kind:'wave',name:'Needlefish shoal',text:'Held the line against the shoal. +3 gold.',fx:s=>{s.gold+=3;s.hull-=3}},
+  {x:15,y:2,sig:'click',kind:'wreck',name:'Wreck of the Gull',text:'A drowned skiff. Its log ends mid-sentence. +2 gold.',fx:s=>s.gold+=2},
+  {x:8,y:4,sig:'glow',kind:'haven',name:"Wick's Lantern Cove",text:'Wick trims our lamp: "Light is a debt the deep collects." Lamp refilled, hull patched. (Shop opens here.)',fx:s=>{s.light=MAX_LIGHT;s.hull=Math.min(MAX_HULL,s.hull+10)}},
+  {x:17,y:4,sig:'echo',kind:'elite',name:'Moray den',text:'Hard fight in the den. Completed item: Tidebreaker.',fx:s=>s.hull-=8},
+  {x:6,y:5,sig:'static',kind:'landmark',name:'The Drowned Statue',text:'A captain in stone, pointing down. The plaque reads: "The light went first."'},
+  {x:9,y:7,sig:'murmur',kind:'wave',name:'Crab tide',text:'Crabs scatter into the silt. +3 gold, 1 item component.',fx:s=>{s.gold+=3;s.hull-=4}},
+  {x:16,y:6,sig:'chime',kind:'story',name:'A Bell Under the Sand',text:'A bell rings once beneath the sand, though nothing moves. Far to the south-east, a second chime answers.',fx:s=>s.bell=true},
+  {x:18,y:7,sig:'chime',kind:'realm',name:'Bell-tower of Ys',hidden:true,text:'The tower of Ys rises from the silt, its bell silent and waiting. Relic: Bell of Ys. Codex chapter "The Bell".'},
+  {x:2,y:7,sig:'click',kind:'wreck',name:'Brass diving helmet',text:'Empty. Scratched inside the glass: a map of the Kelp Maze. Chart fragment 1/4.'},
+  {x:12,y:9,sig:'echo',kind:'whale',name:'Old Mother Whale',text:'A whale older than the harbour circles us once, slow and kind. She sings the way down. +10 hull.',fx:s=>{s.hull=Math.min(MAX_HULL,s.hull+10);mapLair()}},
+  {x:4,y:9,sig:'glow',kind:'haven',name:'Pearl grotto',text:'Pearls glow like a second lamp. Lamp refilled.',fx:s=>s.light=MAX_LIGHT}];
+const $=id=>document.getElementById(id),sea=$('sea'),key=(x,y)=>x+','+y,cell=(x,y)=>MAP[y]?.[x];let s;
+const radius=()=>s.light>=6?3:s.light>=3?2:1;
+const lit=(x,y)=>Math.max(Math.abs(x-s.x),Math.abs(y-s.y))<=radius();
+const active=c=>!c.hidden||s.bell;
+function reset(){s={x:8,y:0,light:6,hull:80,gold:4,mapped:new Set,sonar:new Set,pinged:new Set,done:new Set,known:{},bell:false,disc:[],day:1};
+  $('log').innerHTML='';log('We cast off from the last lit harbour. Below us, the beacon chain is dark.');look();render()}
+function log(t){$('log').insertAdjacentHTML('afterbegin',`<p><b>Day ${s.day}.</b> ${t}</p>`)}
+function look(){for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(lit(x,y))s.mapped.add(key(x,y))}
+function mapLair(){for(let x=0;x<COLS;x++)for(const y of[ROWS-2,ROWS-1])s.sonar.add(key(x,y))}
+function fog(x,y){return lit(x,y)?'lit':s.mapped.has(key(x,y))?'mapped':s.sonar.has(key(x,y))?'sonar':'unseen'}
+function contactHtml(c,i){if(!active(c))return'';const seen=lit(c.x,c.y)||s.mapped.has(key(c.x,c.y));
+  if(s.done.has(i))return`<span class="done">${KIND[c.kind][0]}</span>`;
+  if(seen)return`<span class="seen">${KIND[c.kind][0]}</span>`;
+  if(s.pinged.has(i))return`<span class="blip">${s.known[c.sig]?SIG[c.sig][0]:'?'}</span>`;return''}
+function render(){sea.innerHTML='';
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const ch=cell(x,y),el=document.createElement('div'),adj=Math.abs(x-s.x)+Math.abs(y-s.y)===1&&ch!=='#';
+    el.className=`c t-${TERRAIN[ch]} f-${fog(x,y)}${adj?' adj':''}`;const i=C.findIndex(c=>c.x===x&&c.y===y);
+    el.innerHTML=x===s.x&&y===s.y?'<span class="ship">🛟</span>':i>=0?contactHtml(C[i],i):ch==='>'||ch==='<'?(ch==='>'?'›':'‹'):'';
+    el.onmouseenter=()=>info(x,y,i);if(adj)el.onclick=()=>move(x-s.x,y-s.y);sea.appendChild(el)}
+  $('light').textContent=`${s.light}/${MAX_LIGHT}`;$('lightBar').style.width=s.light/MAX_LIGHT*100+'%';
+  $('hull').textContent=`${s.hull}/${MAX_HULL}`;$('hullBar').style.width=s.hull/MAX_HULL*100+'%';$('gold').textContent=s.gold;
+  $('codex').innerHTML=Object.entries(SIG).map(([k,[ic,n]])=>`<div><span class="sig">${s.known[k]?ic:'?'} ${n}</span><span class="mute">${s.known[k]?[...s.known[k]].map(t=>KIND[t][1]).join(', '):'unknown'}</span></div>`).join('');
+  $('discN').textContent=`${s.disc.length}/4`;if(s.disc.length)$('disc').innerHTML=s.disc.join('<br>')}
+function info(x,y,i){const c=C[i],el=$('info');
+  if(cell(x,y)==='X'){el.innerHTML='<h3>🐙 The Kraken\'s Maw</h3>The way down. Descend when you are ready: exploring the zone is optional.';return}
+  if(!c||!active(c)||fog(x,y)==='unseen'&&!s.pinged.has(i)){el.innerHTML=`<h3>${TERRAIN[cell(x,y)]==='kelp'?'Kelp':fog(x,y)==='unseen'?'Dark water':'Open water'}</h3><span class="mute">${cell(x,y)==='k'?'Hides contacts from sonar. Only light finds them.':cell(x,y)==='>'||cell(x,y)==='<'?'A current carries you along.':'Nothing heard here.'}</span>`;return}
+  const seen=lit(x,y)||s.mapped.has(key(x,y));
+  el.innerHTML=seen?`<h3>${KIND[c.kind][0]} ${c.name}</h3>${KIND[c.kind][1]}${s.done.has(i)?' · <span class="mute">visited</span>':''}`:
+    `<h3 class="sig">${s.known[c.sig]?SIG[c.sig][0]:'?'} ${SIG[c.sig][1]}</h3>Sounds like ${SIG[c.sig][2]}.<br><span class="mute">${s.known[c.sig]?'Heard before: '+[...s.known[c.sig]].map(t=>KIND[t][1]).join(' or '):'Never identified. Go and see.'}</span>`}
+function move(dx,dy){let nx=s.x+dx,ny=s.y+dy;if(!cell(nx,ny)||cell(nx,ny)==='#')return;
+  if(cell(nx,ny)==='X'){if(confirm("Descend into the Kraken's Maw? The zone's exploration ends."))log('We descend. Tentacles rise from the dark. (Boss fight starts here.)');return}
+  const step={'>':1,'<':-1};while(step[cell(nx,ny)]&&cell(nx+step[cell(nx,ny)],ny)&&cell(nx+step[cell(nx,ny)],ny)!=='#')nx+=step[cell(nx,ny)];
+  s.x=nx;s.y=ny;look();const i=C.findIndex(c=>c.x===nx&&c.y===ny&&active(c));if(i>=0&&!s.done.has(i))resolve(i);render()}
+function resolve(i){const c=C[i];s.day++;s.done.add(i);(s.known[c.sig]??=new Set).add(c.kind);c.fx?.(s);log(c.text);
+  if(c.kind==='landmark'||c.kind==='realm'||c.kind==='whale'||c.kind==='story')s.disc.push(`${KIND[c.kind][0]} ${c.name}`)}
+function ping(){if(s.light<1){log('The lamp is too dim to power the sonar.');return}s.light--;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++)if(Math.hypot(x-s.x,y-s.y)<=PING_R)s.sonar.add(key(x,y));
+  C.forEach((c,i)=>{if(active(c)&&cell(c.x,c.y)!=='k'&&Math.hypot(c.x-s.x,c.y-s.y)<=PING_R)s.pinged.add(i)});render();
+  const r=document.createElement('div'),w=sea.clientWidth/COLS;r.className='ring';
+  r.style.cssText=`left:${(s.x+.5)*w}px;top:${(s.y+.5)*w}px;--r:${PING_R*2*w}px;transform:translate(-50%,-50%)`;sea.appendChild(r)}
+const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();ping()}else if(KEYS[e.key]){e.preventDefault();move(...KEYS[e.key])}});
+$('ping').onclick=ping;$('reset').onclick=reset;reset();
+</script></body></html>

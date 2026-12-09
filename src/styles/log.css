@@ -1,0 +1,140 @@
+/* Captain's Log: a two-page parchment book over the battle view. Colours and fonts are tokens in the first block only. */
+:root {
+  --log-page-top: #efe2c1;
+  --log-page-mid: #dcc795;
+  --log-page-low: #c8ae79;
+  --log-page-bg: linear-gradient(170deg, var(--log-page-top), var(--log-page-mid) 60%, var(--log-page-low));
+  --log-page-edge: #8c6d3f;
+  --log-brass: #b8893a;
+  --log-brass-hi: #f2cc6b;
+  --log-brass-dark: #5c4420;
+  --log-button-ink: #0d1418;
+  --log-ink: #3b2a18;
+  --log-ink-soft: rgba(59, 42, 24, 0.45);
+  --log-hatch-ink: rgba(59, 42, 24, 0.3);
+  --log-pick: #8a2b1d;
+  --log-pick-wash: rgba(138, 43, 29, 0.1);
+  --log-spine: rgba(60, 40, 15, 0.45);
+  --log-shade: rgba(20, 15, 10, 0.25);
+  --log-shadow: 0 10px 40px #000, inset 0 0 40px rgba(120, 80, 30, 0.35);
+  --log-glow: 0 0 10px var(--log-brass-hi);
+  --log-font-ui: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  --log-font-hand: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive;
+  --log-font-emoji: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+  --log-fs-xs: 11px;
+  --log-fs-s: 13px;
+  --log-fs-m: 15px;
+  --log-fs-l: 19px;
+  --log-fs-route: 10px;
+  --log-fs-glyph: 20px;
+  --log-sp-2: 8px;
+  --log-sp-4: 18px;
+  --log-radius: 9px 4px 9px 4px;
+}
+
+.modal.log-book {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 94vw);
+  height: min(640px, 90vh);
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  background: var(--log-page-bg);
+  border: 3px solid var(--log-brass-dark);
+  border-radius: 6px;
+  box-shadow: var(--log-shadow);
+  color: var(--log-ink);
+  font-family: var(--log-font-ui);
+}
+.modal.log-book::after {
+  content: '';
+  position: absolute;
+  left: 44.4%;
+  top: 0;
+  bottom: 0;
+  width: 26px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, var(--log-spine), transparent);
+  pointer-events: none;
+}
+.log-book .modal__body { display: flex; flex: 1; min-height: 0; margin: 0; padding: 0; }
+
+.log-spread { display: grid; grid-template-columns: 1fr 1.25fr; flex: 1; width: 100%; min-height: 0; }
+
+.log-page { display: flex; flex-direction: column; gap: var(--log-sp-2); min-height: 0; padding: var(--log-sp-4) 26px; overflow: auto; }
+.log-page h2 { margin: 0; padding-bottom: 4px; border-bottom: 1px solid var(--log-ink-soft); font: 600 var(--log-fs-l) var(--log-font-ui); }
+
+.log-date { font-size: var(--log-fs-xs); letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
+.log-entry { font: var(--log-fs-s) / 1.6 var(--log-font-hand); }
+.log-entry p { margin: 0; }
+.log-loot { color: var(--log-pick); }
+.log-question { margin-top: var(--log-sp-2); font: italic var(--log-fs-m) var(--log-font-ui); }
+.log-choices { display: flex; flex-direction: column; gap: 2px; }
+.log-holding { font: var(--log-fs-s) / 1.6 var(--log-font-hand); }
+
+.log-choice {
+  display: flex;
+  align-items: baseline;
+  gap: var(--log-sp-2);
+  width: 100%;
+  padding: 3px 6px;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: inherit;
+  font: var(--log-fs-s) var(--log-font-hand);
+  text-align: left;
+  cursor: pointer;
+}
+.log-choice::before { content: '○'; color: var(--log-pick); }
+.log-choice--on { background: var(--log-pick-wash); }
+.log-choice--picked::before { content: '●'; }
+.log-choice--faded { opacity: 0.35; pointer-events: none; }
+.log-choice__days { margin-left: auto; white-space: nowrap; opacity: 0.6; }
+
+.log-note {
+  min-height: 86px;
+  padding: var(--log-sp-2) 12px;
+  border-left: 3px solid var(--log-pick);
+  background: rgba(255, 250, 235, 0.35);
+  font: var(--log-fs-s) / 1.5 var(--log-font-hand);
+}
+.log-note b { font-family: var(--log-font-ui); }
+.log-note__who { color: var(--log-pick); }
+
+.log-foot { display: flex; justify-content: flex-end; align-items: center; margin-top: auto; }
+.log-close.btn {
+  padding: 6px 14px;
+  background: var(--log-button-ink);
+  border: 1px solid var(--log-brass);
+  border-radius: var(--log-radius);
+  color: var(--log-brass-hi);
+  font: var(--log-fs-s) var(--log-font-ui);
+  cursor: pointer;
+}
+.log-close.btn.btn--primary { border-color: var(--log-brass-hi); box-shadow: var(--log-glow); }
+
+.log-map { flex: 1; width: 100%; min-height: 0; }
+.log-map path, .log-map circle { fill: none; }
+.log-map ellipse { fill: var(--log-shade); }
+.log-map pattern line { stroke: var(--log-hatch-ink); }
+.log-map text { font-family: var(--log-font-hand); fill: var(--log-ink); }
+.log-sketch { fill: none; stroke: var(--log-ink); stroke-width: 1.4; stroke-linecap: round; }
+.log-trail { stroke-dasharray: 1 5; stroke-width: 2.4; }
+.log-far { opacity: 0.35; stroke-dasharray: 2 6; }
+.log-hatch { stroke: none; }
+.log-label { font-size: var(--log-fs-route); }
+.log-glyph { font: var(--log-fs-glyph) var(--log-font-emoji); filter: grayscale(1) sepia(1) contrast(1.6) brightness(0.55); }
+
+.log-route { cursor: pointer; transition: opacity 0.25s; }
+.log-route__hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; }
+.log-route__line { fill: none; stroke: var(--log-ink); stroke-width: 1.6; stroke-dasharray: 7 5; transition: stroke 0.25s; }
+.log-route--on .log-route__line { stroke: var(--log-pick); stroke-width: 3; stroke-dasharray: none; }
+.log-route--faded { opacity: 0.15; }
+
+@media (max-width: 760px) {
+  .log-spread { grid-template-columns: 1fr; }
+  .modal.log-book::after { display: none; }
+}

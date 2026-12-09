@@ -21,7 +21,8 @@ import { Fx } from './fx';
 import { hexToScreen, TILT, type Point } from './layout';
 import type { Scene } from './scene';
 import { TEAM_COLOR } from './unitArt';
-import { UnitView } from './unitView';
+import { ensureUnitView } from './unitViews';
+import type { UnitView } from './unitView';
 
 const DEATH_FADE = 0.45;
 /** Where hits and projectiles land on a unit, in native pixels above its feet (scale 1). */
@@ -56,6 +57,12 @@ export class BattleView {
     scene.onTick((dt) => this.frame(dt));
   }
 
+  /** Deck mode: the ship's deck replaces the cave ground under the same units and HUD. Idempotent. */
+  setDeck(on: boolean): void {
+    this.scene.setDeck(on);
+    this.board.setGroundVisible(!on);
+  }
+
   /** The board is only shown on the game screen; menus show the bare backdrop. */
   setVisible(visible: boolean): void {
     this.board.container.visible = visible;
@@ -87,14 +94,7 @@ export class BattleView {
   }
 
   private ensure(key: string, defId: string, enemy: boolean, star: number): UnitView {
-    let view = this.views.get(key);
-    if (!view) {
-      const traits = this.content.units.get(defId).traits.map((id) => this.content.traits.get(id));
-      view = new UnitView(this.scene, this.content.units.get(defId), enemy, star, traits);
-      this.views.set(key, view);
-      this.scene.units.addChild(view.container);
-    }
-    return view;
+    return ensureUnitView(this.views, this.scene, this.content, key, defId, enemy, star);
   }
 
   /**

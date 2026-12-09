@@ -5,6 +5,7 @@ import { mixHex } from '../../utils/color';
 import { makeCanvas } from '../color';
 import { hexToScreen, TILT, type BoardLayout } from '../layout';
 import { TEAM_COLOR } from '../unitArt';
+import { hash } from './hash';
 import { rampOf, toneOf } from './ramp';
 
 const SQRT3 = Math.sqrt(3);
@@ -18,12 +19,6 @@ const MOSS_SHARE = 0.06;
 const SPECKLE = 0.08;
 const CRACK_SHARE = 0.35;
 const BLACK = '#000000';
-
-const hash = (a: number, b: number): number => {
-  let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b, 0xc2b2ae35);
-  h ^= h >>> 15;
-  return (h >>> 0) / 4294967296;
-};
 
 interface Hit {
   col: number;

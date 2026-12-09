@@ -1,11 +1,15 @@
 // Every CSS class the UI code applies, defined once. The stylesheets in src/styles use the same names.
 
+import { CABIN_CLASSES } from './cabinClasses';
+import { LOG_CLASSES } from './logClasses';
+
 export const Cls = {
   // Generic components
   Btn: 'btn',
   BtnPrimary: 'btn--primary',
   BtnSmall: 'btn--small',
   BtnActive: 'btn--active',
+  ...CABIN_CLASSES,
   Panel: 'panel',
   PanelTitle: 'panel__title',
   Divider: 'divider',
@@ -31,6 +35,8 @@ export const Cls = {
   ModalTitle: 'modal__title',
   ModalBody: 'modal__body',
   ModalActions: 'modal__actions',
+  // Captain's log (book modal over the battle view)
+  ...LOG_CLASSES,
   ModalActionsStacked: 'modal__actions--stacked',
   ModalCards: 'modal__cards',
   ModalHero: 'modal__hero',

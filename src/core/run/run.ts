@@ -12,6 +12,7 @@ import { combineInventory, equipItem, moveItemBetweenUnits, unequipItem } from '
 import { addToPlan, clearPlan, movePlanSlot, removeFromPlan } from '../plan';
 import { moveUnit, type SlotRef } from '../roster';
 import { buyUnit, createPool, reroll, sellUnit, toggleLock } from '../shop';
+import { chooseHeading } from './headings';
 import { buildSetup } from './loadout';
 import { gainAugment, gainUnit } from './offers';
 import { advanceRound, beginRound, resolveRound, withRng, type RoundReport } from './rounds';
@@ -57,6 +58,7 @@ function createState(content: Content, seed: number, unlocked: readonly string[]
     flags: {},
     route,
     waves,
+    heading: null,
     stories: scheduleStories(content, route, waves, rng.fork('stories')),
     chapter: 0,
     overrides: [],
@@ -196,6 +198,11 @@ export class Run {
     }
   }
 
+  /** Sails the open route choice (0 is the planned course). Does not change the phase. */
+  chooseHeading(index: number): CommandResult {
+    return this.done(chooseHeading(this.state, this.content, index) ? OK : fail(FailReason.Invalid));
+  }
+
   /** True when a story lets the player sail past this round's wave without a fight. */
   canSkipFight(): boolean {
     const isBoss = waveFor(this.state, this.content).kind === WaveKind.Boss;
@@ -204,6 +211,7 @@ export class Run {
 
   /** Ends the plan phase and returns the combat to step, or null when the wave is skipped. */
   startCombat(): CombatSim | null {
+    if (this.state.phase === Phase.Plan && this.state.heading) chooseHeading(this.state, this.content, 0);
     if (this.state.phase !== Phase.Plan) return null;
     if (this.canSkipFight()) {
       delete this.state.flags[RunFlag.SkipWave];

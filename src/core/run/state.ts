@@ -85,6 +85,22 @@ export interface RunStats {
   chaptersSeen: string[];
 }
 
+/** One way the ship can sail for the next leg. waveIds[k] is fought on legRounds[k]. */
+export interface HeadingOption {
+  worldId: string;
+  waveIds: string[];
+  /** Stories whose next beat falls in this leg and whose world anchor matches worldId. */
+  storyIds: string[];
+  /** The UI hides the world name ("the chart is blank here"). */
+  uncharted: boolean;
+}
+
+/** An open route choice. Option 0 is always the course planned at run creation. */
+export interface HeadingOffer {
+  legRounds: number[];
+  options: HeadingOption[];
+}
+
 export interface RunState {
   seed: number;
   rngState: { shop: number; loot: number; combat: number; events: number };
@@ -112,6 +128,8 @@ export interface RunState {
   /** World id and wave id chosen for each round when the run was created. */
   route: string[];
   waves: string[];
+  /** The route choice open for the next leg, or null when the ship is not at a leg start. */
+  heading: HeadingOffer | null;
   stories: StoryProgress[];
   /** Highest spine chapter reached this run (0 = none). */
   chapter: number;

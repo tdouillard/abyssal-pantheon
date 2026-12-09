@@ -9,6 +9,7 @@ import { Team, type CombatResult } from '../combat/types';
 import { addGold, addXp, augmentSum, hullDamage, roundIncome, updateStreak, type IncomeBreakdown } from '../economy';
 import { grantCompleted, grantComponents } from '../items';
 import { rollShop } from '../shop';
+import { offerHeading } from './headings';
 import { offerAugments, offerDrift } from './offers';
 import { applyOutcomes } from './outcomes';
 import { overrideFor, roundInfo, totalRounds, waveFor } from './route';
@@ -39,6 +40,7 @@ export function beginRound(state: RunState, content: Content): void {
   const info = roundInfo(content, state.roundIndex);
   if (!info) return;
   state.pending = [];
+  state.heading = null;
   withRng(state, 'events', (rng) => {
     if (info.def.interlude === InterludeKind.Augment) state.pending.push(offerAugments(state, content, info.stageIndex, rng));
     if (info.def.interlude === InterludeKind.Drift) state.pending.push(offerDrift(state, content, info.stageIndex, rng));
@@ -47,6 +49,7 @@ export function beginRound(state: RunState, content: Content): void {
   if (!state.shop.locked) withRng(state, 'shop', (rng) => rollShop(state, content, rng));
   state.shop.locked = false;
   state.shop.freeRerolls = augmentSum(state, content, AugmentEffectKind.FreeRerolls);
+  state.heading = withRng(state, 'events', (rng) => offerHeading(state, content, rng));
   state.phase = state.pending.length > 0 ? Phase.Choice : Phase.Plan;
 }
 

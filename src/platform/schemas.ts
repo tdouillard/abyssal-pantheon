@@ -64,6 +64,13 @@ export const runSchema = z.object({
   flags: z.record(z.string(), z.object({ value: z.number(), untilRound: z.number(), ref: z.string().optional() })),
   route: ids,
   waves: ids,
+  heading: z
+    .object({
+      legRounds: z.array(int),
+      options: z.array(z.object({ worldId: z.string(), waveIds: ids, storyIds: ids, uncharted: z.boolean() })),
+    })
+    .nullable()
+    .default(null),
   stories: z.array(
     z.object({ storyId: z.string(), beatRounds: z.array(int), progress: int, picks: z.record(z.string(), int), carrierUid: int.nullable(), done: z.boolean() }),
   ),

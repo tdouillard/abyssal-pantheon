@@ -44,6 +44,28 @@ export function toggle(el: Element, cls: Cls, on: boolean): void {
   el.classList.toggle(cls, on);
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+export interface SvgProps {
+  cls?: ReadonlyArray<Cls | string | false | null | undefined> | Cls;
+  attrs?: Record<string, string | number>;
+  text?: string;
+  /** Listeners by event name, e.g. { pointerenter: () => ... }. */
+  on?: Readonly<Record<string, () => void>>;
+}
+
+/** Creates an SVG element in the SVG namespace, with the same props and children rules as `h`. */
+export function svgEl<T extends SVGElement = SVGElement>(tag: string, props: SvgProps = {}, ...children: Child[]): T {
+  const el = document.createElementNS(SVG_NS, tag) as T;
+  const classes = typeof props.cls === 'string' ? [props.cls] : (props.cls ?? []);
+  for (const cls of classes) if (cls) el.classList.add(cls);
+  if (props.text !== undefined) el.textContent = props.text;
+  for (const [name, value] of Object.entries(props.attrs ?? {})) el.setAttribute(name, String(value));
+  for (const [name, handler] of Object.entries(props.on ?? {})) el.addEventListener(name, handler);
+  append(el, ...children);
+  return el;
+}
+
 /** Image element for a generated portrait. */
 export function img(src: string, cls: Cls, alt: string): HTMLImageElement {
   const el = h('img', { cls, attrs: { alt, draggable: 'false' } });

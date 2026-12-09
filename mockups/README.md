@@ -14,6 +14,9 @@ In this repository:
 - `pixel-detail/index.html`: **approved** art direction. 640x360 native, units about 64 px in a 112x112 frame, 8 facings, paint-then-reduce backdrop. `src/render/pixel/` implements it.
 - `round-board/index.html`, `round-dock/index.html`, `team-planner/index.html`: **approved** round readability pass. Always-on segmented HP and mana bars with item and trait icons, larger 2★/3★ units with auras, attack-range highlight on selection, item remove and unit-to-unit item moves; bench above the shop, sell zone on the shop, cost-coloured shop cards with trait icons, owned and planned (❤) highlights, next-round gold preview, turn timer off by default; full codex and team planner (9-unit plan on a 7×4 board, live traits, usable during combat). Unit portraits in `portraits/` are exported from the game's shop crop (`render/unitArt.ts`).
 
+- `ship-cabin/index.html` + `log.html`: **approved** voyage layer. The cabin lobby (window onto the board on deck, captain's log on the desk, heading pin), the log book with the sketch map and heading choice, and the deck frames (`deck-plan.png`, `deck-clean.png`) captured from the real game with only the ground swapped. Implemented in `src/ui/game/cabin.ts`, `voyageView.ts`, `captainLog.ts`, `sketchMap.ts` and `src/render/pixel/deck*.ts`.
+- `sea-chart/index.html` (node map) and `sonar-descent/index.html` (free-roam sonar cross-section): **rejected** explorations, kept for reference. The node graph survives only as the hidden heading options behind the log.
+
 ## Deviations from the approved references
 
 - The dock height is scaled to the viewport height rather than fixed. Everything else follows "Single dock".

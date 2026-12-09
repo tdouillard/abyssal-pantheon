@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ship Cabin · lobby between fights</title>
+<!-- Mockup: the cabin lobby. The board is seen through the observation window; the captain's log lies on the desk.
+     Final look: pixel-art cabin at 640x360 (brass, worn wood, lamp light) with the live board rendered into the window. -->
+<style>
+:root{
+  --ui-parchment:#e8d9b5;--ui-brass:#b8893a;--ui-brass-hi:#f2cc6b;--ui-brass-dark:#5c4420;--ui-ink:#0d1418;--ui-rune-glow:#5ff2e0;
+  --font-ui:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;--font-hand:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;
+  --font-emoji:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;--fs-xs:11px;--fs-s:13px;--fs-m:15px;--fs-l:19px;
+  --radius-frame:9px 4px 9px 4px;--wood-1:#2b1a0d;--wood-2:#21140a;--wood-seam:#120a04;--wood-desk:#4a2e16;--wood-desk-edge:#6b4422;
+  --leather:#6e2a1c;--leather-dark:#41170e;--lamp:#ffd27a;--glass-tint:rgba(20,90,110,.14);--page:linear-gradient(170deg,#efe2c1,#dcc795 60%,#c8ae79);
+  --zoom-ms:600ms;
+}
+*{box-sizing:border-box}body{margin:0;height:100vh;display:grid;place-items:center;background:#000;font-family:var(--font-ui);color:var(--ui-parchment)}
+#game{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;overflow:hidden}
+.layer{position:absolute;inset:0;transition:transform var(--zoom-ms) ease-in,opacity var(--zoom-ms)}
+/* Cabin */
+#cabin{background:repeating-linear-gradient(90deg,var(--wood-1) 0 64px,var(--wood-2) 64px 66px,var(--wood-seam) 66px 68px);transform-origin:50% 40%}
+#cabin.zoom{transform:scale(2.4);opacity:0;pointer-events:none}
+.beam{position:absolute;left:0;right:0;top:0;height:6%;background:linear-gradient(var(--wood-2),var(--wood-seam));box-shadow:0 6px 14px #000}
+.post{position:absolute;top:0;bottom:24%;width:6%;background:linear-gradient(90deg,var(--wood-seam),var(--wood-1) 40%,var(--wood-seam));box-shadow:0 0 18px #000}
+.post.l{left:3%}.post.r{right:3%}
+#window{position:absolute;left:12%;right:12%;top:10%;bottom:27%;border-radius:50% 50% 6px 6px/42% 42% 6px 6px;border:12px solid var(--ui-brass-dark);
+  outline:3px solid var(--ui-brass);box-shadow:0 0 0 14px var(--wood-seam),inset 0 0 50px #000;overflow:hidden;cursor:pointer;transition:box-shadow .2s}
+#window::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.14) 0 18%,transparent 18% 26%,rgba(255,255,255,.06) 26% 30%,transparent 30%),var(--glass-tint)}
+#window:hover{box-shadow:0 0 0 14px var(--wood-seam),0 0 40px rgba(95,242,224,.45),inset 0 0 50px #000}
+.rivets{position:absolute;left:calc(12% - 9px);right:calc(12% - 9px);top:calc(10% - 9px);bottom:calc(27% - 9px);border:4px dotted var(--ui-brass-hi);
+  border-radius:50% 50% 8px 8px/42% 42% 8px 8px;opacity:.55;pointer-events:none}
+/* Deck captures: the real game frame with only the ground swapped (stone tiles + cave -> planks, chalk hexes, sea) */
+#window::before{content:'';position:absolute;inset:0;background:url(deck-clean.png) 50% 40%/118% auto;image-rendering:pixelated}
+#fightHot{position:absolute;right:1%;bottom:0;width:9%;height:5%;cursor:pointer;border-radius:6px}#fightHot:hover{box-shadow:0 0 16px var(--ui-rune-glow)}
+.title{position:absolute;top:7.6%;left:50%;transform:translateX(-50%);text-align:center;font:var(--fs-l) var(--font-ui);color:var(--ui-brass-hi);text-shadow:0 2px 2px #000}
+.deckline{padding:1px 12px;background:#0d1418;border-radius:4px}.title small{display:block;font:var(--fs-s) var(--font-hand);color:var(--ui-parchment)}
+#arrive{background:url(battle.png) center/cover;opacity:0;pointer-events:none;transition:opacity 900ms}#arrive.on{opacity:1;pointer-events:auto}
+#arrive .title{top:40%;padding:10px 24px;background:rgba(13,20,24,.85);border:1px solid var(--ui-brass);border-radius:var(--radius-frame)}
+/* Desk */
+.desk{position:absolute;left:0;right:0;bottom:0;height:27%;background:linear-gradient(var(--wood-desk-edge) 0 5%,var(--wood-desk) 5%,var(--wood-2));
+  box-shadow:0 -6px 20px #000}
+.desk::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 30% 90% at 78% 30%,rgba(255,210,122,.28),transparent 70%)}
+#log{position:absolute;left:38%;bottom:3%;width:24%;height:20%;transform:rotate(-2.5deg);cursor:pointer;
+  background:linear-gradient(160deg,var(--leather),var(--leather-dark));border:3px solid var(--ui-brass-dark);border-radius:4px 10px 10px 4px;
+  box-shadow:6px 8px 0 #0008,inset 10px 0 0 var(--leather-dark);display:grid;place-items:center;text-align:center;transition:transform .2s}
+#log:hover{transform:rotate(-2.5deg) translateY(-6px)}
+#log h2{margin:0;font:600 clamp(14px,2vw,28px) var(--font-ui);color:var(--ui-brass-hi);letter-spacing:.08em;text-shadow:0 2px 0 #000}
+.ribbon{position:absolute;right:18%;bottom:-18%;width:5%;height:34%;background:var(--ui-rune-glow);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+#seal{position:absolute;right:-4%;top:-10%;padding:2px 8px;font:var(--fs-xs) var(--font-hand);color:var(--ui-ink);background:var(--lamp);border-radius:10px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 14px var(--lamp)}}
+.prop{position:absolute;font:clamp(20px,3vw,40px) var(--font-emoji);filter:drop-shadow(0 4px 0 #0008)}
+#pin{position:absolute;left:4%;top:44%;width:16%;padding:8px 10px;transform:rotate(-4deg);background:var(--page);color:var(--ui-ink);
+  font:var(--fs-s)/1.4 var(--font-hand);box-shadow:4px 6px 0 #0008;border-radius:2px}
+#pin.warn{outline:2px solid var(--lamp);animation:pulse 1.4s infinite}
+.hint{position:absolute;left:50%;transform:translateX(-50%);padding:4px 12px;font:var(--fs-s) var(--font-ui);background:rgba(13,20,24,.85);
+  border:1px solid var(--ui-brass);border-radius:var(--radius-frame);pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap}
+#window:hover~.hint.w,#log:hover~.hint.l{opacity:1}.hint.w{top:66%}.hint.l{bottom:30%}
+.status{position:absolute;top:1.2%;left:50%;transform:translateX(-50%);font:var(--fs-m) var(--font-ui);color:var(--ui-brass-hi);text-shadow:0 2px 2px #000;white-space:nowrap}
+/* Board view (the existing game screen) */
+#board{background:url(deck-plan.png) center/cover;image-rendering:pixelated;opacity:0;pointer-events:none;transform:scale(.6)}
+#board.on{opacity:1;pointer-events:auto;transform:none}
+#back{position:absolute;left:1%;bottom:20%;font:var(--fs-s) var(--font-ui);background:var(--ui-ink);color:var(--ui-brass-hi);
+  border:1px solid var(--ui-brass);border-radius:var(--radius-frame);padding:5px 14px;cursor:pointer}
+#logLayer{display:none}#logLayer.on{display:block}#logLayer iframe{width:100%;height:100%;border:0}
+</style></head><body>
+<div id="game">
+  <div id="cabin" class="layer">
+    <div class="beam"></div><div class="post l"></div><div class="post r"></div>
+    <div class="status">Round 1-3 won · Sunlit Shallows · Hull 100/100 · 🪙 4</div>
+    <div id="window" title="Look out at the board (B)"></div><div class="rivets"></div>
+    <div class="hint w">🔭 Look out at the board · shop, bench, positions (B)</div>
+    <div id="pin" class="warn">⚓ No heading set.<br>Open the log to choose where we steer.</div>
+    <div class="desk">
+      <div class="prop" style="left:22%;top:22%">🪶</div><div class="prop" style="left:75%;top:4%">🏮</div><div class="prop" style="left:84%;top:30%">🧭</div>
+    </div>
+    <div id="log"><h2>CAPTAIN'S<br>LOG</h2><div class="ribbon"></div><div id="seal">new entry</div></div>
+    <div class="hint l">📖 Open the captain's log (L)</div>
+  </div>
+  <div id="board" class="layer">
+    <div class="title deckline"><small>On deck · next fight: unknown waters, heading <span class="hd">not set</span></small></div>
+    <button id="back">⬑ Back to the cabin (Esc)</button><div id="fightHot" title="Fight! The ship makes landfall"></div></div>
+  <div id="arrive" class="layer"><div class="title">Day 4 · The fog parts<small>The crew leaps from the deck onto the fight site.</small></div></div>
+  <div id="logLayer" class="layer"><iframe src="log.html?embed" title="Captain's log"></iframe></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const toBoard=()=>{$('cabin').classList.add('zoom');$('board').classList.add('on')};
+const toCabin=()=>{$('cabin').classList.remove('zoom');$('board').classList.remove('on');$('logLayer').classList.remove('on')};
+const openLog=()=>{$('logLayer').classList.add('on');$('seal').style.display='none'};
+$('window').onclick=toBoard;$('back').onclick=toCabin;$('log').onclick=openLog;
+addEventListener('keydown',e=>{if(e.key==='Escape')toCabin();if(e.key==='b')toBoard();if(e.key==='l')openLog()});
+addEventListener('message',e=>{$('logLayer').classList.remove('on');if(!e.data?.heading)return;
+  $('pin').classList.remove('warn');$('pin').innerHTML=`⚓ Heading:<br>${e.data.heading}`;document.querySelector('.hd').textContent=e.data.heading});
+$('fightHot').onclick=()=>$('arrive').classList.add('on');$('arrive').onclick=()=>{$('arrive').classList.remove('on');toCabin()};
+</script></body></html>
