@@ -4,7 +4,9 @@ import { COMBAT } from '../config/combat';
 import { FEEL } from '../config/feel';
 import type { Content } from '../core/content';
 import { statusGlyphs, tweenedPoint, vitalsOf, type Tween } from './battleSync';
-import { DAMAGE_TINT, DEFAULT_HAZARD, dangerTint, HAZARD_TINT, HEAL, MISS, SHIELD } from './fxPalette';
+import { handleArenaEvent, type ArenaTarget } from './arenaEvents';
+import { DyingUnits } from './dyingUnits';
+import { DAMAGE_TINT, HEAL, MISS, SHIELD } from './fxPalette';
 import type { CombatSim } from '../core/combat/sim';
 import { EventKind, Team, type CombatEvent, type CombatUnit, type UnitSpec } from '../core/combat/types';
 import type { BoardSlot } from '../core/run/state';
@@ -30,18 +32,20 @@ export class BattleView {
   readonly board = new BoardView();
   readonly fx: Fx;
   private views = new Map<string, UnitView>();
-  private dying: Array<{ view: UnitView; left: number; total: number }> = [];
+  private readonly dying = new DyingUnits();
   private tweens = new Map<number, Tween>();
   private sim: CombatSim | null = null;
   private tickProgress = 0;
   private speed = 1;
   private readonly feel = new Feel();
+  private readonly arena: ArenaTarget;
 
   constructor(
     private readonly scene: Scene,
     private readonly content: Content,
   ) {
     this.fx = new Fx(scene);
+    this.arena = { board: this.board, fx: this.fx, feel: this.feel, scene, pointOf: (id) => this.pointOf(id) };
     scene.board.addChild(this.board.container);
     scene.fx.addChild(this.fx.container);
     this.setVisible(false);
@@ -72,8 +76,7 @@ export class BattleView {
   private clearViews(): void {
     this.views.forEach((view) => view.destroy());
     this.views.clear();
-    this.dying.forEach(({ view }) => view.destroy());
-    this.dying = [];
+    this.dying.clear();
     this.tweens.clear();
     this.fx.clear();
     this.board.clearTelegraphs();
@@ -211,7 +214,7 @@ export class BattleView {
       case EventKind.Death:
         return this.handleDeath(event.id);
       default:
-        return this.handleArena(event, sim, seconds);
+        return handleArenaEvent(this.arena, event, sim, seconds);
     }
   }
 
@@ -235,31 +238,7 @@ export class BattleView {
       const plan = view.beginDeath();
       if (plan) this.fx.bits(plan);
       const total = view.deathSeconds(DEATH_FADE);
-      this.dying.push({ view, left: total, total });
-    }
-  }
-
-  /** Board-wide events: hazards, boss telegraphs and phases, and Tide Power. */
-  private handleArena(event: CombatEvent, sim: CombatSim, seconds: (ticks: number) => number): void {
-    switch (event.kind) {
-      case EventKind.Telegraph:
-        this.board.addTelegraph(event.hexes, seconds(event.ticks), sim.sim.boss ? dangerTint() : (HAZARD_TINT[event.hazardId] ?? DEFAULT_HAZARD));
-        if (sim.sim.boss) this.scene.pulseBoss();
-        return;
-      case EventKind.Hazard:
-        for (const hex of event.hexes) this.fx.burst(hexToScreen(this.scene.layout, hex), HAZARD_TINT[event.hazardId] ?? DEFAULT_HAZARD, 1.1);
-        this.feel.addTrauma(sim.sim.boss ? FEEL.shake.traumaPerBossSlam : FEEL.shake.traumaPerHit);
-        return;
-      case EventKind.Phase:
-        this.scene.pulseBoss();
-        this.feel.addTrauma(FEEL.shake.traumaPerBossSlam);
-        return;
-      case EventKind.TidePower:
-        for (const unit of sim.units.filter((entry) => entry.alive)) this.fx.burst(this.pointOf(unit.id), toNumber(TEAM_COLOR.player), 1.6);
-        this.feel.addTrauma(FEEL.shake.traumaPerHit);
-        return;
-      default:
-        return;
+      this.dying.add(view, total);
     }
   }
 
@@ -289,14 +268,7 @@ export class BattleView {
     if (!sim) this.paintBoard();
     const speed = sim ? this.speed : 1;
     this.views.forEach((view) => view.update(dt, speed));
-    this.dying = this.dying.filter((entry) => {
-      entry.left -= dt;
-      entry.view.setDeathProgress(1 - Math.max(0, entry.left) / entry.total);
-      entry.view.update(dt, speed);
-      if (entry.left > 0) return true;
-      entry.view.destroy();
-      return false;
-    });
+    this.dying.update(dt, speed);
     this.fx.update(dt);
     this.board.update(dt, this.scene.layout);
   }

@@ -2,6 +2,26 @@
 
 A PvE-only deep-sea auto chess game in the style of Teamfight Tactics and Dota Auto Chess. You are a Tide Captain descending through three depth zones. Each round pits your board against a sea wave, an elite, or a boss. It runs in the browser and can be packaged for Steam.
 
+## Screenshots
+
+Planning on Sunlit Shallows, with the bench, shop and dock visible:
+
+![Planning phase on Sunlit Shallows](docs/screenshots/battle-plan.png)
+
+Mid-battle, with trait chips, Hull, and the sea wave on the board:
+
+![Live combat on Sunlit Shallows](docs/screenshots/battle-mid.png)
+
+Jormungandr, the World-Serpent (Hadal Trench boss), with the phase bar and Next Coil Crush timer:
+
+![Jormungandr boss fight](docs/screenshots/boss-jormungandr-fight.png)
+
+A story choice in Coral Necropolis, with the speaker portrait and the Backlog button:
+
+![Story choice scene](docs/screenshots/story-choices.png)
+
+Regenerate them with `npm run dev` running, then the steps in [Regenerate screenshots](#regenerate-screenshots).
+
 Design: [docs/DESIGN.md](docs/DESIGN.md). Story spine: [docs/STORY-SPINE.md](docs/STORY-SPINE.md). Art QA report: [docs/ART-REPORT.md](docs/ART-REPORT.md). Code layout and how to add content: [ARCHITECTURE.md](ARCHITECTURE.md). Agent instructions: [AGENTS.md](AGENTS.md).
 
 ## Requirements
@@ -42,6 +62,16 @@ Before you release:
 4. Electron and electron-builder versions are pinned as caret ranges in `desktop/package.json`. Confirm the installed `steamworks.js` API (`achievement.activate`, `cloud.writeFile`) against its README before shipping.
 
 Packaged output goes to `desktop/out/`, which is git-ignored.
+
+## Regenerate screenshots
+
+The capture script drives the dev server with `playwright-core` and a local Chrome or Edge. It writes to `docs/screenshots/` at 1280×720.
+
+```bash
+npx tsx scripts/capture-shots/states.ts <outDir>     # saved-run states for each shot
+PW=<path to playwright-core> BROWSER=<path to chrome or msedge> \
+  STATES=<outDir> node scripts/capture-shots/capture.mjs
+```
 
 ## Tests and checks
 

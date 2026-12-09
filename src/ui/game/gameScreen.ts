@@ -18,7 +18,8 @@ import { DragManager } from '../components/drag';
 import { closeModal, modalOpen } from '../components/overlay';
 import { applyZoneTokens, type AppContext, type Screen } from '../context';
 import { h } from '../dom';
-import { Action, SHOP_ACTIONS } from '../input';
+import type { Action } from '../input';
+import { routeAction } from './actionRouter';
 import { BoardCells } from './boardCells';
 import { openGameMenu } from './runSettings';
 import { openChoice } from './choices';
@@ -257,22 +258,13 @@ export class GameScreen implements Screen, GameCommands {
   private onAction(action: Action): void {
     // Open modals own Cancel; otherwise Esc would swap a pending story or augment choice for the run menu.
     if (modalOpen()) return;
-    const sellTarget = this.drag.selection;
-    const map: Partial<Record<Action, () => void>> = {
-      [Action.Reroll]: () => this.reroll(),
-      [Action.BuyXp]: () => this.buyXp(),
-      [Action.Lock]: () => this.lock(),
-      [Action.Fight]: () => (this.nextIn > 0 ? (this.nextIn = 0.01) : this.fight()),
-      [Action.Speed]: () => this.cycleSpeed(),
-      [Action.Tide]: () => this.tidePower(),
-      [Action.Cancel]: () => (this.profile.isOpen ? this.profile.close() : this.drag.selection ? this.drag.clearSelection() : this.menu()),
-      [Action.Inspect]: () => this.profile.openFocused(this.drag.selection),
-      [Action.Sell]: () => sellTarget?.kind === PayloadKind.Unit && this.command(this.run.sell(sellTarget.uid), Sfx.Sell),
-    };
-    const shopSlot = SHOP_ACTIONS.indexOf(action);
-    if (shopSlot >= 0) this.buy(shopSlot);
-    map[action]?.();
-    if (action === Action.Sell) this.drag.clearSelection();
+    routeAction(action, { game: this, drag: this.drag, profile: this.profile, pressFight: () => this.pressFight() });
+  }
+
+  /** A press during the short pause after a result skips the pause; otherwise it starts the fight. */
+  private pressFight(): void {
+    if (this.nextIn > 0) this.nextIn = 0.01;
+    else this.fight();
   }
 
   private frame(dt: number): void {
