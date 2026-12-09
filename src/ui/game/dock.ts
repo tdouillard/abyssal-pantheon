@@ -1,6 +1,7 @@
-// The single bottom dock: gold and XP, bench (9), shop (5), reroll, XP, lock and fight.
+// The single bottom dock: bench row above the shop row, gold and XP, reroll, lock and fight.
 import { BOARD, COPIES_PER_STAR, ECONOMY } from '../../config/balance';
 import { xpToNext } from '../../core/economy';
+import { plannedDefIds } from '../../core/plan';
 import { unitCap, Zone } from '../../core/roster';
 import type { Run } from '../../core/run/run';
 import { canManage, ownedUnits, Phase, type UnitInstance } from '../../core/run/state';
@@ -15,6 +16,8 @@ import { onInspect } from '../components/inspect';
 import type { AppContext } from '../context';
 import { itemIcon, unitTooltip } from '../tooltips';
 import { h, img, replace, toggle } from '../dom';
+import { GoldPreview } from './goldPreview';
+import { shopCardFace, traitChip } from './shopCard';
 import { DropZone, PayloadKind, type GameCommands, type Payload, type Target } from './types';
 
 /** Copies of a 1-star unit that merge into a 2-star. */
@@ -28,7 +31,7 @@ export function unitBadge(ctx: AppContext, unit: UnitInstance): HTMLElement {
 
 export class Dock {
   readonly el: HTMLElement;
-  private readonly gold = h('div', { cls: Cls.Gold });
+  private readonly preview: GoldPreview;
   private readonly level = h('div', { cls: Cls.Level });
   private readonly xp = progressBar();
   private readonly units = h('div', { cls: Cls.Level });
@@ -48,16 +51,19 @@ export class Dock {
     private readonly drag: DragManager<Payload, Target>,
     private readonly commands: GameCommands,
   ) {
+    this.preview = new GoldPreview(ctx);
     this.rerollBtn = button('', () => commands.reroll(), { small: true });
     this.xpBtn = button('', () => commands.buyXp(), { small: true });
     this.lockBtn = button('', () => commands.lock(), { small: true });
-    this.fightBtn = button(t('hud.fight'), () => commands.fight(), { primary: true });
+    this.fightBtn = button('', () => commands.fight(), { primary: true });
     drag.target(this.sell);
-    const middle = h('div', { cls: Cls.DockMiddle }, this.bench, this.shop, this.sell);
+    // The sell overlay covers only the shop row: selling is a shop-side drop, the bench has none.
+    const middle = h('div', { cls: Cls.DockMiddle }, this.bench, h('div', { cls: Cls.DockShop }, this.shop, this.sell));
+    const econ = h('div', { cls: Cls.DockEcon }, this.preview.el, this.level, this.xp.el, this.units);
     this.el = h(
       'div',
       { cls: Cls.Dock },
-      h('div', { cls: Cls.DockEcon }, this.gold, this.level, this.xp.el, this.units),
+      econ,
       middle,
       h('div', { cls: Cls.DockActions }, this.rerollBtn, this.xpBtn, this.lockBtn, this.fightBtn),
     );
@@ -75,7 +81,7 @@ export class Dock {
     const state = this.run.state;
     const planning = state.phase === Phase.Plan;
     const shopping = canManage(state);
-    this.gold.textContent = `🪙 ${state.gold}`;
+    this.preview.update(state, this.ctx.content);
     const need = xpToNext(state.level);
     this.level.textContent = t('hud.level', { n: state.level });
     this.xp.set(need ? state.xp : 1, need ?? 1, need ? t('hud.xp', { xp: state.xp, need }) : t('hud.xpMax'));
@@ -85,6 +91,7 @@ export class Dock {
     this.lockBtn.textContent = state.shop.locked ? `🔒 ${t('hud.unlock')}` : `🔓 ${t('hud.lock')}`;
     toggle(this.lockBtn, Cls.BtnActive, state.shop.locked);
     [this.rerollBtn, this.xpBtn, this.lockBtn].forEach((btn) => (btn.disabled = !shopping));
+    this.fightBtn.textContent = this.ctx.settings.planTimer ? t('hud.fight') : t('hud.ready');
     this.fightBtn.disabled = !planning;
     this.renderBench();
     this.renderShop();
@@ -95,6 +102,13 @@ export class Dock {
     const counts = new Map<string, number>();
     for (const unit of ownedUnits(this.run.state)) if (unit.star === 1) counts.set(unit.defId, (counts.get(unit.defId) ?? 0) + 1);
     return new Set([...counts].filter(([, n]) => n === COPIES_FOR_MERGE - 1).map(([id]) => id));
+  }
+
+  /** Copies owned per unit id, across every star. */
+  private copies(): Map<string, number> {
+    const counts = new Map<string, number>();
+    for (const unit of ownedUnits(this.run.state)) counts.set(unit.defId, (counts.get(unit.defId) ?? 0) + 1);
+    return counts;
   }
 
   /** Full-body sprite standing on the bench shelf, with star pips and item icons. */
@@ -111,6 +125,7 @@ export class Dock {
       {},
       sprite.canvas,
       h('span', { cls: Cls.BenchStars, text: '★'.repeat(unit.star) }),
+      h('span', { cls: Cls.BenchTraits }, ...def.traits.map((id) => traitChip(this.ctx.content, id))),
       h('span', { cls: Cls.BenchItems }, ...unit.items.map((id) => itemIcon(this.ctx.content.items.get(id)))),
     );
   }
@@ -160,8 +175,9 @@ export class Dock {
 
   private renderShop(): void {
     const state = this.run.state;
-    const owned = new Set(ownedUnits(state).map((unit) => unit.defId));
+    const copies = this.copies();
     const ready = this.mergeReady();
+    const planned = plannedDefIds(state);
     [...this.shop.children].forEach((node, slot) => {
       const card = node as HTMLButtonElement;
       const id = state.shop.slots[slot];
@@ -172,22 +188,15 @@ export class Dock {
         return;
       }
       const def = this.ctx.content.units.get(id);
+      const price = unitPrice(state, this.ctx.content, id);
+      const info = { id, price, owned: copies.get(id) ?? 0, upgrade: ready.has(id), planned: planned.has(id) };
       card.classList.add(costClass(def.cost));
-      toggle(card, Cls.ShopOwned, owned.has(id));
-      toggle(card, Cls.ShopMerge, ready.has(id));
+      toggle(card, Cls.ShopOwned, info.owned > 0);
+      toggle(card, Cls.ShopMerge, info.upgrade);
+      toggle(card, Cls.ShopPlanned, info.planned);
       card.disabled = !canManage(state);
-      card.setAttribute('aria-label', t('aria.shopCard', { name: text.unit(id), n: unitPrice(state, this.ctx.content, id) }));
-      replace(
-        card,
-        img(unitPortrait(def, PORTRAIT_BG), Cls.Portrait, text.unit(id)),
-        h(
-          'span',
-          { cls: Cls.ShopText },
-          h('span', { cls: Cls.ShopName, text: text.unit(id) }),
-          h('span', { cls: Cls.ShopTraits, text: def.traits.map(text.trait).join(' · ') }),
-          h('span', { cls: Cls.Gold, text: `🪙 ${unitPrice(state, this.ctx.content, id)}` }),
-        ),
-      );
+      card.setAttribute('aria-label', t('aria.shopCard', { name: text.unit(id), n: price }));
+      replace(card, ...shopCardFace(this.ctx.content, def, info));
     });
   }
 }

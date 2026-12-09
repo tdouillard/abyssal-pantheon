@@ -4,6 +4,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ui-ink
 #app { position: fixed; inset: 0; }
 button { font: inherit; color: inherit; }
 .hidden { display: none !important; }
+/* Scrollbars blend into the panels: thin brass thumb, dark track, no arrow buttons. */
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
+::-webkit-scrollbar { width: var(--scroll-w); height: var(--scroll-w); }
+::-webkit-scrollbar-track { background: var(--scroll-track); border-radius: var(--scroll-w); }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 1px solid rgba(242, 204, 107, 0.25); border-radius: var(--scroll-w); }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; background: transparent; }
 :focus-visible { outline: 2px solid var(--ui-rune-glow); outline-offset: 2px; box-shadow: var(--glow-rune); }
 
 /* Buttons: brass plate with an engraved edge. */

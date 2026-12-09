@@ -43,6 +43,11 @@ export function traitStatuses(state: RunState, content: Content): TraitStatus[] 
     seen.add(unit.defId);
     for (const trait of unitTraits(unit, content)) counts.set(trait, (counts.get(trait) ?? 0) + 1);
   }
+  return statusesFromCounts(counts, content);
+}
+
+/** Tier status per trait from raw counts, sorted with reached tiers first. Traits with no entry are left out. */
+export function statusesFromCounts(counts: ReadonlyMap<string, number>, content: Content): TraitStatus[] {
   const statuses = [...counts.entries()].map(([traitId, count]): TraitStatus => {
     const trait = content.traits.get(traitId);
     const tierIndex = trait.tiers.reduce((best, tier, index) => (count >= tier.count ? index : best), -1);

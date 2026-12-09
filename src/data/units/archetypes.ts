@@ -125,6 +125,7 @@ export function shopUnit(
   return {
     id,
     role: UnitRole.Shop,
+    archetype: arch,
     cost,
     traits,
     stats: { ...archStats(arch, cost), ...options.stats },

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abyssal Pantheon · Round board mockup</title>
+<style>
+:root{
+  --ui-parchment:#e8d9b5; --ui-brass:#b8893a; --ui-brass-hi:#f2cc6b; --ui-brass-dark:#5c4420; --ui-coral:#d9614e; --ui-ink:#0d1418; --ui-ink-2:#18242b; --ui-ink-3:#22303a; --ui-rune-glow:#5ff2e0; --team-player:#35e0c8; --team-enemy:#ff4d5e; --good:#6fd08c; --bad:#ff7a6b; --mana:#7fc8ff; --tone-life:#6fd08c; --tone-mana:#5fd4ff; --tone-shield:#bfe7ff; --pip-off:#2a3138;
+  --cost-1:#9aa5ad; --cost-2:#6fd08c; --cost-3:#4fa3ff; --cost-4:#c13cff; --cost-5:#f2cc6b;
+  --zone-top:#1e3b5c; --zone-mid:#0c1a2b; --zone-base:#05070d; --zone-accent-a:#39ff9e; --zone-accent-b:#c13cff;
+  --font-display:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif; --font-emoji:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;
+  --frame-border:2px solid var(--ui-brass); --radius-frame:9px 4px 9px 4px; --panel-bg:linear-gradient(160deg,rgba(24,36,43,.94),rgba(13,20,24,.96)); --glow-rune:0 0 10px rgba(95,242,224,.55);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--zone-top) 0%,var(--zone-mid) 55%,var(--zone-base) 100%);color:var(--ui-parchment);font-family:var(--font-display)}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel-bg);border-bottom:var(--frame-border)}
+h1{margin:0;font-size:18px;font-weight:normal;color:var(--ui-brass-hi)}
+h2{margin:0 0 8px;font-size:15px;font-weight:normal;color:var(--ui-brass-hi)}
+.hint,.muted{color:#9fb0b8;font-size:13px}
+button{font:inherit;color:var(--ui-parchment);background:var(--panel-bg);border:var(--frame-border);border-radius:var(--radius-frame);padding:5px 10px;cursor:pointer}
+button[aria-pressed="true"]{color:var(--ui-rune-glow);box-shadow:var(--glow-rune)}
+main{display:grid;grid-template-columns:1fr 280px;gap:14px;padding:14px}
+.frame{background:var(--panel-bg);border:var(--frame-border);border-radius:var(--radius-frame);padding:12px}
+#boardPanel{height:calc(100vh - 90px);display:grid;place-items:center}
+#board{position:relative}
+
+/* Pointy-top hexes, odd rows shoved right by half a hex. ::before = outline, ::after = inset fill. Siblings, not clipped. */
+.cell{position:absolute;width:var(--hex);height:calc(var(--hex)*1.1547)}
+.cell::before,.cell::after{content:"";position:absolute;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.cell::before{inset:0}
+.cell::after{inset:2px}
+.cell.foe::before{background:#4a2a33}
+.cell.foe::after{background:#191a21}
+.cell.ally::before{background:#1f4a48}
+.cell.ally::after{background:#131f24}
+.cell.in-range::before{background:var(--ui-rune-glow)}
+.cell.in-range::after{background:#1d4a4a}
+.cell.sel::before{background:var(--ui-brass-hi)}
+.cell.sel::after{background:#3a3424}
+.divider{position:absolute;left:0;right:0;height:2px;height:2px;background:linear-gradient(90deg,transparent,var(--ui-brass-hi),transparent);z-index:5;pointer-events:none}
+.marker{display:none;position:absolute;left:50%;top:calc(var(--hex)*0.714);width:calc(var(--hex)*0.42);height:calc(var(--hex)*0.42);margin:calc(var(--hex)*-0.21) 0 0 calc(var(--hex)*-0.21);border:2px dashed var(--team-enemy);border-radius:50%;box-shadow:0 0 8px rgba(255,77,94,.7)}
+.cell.target .marker{display:block}
+.body,.marker{z-index:1}
+
+.body{position:absolute;left:50%;top:calc(var(--hex)*0.714);width:calc(var(--hex)*0.46);height:calc(var(--hex)*0.46);margin:calc(var(--hex)*-0.23) 0 0 calc(var(--hex)*-0.23);border-radius:50%;border:2px solid;background:radial-gradient(circle,color-mix(in srgb,var(--cc) 40%,#0d1418),#0d1418);overflow:hidden;font-family:var(--font-emoji);transition:transform .2s}
+.body.p{border-color:var(--team-player)}
+.body.e{border-color:var(--team-enemy)}
+.cell.sel .body{border-color:var(--ui-rune-glow);box-shadow:var(--glow-rune)}
+.body.dead{filter:grayscale(1);opacity:.35}
+.body img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block}
+.phead{display:flex;gap:10px;align-items:center}
+.phead img{width:48px;height:48px;flex:none;object-fit:cover;image-rendering:pixelated;border:var(--frame-border);border-radius:var(--radius-frame);background:var(--ui-ink)}
+.phead p{margin:0}
+.aura2{box-shadow:0 0 10px 3px rgba(214,226,234,.6)}
+.aura3{animation:pulse 1.6s ease-in-out infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 8px 2px rgba(242,204,107,.4)}to{box-shadow:0 0 22px 8px rgba(242,204,107,.95)}}
+
+.overlay{position:absolute;left:50%;top:0;width:calc(var(--hex)*0.86);margin-left:calc(var(--hex)*-0.43);display:flex;flex-direction:column;gap:max(1px,calc(var(--hex)*0.02));z-index:2}
+.items{height:calc(var(--hex)*0.2);display:flex;justify-content:center;gap:1px}
+.item{width:calc(var(--hex)*0.2);height:calc(var(--hex)*0.2);line-height:calc(var(--hex)*0.2);font-size:calc(var(--hex)*0.16);text-align:center;font-family:var(--font-emoji);background:rgba(13,20,24,.92);border:1px solid var(--ui-brass);border-radius:3px;cursor:grab;touch-action:none;user-select:none}
+.bar{position:relative;overflow:hidden;background:rgba(5,7,13,.92);border:1px solid #000;box-shadow:0 0 0 1px rgba(232,217,181,.25)}
+.bar.hp{height:max(6px,calc(var(--hex)*0.1))}
+.bar.mp{height:max(4px,calc(var(--hex)*0.06))}
+.fill{position:absolute;top:0;bottom:0;left:0;transition:width .4s}
+.hp .fill{background:var(--tone-life)}
+.mp .fill{background:var(--mana)}
+.shield{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,rgba(191,231,255,.9) 0 2px,rgba(191,231,255,.45) 2px 4px)}
+.tick{position:absolute;top:0;bottom:0;width:1px;background:rgba(5,7,13,.9)}
+.mp .tick{width:2px}
+.pips{position:absolute;left:50%;top:calc(var(--hex)*0.9);transform:translateX(-50%);z-index:3;font-size:max(8px,calc(var(--hex)*0.13));line-height:1;color:var(--ui-brass-hi);text-shadow:0 0 2px #000;white-space:nowrap}
+.pips .off{color:var(--pip-off)}
+.chips{position:absolute;left:50%;top:calc(var(--hex)*1.04);transform:translateX(-50%);display:flex;gap:2px;z-index:2}
+.chip{width:max(12px,calc(var(--hex)*0.18));height:max(12px,calc(var(--hex)*0.18));border-radius:50%;border:1px solid;background:var(--ui-ink);font-size:max(8px,calc(var(--hex)*0.13));line-height:1;text-align:center;font-family:var(--font-emoji)}
+
+.ghost{position:fixed;width:38px;height:38px;margin:-19px 0 0 -19px;display:grid;place-items:center;font-size:22px;font-family:var(--font-emoji);background:rgba(13,20,24,.9);border:var(--frame-border);border-radius:var(--radius-frame);box-shadow:var(--glow-rune);pointer-events:none;z-index:50}
+.inv-row{display:flex;align-items:center;gap:8px;padding:6px;margin-bottom:6px;background:rgba(13,20,24,.7);border:1px solid var(--ui-brass-dark);border-radius:6px;cursor:grab;touch-action:none;user-select:none}
+.slot{width:30px;height:30px;display:grid;place-items:center;font-size:18px;font-family:var(--font-emoji);border:1px solid var(--ui-brass);border-radius:6px;background:var(--ui-ink)}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.list li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--ui-brass-dark)}
+.list li .name{flex:1}
+.list button{font-size:12px;padding:2px 6px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;padding:8px 16px;background:var(--panel-bg);border:var(--frame-border);color:var(--bad);transition:.2s;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Abyssal Pantheon · Round board</h1>
+  <span class="hint">Click a unit for range and items. Drag items from the inventory or from a unit's head.</span>
+  <button id="combat" aria-pressed="false">Combat: Off</button>
+</header>
+<main>
+  <section class="frame" id="boardPanel"><div id="board"></div></section>
+  <aside>
+    <div class="frame"><h2>Item inventory</h2><div id="inv"></div></div>
+    <div class="frame" id="panel" style="margin-top:14px"></div>
+  </aside>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let HEX = 56;
+const MAX_ITEMS = 3;
+const rowH = () => HEX * Math.sqrt(3) / 2;
+const ARCH = { Tank:[700,90,1], Bruiser:[650,80,1], Fighter:[550,60,1], Marksman:[450,70,4], Mage:[450,70,4], Support:[500,80,3] };
+const STAR = [0, 1, 1.8, 3.24];
+const TR = { Tidecaller:['🌊','#35C8E0'], Abyssal:['🦑','#8A5CF0'], 'Coral Guard':['🪸','#FF7E6B'], Storm:['⚡','#F2D24B'], Spirit:['👻','#9AD8FF'], 'Mechanical Diver':['⚙️','#D9A441'], Leviathankin:['🐋','#4FA3A0'], Siren:['🎶','#FF6F91'], 'Drowned Knight':['⚓','#8FA3B8'], 'Ancient Serpent':['🐍','#39D98A'] };
+const ITEM = { cutlass:['Rusted Cutlass','🗡️'], rod:['Pearl Rod','🪄'], plate:['Shell Plate','🐚'], heart:['Whale Heart','❤️'], cloak:['Kelp Cloak','🌿'], tear:['Tide Tear','💧'], pike:['Storm Pike','🔱'] };
+// c/r = offset column/row; t = p (player) or e (enemy); st = stars
+const COST = { 'Reef Warden': 1, 'Kelp Stalker': 1, 'Tide Acolyte': 1, 'Coral Knight': 2, 'Storm Caller': 2, 'Harpooner': 2, 'Sea Witch': 3, 'Coral Shaper': 3, 'Drowned Captain': 3, 'Deep Seer': 4 };
+const portrait = n => `portraits/${n.toLowerCase().replace(/[^a-z]+/g, '-')}.png`;
+const UNITS = [
+  { n:'Reef Warden', ic:'🦀', t:'p', ar:'Tank', st:1, tr:['Coral Guard','Tidecaller'], c:1, r:4, items:['heart'], sh:0, mp:20 },
+  { n:'Kelp Stalker', ic:'🐍', t:'p', ar:'Fighter', st:1, tr:['Abyssal','Ancient Serpent'], c:5, r:4, items:[], sh:0, mp:0 },
+  { n:'Coral Knight', ic:'🪸', t:'p', ar:'Tank', st:2, tr:['Coral Guard','Drowned Knight'], c:3, r:4, items:[], sh:200, mp:30 },
+  { n:'Tide Acolyte', ic:'🧜', t:'p', ar:'Mage', st:1, tr:['Tidecaller','Spirit'], c:2, r:6, items:[], sh:0, mp:40 },
+  { n:'Harpooner', ic:'🎣', t:'p', ar:'Marksman', st:1, tr:['Abyssal','Mechanical Diver'], c:1, r:7, items:[], sh:0, mp:10 },
+  { n:'Sea Witch', ic:'🧙', t:'p', ar:'Mage', st:3, tr:['Abyssal','Ancient Serpent'], c:4, r:6, items:['pike','cloak','tear'], sh:0, mp:55 },
+  { n:'Deep Seer', ic:'🔮', t:'e', ar:'Mage', st:1, tr:['Tidecaller','Abyssal'], c:4, r:1, items:[], sh:0, mp:30 },
+  { n:'Storm Caller', ic:'⚡', t:'e', ar:'Mage', st:1, tr:['Storm','Tidecaller'], c:1, r:1, items:[], sh:0, mp:10 },
+  { n:'Drowned Captain', ic:'⚓', t:'e', ar:'Fighter', st:1, tr:['Drowned Knight','Storm'], c:5, r:2, items:[], sh:0, mp:0 },
+  { n:'Coral Shaper', ic:'🐠', t:'e', ar:'Support', st:1, tr:['Coral Guard','Spirit'], c:2, r:2, items:[], sh:0, mp:40 },
+];
+for (const u of UNITS) { u.max = ARCH[u.ar][0] * STAR[u.st]; u.mpMax = ARCH[u.ar][1]; u.rg = ARCH[u.ar][2]; u.hp = u.max; }
+const SNAP = UNITS.map(u => [u.hp, u.mp, u.sh]);
+let INV = ['cutlass', 'rod', 'plate', 'tear'];
+let sel = null, combat = false, timer = 0, toastTimer = 0, drag = null, suppressClick = false;
+
+const pct = (v, m) => Math.max(0, Math.min(100, v / m * 100)) + '%';
+// Offset (odd-r, pointy-top) to cube; the max axis difference is the hex distance.
+const cube = (c, r) => { const x = c - (r - (r & 1)) / 2, z = r; return [x, -x - z, z]; };
+const dist = (a, b) => { const p = cube(a.c, a.r), q = cube(b.c, b.r); return Math.max(...p.map((v, i) => Math.abs(v - q[i]))); };
+
+function bar(kind, max, step, val, shield) {
+  let ticks = '';
+  for (let k = step; k < max; k += step) ticks += `<i class="tick" style="left:${k / max * 100}%"></i>`;
+  const sh = shield ? `<i class="shield" style="left:${pct(val, max)};width:${pct(Math.min(shield, max - val), max)}"></i>` : '';
+  return `<div class="bar ${kind}"><i class="fill" style="width:${pct(val, max)}"></i>${sh}${ticks}</div>`;
+}
+
+function unitHtml(u, i) {
+  const aura = u.st === 2 ? 'aura2' : u.st === 3 ? 'aura3' : '';
+  const scale = [1, 1, 1.25, 1.5][u.st];
+  const items = u.items.map(id => `<span class="item" data-drag data-src="unit" data-idx="${i}" data-item="${id}" title="${ITEM[id][0]}">${ITEM[id][1]}</span>`).join('');
+  const chips = u.tr.map(t => `<span class="chip" title="${t}" style="border-color:${TR[t][1]}">${TR[t][0]}</span>`).join('');
+  return `<div class="body ${u.t} ${aura}" style="transform:scale(${scale});--cc:var(--cost-${COST[u.n]})"><img src="${portrait(u.n)}" draggable="false" alt="${u.n}"></div>`
+    + `<div class="overlay"><div class="items">${items}</div>${bar('hp', u.max, 100, u.hp, u.sh)}${bar('mp', u.mpMax, 20, u.mp, 0)}</div>`
+    + `<div class="pips">${'★'.repeat(u.st)}<span class="off">${'★'.repeat(3 - u.st)}</span></div>`
+    + `<div class="chips">${chips}</div>`;
+}
+
+function cellHtml(c, r) {
+  const i = UNITS.findIndex(u => u.c === c && u.r === r);
+  const u = UNITS[i];
+  const S = sel == null ? null : UNITS[sel];
+  const inR = S && S !== u && dist(S, { c, r }) <= S.rg;
+  const side = r < 4 ? 'foe' : 'ally';
+  const cls = ['cell', side, inR ? 'in-range' : '', sel === i ? 'sel' : '', inR && u && u.t === 'e' ? 'target' : ''].join(' ');
+  const x = c * HEX + (r % 2) * HEX / 2, y = r * rowH();
+  const attrs = `data-cell="${c},${r}"` + (u ? ` data-u="${i}"` : '');
+  return `<div class="${cls}" style="left:${x}px;top:${y}px" ${attrs}>${u ? unitHtml(u, i) : ''}<i class="marker"></i></div>`;
+}
+
+function panelHtml() {
+  if (sel == null) return '<h2>Unit</h2><p class="muted">Select a unit to show its attack range and items.</p>';
+  const u = UNITS[sel];
+  const rows = u.items.map(id => `<li><span class="slot">${ITEM[id][1]}</span><span class="name">${ITEM[id][0]}</span><button data-rm="${id}">✕ remove</button></li>`).join('');
+  return `<div class="phead"><img src="${portrait(u.n)}" draggable="false" alt="${u.n}"><div><h2>${u.n} ${'★'.repeat(u.st)}</h2><p class="muted">${u.ar} · range ${u.rg} · ${u.hp}/${u.max} HP · ${u.mp}/${u.mpMax} mana</p></div></div>`
+    + `<ul class="list">${rows || '<li class="muted">No items. Drop one here from the inventory.</li>'}</ul>`;
+}
+
+function renderAll() {
+  let h = '';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 7; c++) h += cellHtml(c, r);
+  $('#board').innerHTML = `<i class="divider" style="top:${4 * rowH() - 1}px"></i>` + h;
+  $('#inv').innerHTML = INV.map((id, i) => `<div class="inv-row" data-drag data-src="inv" data-idx="${i}" data-item="${id}"><span class="slot">${ITEM[id][1]}</span><span>${ITEM[id][0]}</span></div>`).join('');
+  $('#panel').innerHTML = panelHtml();
+}
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1200);
+}
+
+function takeItem(u, id) { const k = u.items.indexOf(id); if (k >= 0) u.items.splice(k, 1); }
+function isFull(u) { if (u.items.length < MAX_ITEMS) return false; toast('Full: 3 items max'); return true; }
+
+function drop(d, at) {
+  const cell = at?.closest('[data-cell]');
+  let tgt = cell && cell.dataset.u != null ? +cell.dataset.u : null;
+  if (tgt == null && at?.closest('#panel')) tgt = sel;
+  const ok = tgt != null && UNITS[tgt].t === 'p';
+  if (d.src === 'inv') {
+    if (!ok || isFull(UNITS[tgt])) return;
+    UNITS[tgt].items.push(d.item);
+    INV.splice(d.idx, 1);
+  } else {
+    const from = UNITS[d.idx];
+    if (at?.closest('#inv')) { takeItem(from, d.item); INV.push(d.item); }
+    else if (ok && tgt !== d.idx) {
+      if (isFull(UNITS[tgt])) return;
+      takeItem(from, d.item);
+      UNITS[tgt].items.push(d.item);
+    } else return;
+  }
+  renderAll();
+}
+
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-drag]');
+  drag = { x: e.clientX, y: e.clientY, el, moved: false, ghost: null };
+  suppressClick = false;
+  if (el) Object.assign(drag, { src: el.dataset.src, idx: +el.dataset.idx, item: el.dataset.item });
+});
+
+document.addEventListener('pointermove', e => {
+  if (!drag || !drag.el) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
+    drag.moved = true;
+    drag.ghost = document.createElement('div');
+    drag.ghost.className = 'ghost';
+    drag.ghost.textContent = ITEM[drag.item][1];
+    document.body.append(drag.ghost);
+  }
+  if (drag.moved) { drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px'; }
+});
+
+document.addEventListener('pointerup', e => {
+  const d = drag;
+  drag = null;
+  if (!d) return;
+  d.ghost?.remove();
+  if (!d.moved) return;
+  suppressClick = true;
+  drop(d, document.elementFromPoint(e.clientX, e.clientY));
+});
+
+// Selection runs on click, so a tap without movement always selects and never starts a drag.
+document.addEventListener('click', e => {
+  if (suppressClick) return;
+  const cell = e.target.closest('[data-cell]');
+  if (!cell) return;
+  const i = cell.dataset.u == null ? null : +cell.dataset.u;
+  if (i == null) sel = null;
+  else if (UNITS[i].t === 'p') sel = sel === i ? null : i;
+  renderAll();
+});
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]');
+  if (!b || sel == null) return;
+  takeItem(UNITS[sel], b.dataset.rm);
+  INV.push(b.dataset.rm);
+  renderAll();
+});
+
+// Preview only: updates bar widths in place so the CSS transitions animate.
+function updateBars(i) {
+  const el = document.querySelector(`[data-u="${i}"]`);
+  if (!el) return;
+  const u = UNITS[i];
+  el.querySelector('.bar.hp .fill').style.width = pct(u.hp, u.max);
+  el.querySelector('.bar.mp .fill').style.width = pct(u.mp, u.mpMax);
+  const sh = el.querySelector('.bar.hp .shield');
+  if (sh) { sh.style.left = pct(u.hp, u.max); sh.style.width = pct(Math.min(u.sh, u.max - u.hp), u.max); }
+  el.querySelector('.body').classList.toggle('dead', u.hp <= 0);
+}
+
+function tickCombat() {
+  const i = Math.floor(Math.random() * UNITS.length), u = UNITS[i];
+  if (u.hp > 0) u.hp = Math.max(0, u.hp - (30 + Math.floor(Math.random() * 90)));
+  u.sh = Math.max(0, u.sh - 30);
+  u.mp = u.mp + 8 + Math.floor(Math.random() * 16);
+  if (u.mp >= u.mpMax) u.mp = 0;
+  updateBars(i);
+}
+
+$('#combat').addEventListener('click', () => {
+  combat = !combat;
+  const b = $('#combat');
+  b.setAttribute('aria-pressed', String(combat));
+  b.textContent = combat ? 'Combat: On' : 'Combat: Off';
+  clearInterval(timer);
+  if (combat) timer = setInterval(tickCombat, 600);
+  else { UNITS.forEach((u, i) => { [u.hp, u.mp, u.sh] = SNAP[i]; }); renderAll(); }
+});
+
+function fitBoard() {
+  const p = $('#boardPanel');
+  HEX = Math.max(40, Math.floor(Math.min((p.clientWidth - 40) / 7.5, (p.clientHeight - 40) / 7.3)));
+  document.documentElement.style.setProperty('--hex', HEX + 'px');
+  const b = $('#board');
+  b.style.width = HEX * 7.5 + 'px';
+  b.style.height = rowH() * 7 + HEX * 2 / Math.sqrt(3) + 'px';
+  renderAll();
+}
+window.addEventListener('resize', fitBoard);
+fitBoard();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Unit profile window (approved mockup: mockups/unit-profile): side panel or centred modal with the
 // animated sprite, traits, stats with bonuses, ability by star, items and a sell button.
-import { MERGE } from '../../config/balance';
+import { BOARD, MERGE } from '../../config/balance';
 import { ProfileLayout } from '../../config/settings';
 import type { Effect } from '../../core/content/effects';
 import { StatKey, type Stats } from '../../core/content/stats';
@@ -14,12 +14,13 @@ import { t, text } from '../../i18n';
 import { AnimState, Facing, UnitCanvas } from '../../render/unitCanvas';
 import { Attr, Cls, costClass } from '../classes';
 import { button } from '../components/basic';
+import type { DragManager } from '../components/drag';
 import type { AppContext } from '../context';
 import { describeEffect } from '../describe';
 import { h, replace, toggle, type Child } from '../dom';
 import { effectTone, STAT_TONE, TONE_ICON } from '../statLines';
 import { itemIcon, itemTooltip } from '../tooltips';
-import { decodeTarget, PayloadKind, TargetKind, type Payload } from './types';
+import { decodeTarget, PayloadKind, TargetKind, type Payload, type Target } from './types';
 
 const DIRECTIONS = 8;
 const STARS = Array.from({ length: MERGE.maxStar }, (_, i) => i + 1);
@@ -66,6 +67,7 @@ export class UnitProfile {
   constructor(
     private readonly ctx: AppContext,
     private readonly run: Run,
+    private readonly drag: DragManager<Payload, Target>,
     private readonly sell: (uid: number) => void,
   ) {
     this.scrim.addEventListener('click', () => this.close());
@@ -194,13 +196,7 @@ export class UnitProfile {
       );
     });
     const ability = def.ability;
-    const items = [0, 1, 2].map((slot) => {
-      const id = unit.items[slot];
-      const cell = h('div', { cls: Cls.ProfileItem }, id ? itemIcon(content.items.get(id)) : null);
-      if (id) this.ctx.tooltip.attach(cell, () => itemTooltip(content.items.get(id)));
-      else cell.title = t('profile.emptySlot');
-      return cell;
-    });
+    const items = Array.from({ length: BOARD.maxItemsPerUnit }, (_, slot) => this.itemCell(unit, slot));
     return [
       section(t('profile.traits'), ...traits),
       section(t('profile.stats'), h('div', { cls: Cls.ProfileStats }, ...stats)),
@@ -212,6 +208,27 @@ export class UnitProfile {
       ),
       section(t('profile.items'), h('div', { cls: Cls.ProfileItems }, ...items)),
     ];
+  }
+
+  /** One held-item slot: a drag source with a remove button under it, or an empty well. */
+  private itemCell(unit: UnitInstance, slot: number): HTMLElement {
+    const { content } = this.run;
+    const id = unit.items[slot];
+    const well = h('div', { cls: Cls.ProfileItem }, id ? itemIcon(content.items.get(id)) : null);
+    if (!id) {
+      well.title = t('profile.emptySlot');
+      return h('div', { cls: Cls.ProfileItemWrap }, well);
+    }
+    this.ctx.tooltip.attach(well, () => itemTooltip(content.items.get(id)));
+    this.drag.source(well, { kind: PayloadKind.UnitItem, uid: unit.uid, slot }, () => itemIcon(content.items.get(id)));
+    const remove = button('✕', () => this.removeItem(unit.uid, slot), { small: true, title: t('profile.removeItem') });
+    remove.setAttribute('aria-label', t('profile.removeItem'));
+    return h('div', { cls: Cls.ProfileItemWrap }, well, remove);
+  }
+
+  private removeItem(uid: number, slot: number): void {
+    this.run.unequip(uid, slot);
+    this.render();
   }
 
   private footer(unit: UnitInstance): HTMLElement {

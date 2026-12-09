@@ -12,6 +12,7 @@ In this repository:
 - `unit-rig/index.html`: first pixel-art rig test (320x180, 4 facings). Superseded by `pixel-detail`.
 - `unit-profile/index.html`, `bench/index.html`, `item-forge/index.html`: **approved**. Implemented in `src/ui/game/profile.ts`, `dock.ts` (bench) and `itemRail.ts` / `forge.ts`.
 - `pixel-detail/index.html`: **approved** art direction. 640x360 native, units about 64 px in a 112x112 frame, 8 facings, paint-then-reduce backdrop. `src/render/pixel/` implements it.
+- `round-board/index.html`, `round-dock/index.html`, `team-planner/index.html`: **approved** round readability pass. Always-on segmented HP and mana bars with item and trait icons, larger 2★/3★ units with auras, attack-range highlight on selection, item remove and unit-to-unit item moves; bench above the shop, sell zone on the shop, cost-coloured shop cards with trait icons, owned and planned (❤) highlights, next-round gold preview, turn timer off by default; full codex and team planner (9-unit plan on a 7×4 board, live traits, usable during combat). Unit portraits in `portraits/` are exported from the game's shop crop (`render/unitArt.ts`).
 
 ## Deviations from the approved references
 

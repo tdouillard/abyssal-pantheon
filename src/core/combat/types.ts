@@ -22,6 +22,8 @@ export interface UnitSpec {
   readonly immobile?: boolean;
   /** Player roster uid, to map combat results back to owned units. */
   readonly sourceUid?: number;
+  /** Item ids the player unit carries, for the battle view only; no combat rule reads them. */
+  readonly itemIds?: readonly string[];
   readonly partId?: string;
   readonly isCore?: boolean;
 }
@@ -55,6 +57,7 @@ export interface CombatUnit {
   readonly team: Team;
   readonly star: number;
   readonly sourceUid?: number;
+  readonly itemIds: readonly string[];
   readonly partId?: string;
   readonly isCore: boolean;
   readonly isSummon: boolean;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD } from '../../src/config/balance';
 import { mergeAll, Zone } from '../../src/core/roster';
-import { ownedUnits } from '../../src/core/run/state';
+import { ownedUnits, Phase } from '../../src/core/run/state';
 import { ComponentId, UnitId } from '../../src/data/ids';
 import { benchUnit, planRun } from '../helpers';
 
@@ -63,5 +63,16 @@ describe('bench, board and merging', () => {
     const run = planRun();
     benchUnit(run, UnitId.ReefWarden);
     expect(run.move({ zone: Zone.Bench, index: 0 }, { zone: Zone.Board, col: 0, row: BOARD.playerRows }).ok).toBe(false);
+  });
+
+  it('rearranges the bench as often as the player likes during combat', () => {
+    const run = planRun();
+    benchUnit(run, UnitId.ReefWarden);
+    benchUnit(run, UnitId.TideAcolyte);
+    run.state.phase = Phase.Combat;
+    expect(run.move({ zone: Zone.Bench, index: 0 }, { zone: Zone.Bench, index: 5 }).ok).toBe(true);
+    expect(run.move({ zone: Zone.Bench, index: 5 }, { zone: Zone.Bench, index: 1 }).ok).toBe(true);
+    expect(run.state.bench[1]?.defId).toBe(UnitId.ReefWarden);
+    expect(run.move({ zone: Zone.Bench, index: 8 }, { zone: Zone.Bench, index: 2 }).ok).toBe(false);
   });
 });

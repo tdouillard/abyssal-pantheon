@@ -87,9 +87,22 @@ export interface RigLook {
   readonly scale?: number;
 }
 
+/** Stat archetype of a shop unit. Sets its default row in the team planner. */
+export const Archetype = {
+  Tank: 'tank',
+  Bruiser: 'bruiser',
+  Fighter: 'fighter',
+  Marksman: 'marksman',
+  Mage: 'mage',
+  Support: 'support',
+} as const;
+export type Archetype = (typeof Archetype)[keyof typeof Archetype];
+
 export interface UnitDef {
   readonly id: string;
   readonly role: UnitRole;
+  /** Only shop units have one; enemies and summons leave it unset. */
+  readonly archetype?: Archetype;
   /** Shop tier 1 to 5. 0 for units that are never sold. */
   readonly cost: number;
   readonly traits: readonly string[];

@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abyssal Pantheon · Mockup · Single dock</title>
+<style>
+:root{
+  --ui-parchment:#e8d9b5; --ui-brass:#b8893a; --ui-brass-hi:#f2cc6b; --ui-brass-dark:#5c4420;
+  --ui-coral:#d9614e; --ui-ink:#0d1418; --ui-ink-2:#18242b; --ui-ink-3:#22303a;
+  --ui-rune-glow:#5ff2e0; --team-player:#35e0c8; --team-enemy:#ff4d5e; --good:#6fd08c; --bad:#ff7a6b;
+  --mana:#7fc8ff; --pip-off:#2a3138;
+  --cost-1:#9aa5ad; --cost-2:#6fd08c; --cost-3:#4fa3ff; --cost-4:#c13cff; --cost-5:#f2cc6b;
+  --zone-top:#1e3b5c; --zone-mid:#0c1a2b; --zone-base:#05070d;
+  --font-display:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;
+  --font-emoji:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;
+  --frame-border:2px solid var(--ui-brass); --radius-frame:9px 4px 9px 4px;
+  --panel-bg:linear-gradient(160deg,rgba(24,36,43,.94),rgba(13,20,24,.96));
+  --glow-rune:0 0 10px rgba(95,242,224,.55);
+  --shelf-top:#8a6236; --shelf-mid:#5e4229; --shelf-dark:#3d2a1b;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;display:flex;flex-direction:column;gap:10px;padding:10px;font-family:var(--font-display);color:var(--ui-parchment);user-select:none;overflow:hidden;
+  background:radial-gradient(ellipse at 50% -10%,rgba(95,242,224,.16),transparent 60%),linear-gradient(var(--zone-top),var(--zone-mid) 55%,var(--zone-base))}
+button,input{font:inherit;color:var(--ui-parchment)}
+button{background:var(--panel-bg);border:1px solid var(--ui-brass);border-radius:var(--radius-frame);padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--ui-brass-hi);box-shadow:var(--glow-rune)}
+input{width:48px;background:var(--ui-ink);border:1px solid var(--ui-brass-dark);border-radius:4px;padding:2px 4px}
+.frame,.panel{border:var(--frame-border);border-radius:var(--radius-frame);background:var(--panel-bg)}
+.panel{padding:8px;display:flex;flex-direction:column;gap:6px}
+.bar{height:8px;background:var(--pip-off);border-radius:4px;overflow:hidden;border:1px solid var(--ui-brass-dark)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ui-brass),var(--ui-brass-hi));transition:width .3s}
+.small{font-size:12px;opacity:.8}
+/* HUD */
+#hud{display:flex;align-items:center;gap:16px;padding:6px 14px;position:relative}
+.stage b{font-size:22px;color:var(--ui-brass-hi)}
+.hull{display:flex;align-items:center;gap:8px;min-width:220px}
+.hull .bar,.timer .bar{flex:1}
+#hull{color:var(--bad)}
+.timer{display:flex;align-items:center;gap:8px;min-width:220px}
+.sp{flex:1}
+#plan{position:absolute;top:56px;right:120px;width:250px;padding:10px;z-index:30;background:var(--ui-ink)}
+#plan ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+#plan li{display:flex;align-items:center;gap:6px}
+.cdot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.c1{--c:var(--cost-1)} .c2{--c:var(--cost-2)} .c3{--c:var(--cost-3)} .c4{--c:var(--cost-4)} .c5{--c:var(--cost-5)}
+/* Board */
+#stage{flex:1;display:flex;align-items:center;justify-content:center}
+.boardwrap{border:1px dashed var(--ui-brass-dark);border-radius:var(--radius-frame);padding:14px 18px;background:rgba(5,7,13,.35);text-align:center}
+.grid{display:grid;gap:8px;margin-top:8px}
+#board{grid-template-columns:repeat(4,96px)}
+.slot{position:relative;border:2px dashed var(--ui-brass-dark);border-radius:8px;background:rgba(13,20,24,.55);display:flex;align-items:center;justify-content:center}
+#board .slot{width:96px;height:96px}
+.slot.hot{border:2px solid var(--ui-rune-glow);box-shadow:var(--glow-rune)}
+.slot.locked{opacity:.3;background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(184,137,58,.18) 6px 12px)}
+.unit{width:100%;height:100%;border-radius:10px;border:2px solid var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 45%,#0d1418),#0d1418);display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.art{width:56px;height:56px;image-rendering:pixelated;pointer-events:none;user-select:none}
+.pips{color:var(--ui-brass-hi);font-size:11px;letter-spacing:-1px}
+[data-src]{cursor:grab}
+/* Dock */
+#dock{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px;align-items:stretch}
+#econ{width:210px}
+.gold-wrap{position:relative;cursor:help}
+.gold{font-size:20px;color:var(--ui-brass-hi)}
+.next{color:var(--good);font-size:13px;margin-left:6px}
+.tip{display:none;position:absolute;left:100%;bottom:0;padding-left:10px;width:230px;z-index:30}
+.gold-wrap:hover .tip{display:block}
+.box{padding:8px;background:var(--ui-ink);font-size:13px}
+.box div{display:flex;justify-content:space-between}
+.box .sum{border-top:1px solid var(--ui-brass-dark);margin-top:4px;padding-top:4px;color:var(--good)}
+.win{color:var(--good)} .loss{color:var(--bad)}
+#wl{padding:2px 8px}
+.xp span{font-size:13px}
+#shop{flex:1;position:relative;display:flex;gap:8px;justify-content:center;align-items:center;padding:14px 8px 4px}
+.card{position:relative;width:128px;height:132px;padding:6px 4px;border:2px solid var(--c);border-radius:var(--radius-frame);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 45%,#0d1418) 0%,color-mix(in srgb,var(--c) 14%,#0d1418) 50%,#0d1418 100%);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;transition:transform .12s}
+.card:hover{transform:translateY(-3px)}
+.card.planned::after{content:"";position:absolute;left:2px;right:2px;bottom:2px;height:4px;background:var(--ui-coral);border-radius:0 0 6px 2px;box-shadow:0 0 6px var(--ui-coral)}
+.card.owned{animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 4px var(--ui-rune-glow)}50%{box-shadow:0 0 14px var(--ui-rune-glow)}}
+.card.empty{opacity:.35;border-style:dashed;justify-content:center;cursor:default}
+.cost{position:absolute;top:-8px;left:-8px;width:22px;height:22px;border-radius:50%;background:var(--c);color:var(--ui-ink);font-weight:bold;font-size:13px;display:grid;place-items:center}
+.heart{position:absolute;top:4px;right:4px;color:var(--ui-coral);font-size:18px;line-height:1;text-shadow:0 0 4px var(--ui-ink)}
+
+.nm{font-size:12px;white-space:nowrap;background:color-mix(in srgb,var(--c) 40%,var(--ui-ink));border-radius:4px;padding:0 5px}
+.trs{display:flex;gap:3px}
+.tr{position:relative;width:18px;height:18px;border-radius:50%;border:1px solid var(--tc);background:color-mix(in srgb,var(--tc) 35%,var(--ui-ink));font-style:normal;font-family:var(--font-emoji);font-size:10px;display:grid;place-items:center}
+.tr:hover::after{content:attr(data-tip);position:absolute;bottom:120%;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--ui-ink);border:1px solid var(--ui-brass);padding:2px 6px;border-radius:4px;font-family:var(--font-display);font-size:11px;z-index:40}
+.bot{min-height:16px}
+.own{font-size:10px;background:var(--ui-ink);border:1px solid var(--ui-rune-glow);border-radius:8px;padding:0 5px;color:var(--ui-rune-glow)}
+.tag{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:bold;background:var(--ui-brass-hi);color:var(--ui-ink);border-radius:8px;padding:0 6px}
+#sellzone{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(92,68,32,.9);border:2px dashed var(--ui-brass-hi);border-radius:var(--radius-frame);z-index:20;font-size:20px;color:var(--ui-brass-hi)}
+body.dragging #sellzone{display:flex}
+#sellzone.hot{background:rgba(217,97,78,.88);box-shadow:var(--glow-rune)}
+#reroll{width:112px;height:100%;font-size:15px}
+.shelf{background:repeating-linear-gradient(90deg,transparent 0 40px,rgba(0,0,0,.14) 40px 42px),linear-gradient(180deg,var(--shelf-top),var(--shelf-mid) 45%,var(--shelf-dark));border:2px solid var(--ui-brass-dark);border-radius:8px;padding:8px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#bench{display:grid;grid-template-columns:repeat(9,72px);gap:8px}
+#bench .slot{width:72px;height:72px;background:var(--ui-ink);box-shadow:inset 0 3px 6px rgba(0,0,0,.6)}
+.ghost{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;z-index:50;opacity:.88}
+/* Overlays */
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);padding:6px 14px;background:var(--ui-ink);border:var(--frame-border);border-radius:var(--radius-frame);opacity:0;transition:opacity .2s;pointer-events:none;z-index:70}
+#toast.on{opacity:1}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:60}
+.modal{width:400px;padding:18px;background:var(--ui-ink);display:flex;flex-direction:column;gap:12px}
+.modal label{display:flex;gap:8px;align-items:flex-start;line-height:1.3}
+.modal h3{margin:0;color:var(--ui-brass-hi)}
+</style>
+</head>
+<body>
+
+<header id="hud" class="frame">
+  <div class="stage">Stage <b>3-2</b></div>
+  <div class="hull"><span>⚓ Hull</span><b id="hull"></b><div class="bar"><i id="hullfill"></i></div></div>
+  <div class="sp"></div>
+  <div class="timer" id="timer" hidden><span id="timerTxt"></span><div class="bar"><i id="timerfill"></i></div></div>
+  <button id="ready">Ready ▶</button>
+  <button id="planBtn">🧭 Team plan</button>
+  <button id="gear" title="Settings">⚙</button>
+  <div id="plan" class="frame" hidden>
+    <b>Planned team</b> <span class="small">❤ marks these in the shop</span>
+    <ul id="planList"></ul>
+  </div>
+</header>
+
+<main id="stage">
+  <div class="boardwrap">
+    <b>Your board</b> <span class="small" id="capLbl"></span>
+    <div class="grid" id="board"></div>
+  </div>
+</main>
+
+<footer id="dock">
+  <div class="shelf">
+    <div id="bench"></div>
+    <span class="small">Bench · 9 slots</span>
+  </div>
+  <div class="row">
+    <div id="econ" class="panel">
+      <div class="gold-wrap" id="goldwrap">
+        <span class="gold">🪙 <b id="gold"></b></span><span class="next" id="next"></span>
+        <div class="tip"><div class="frame box" id="tip"></div></div>
+      </div>
+      <div class="small">
+        <button id="wl" title="Toggle win or loss"></button>
+        streak <input id="streak" type="number" min="0" max="12">
+      </div>
+      <div class="xp">
+        <span>Lv <b id="lvl"></b> · <span id="xp"></span></span>
+        <div class="bar"><i id="xpfill"></i></div>
+        <button id="buyXp">Buy XP · 4g · [F]</button>
+      </div>
+    </div>
+    <section id="shop">
+      <div id="cards" class="row" style="gap:8px"></div>
+      <div id="sellzone" data-drop="sell">
+        <b>🪙 <span id="sellTxt"></span></b>
+        <span class="small">Drop here to sell</span>
+      </div>
+    </section>
+    <div class="panel" style="width:130px;align-items:center;justify-content:center">
+      <button id="reroll">🔄 Reroll<br>2g · [D]</button>
+      <span class="small" id="odds"></span>
+    </div>
+  </div>
+</footer>
+
+<div id="modal" hidden>
+  <div class="frame modal">
+    <h3>⚙ Settings</h3>
+    <label><input type="checkbox" id="cfgTimer">
+      <span>Turn time limit — auto-start the battle when the timer runs out</span></label>
+    <span class="small">Off by default: the HUD shows Ready ▶ and no timer. On: a 30 s countdown restarts on each toggle.</span>
+    <button id="close">Close</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const slugOf = n => n.toLowerCase().replace(/[^a-z]+/g, '-');
+const TRAITS = {
+  'Tidecaller':['🌊','#35C8E0'], 'Abyssal':['🦑','#8A5CF0'], 'Coral Guard':['🪸','#FF7E6B'],
+  'Storm':['⚡','#F2D24B'], 'Spirit':['👻','#9AD8FF'], 'Mechanical Diver':['⚙️','#D9A441'],
+  'Leviathankin':['🐋','#4FA3A0'], 'Siren':['🎶','#FF6F91'], 'Drowned Knight':['⚓','#8FA3B8'],
+  'Ancient Serpent':['🐍','#39D98A']
+};
+const RAW = [
+  ['Reef Warden',1,'Coral Guard','Tidecaller'], ['Kelp Stalker',1,'Abyssal','Ancient Serpent'], ['Tide Acolyte',1,'Tidecaller','Spirit'],
+  ['Brass Tinker',1,'Mechanical Diver','Coral Guard'], ['Squall Scout',1,'Storm','Mechanical Diver'], ['Drowned Squire',1,'Drowned Knight','Abyssal'],
+  ['Eel Whelp',1,'Ancient Serpent','Leviathankin'], ['Shell Singer',1,'Siren','Coral Guard'], ['Wisp Lantern',1,'Spirit','Storm'], ['Pearl Diver',1,'Mechanical Diver','Tidecaller'],
+  ['Coral Knight',2,'Coral Guard','Drowned Knight'], ['Storm Caller',2,'Storm','Tidecaller'], ['Brine Knight',2,'Drowned Knight','Leviathankin'],
+  ['Siren Apprentice',2,'Siren','Spirit'], ['Depth Charger',2,'Mechanical Diver','Storm'], ['Mirelurker',2,'Abyssal','Leviathankin'],
+  ['Viper Priest',2,'Ancient Serpent','Spirit'], ['Harpooner',2,'Abyssal','Mechanical Diver'], ['Tide Dancer',2,'Tidecaller','Siren'], ['Ghost Corsair',2,'Spirit','Drowned Knight'],
+  ['Leviathan Calf',3,'Leviathankin','Tidecaller'], ['Thunder Ray',3,'Storm','Abyssal'], ['Brass Diver',3,'Mechanical Diver','Drowned Knight'],
+  ['Siren Enchantress',3,'Siren','Tidecaller'], ['Sea Witch',3,'Abyssal','Ancient Serpent'], ['Coral Shaper',3,'Coral Guard','Spirit'], ['Drowned Captain',3,'Drowned Knight','Storm'],
+  ['Storm Titan',4,'Storm','Leviathankin'], ['Deep Seer',4,'Tidecaller','Abyssal'], ['Siren Queen',4,'Siren','Ancient Serpent'],
+  ['Tidemother',5,'Tidecaller','Siren','Spirit'], ['Abyssal King',5,'Drowned Knight','Abyssal']
+];
+const UNITS = RAW.map((r, i) => ({ name: r[0], cost: r[1], traits: r.slice(2) }));
+const ODDS = { 4:[55,30,15,0,0], 5:[45,33,20,2,0], 6:[30,40,25,5,0], 7:[19,30,35,15,1] };
+const PLAN = ['Coral Knight','Storm Caller','Tide Dancer','Leviathan Calf','Thunder Ray','Tidemother'];
+const BENCH_N = 9, SHOP_N = 5, BOARD_N = 8, REROLL_COST = 2, XP_BUY = 4, XP_NEED = 40, MAX_LVL = 7;
+const TIMER_S = 30, BASE_INCOME = 5, WIN_BONUS = 1, INTEREST_CAP = 5;
+const idx = name => UNITS.findIndex(u => u.name === name);
+const S = {
+  gold: 34, level: 6, xp: 14, hull: 31, hullMax: 40, win: true, streak: 2, timerOn: false, left: TIMER_S,
+  bench: Array(BENCH_N).fill(null), board: Array(BOARD_N).fill(null), shop: Array(SHOP_N).fill(null)
+};
+const place = (arr, names) => names.forEach((n, i) => { if (n) arr[i] = { u: idx(n), s: 1 }; });
+place(S.board, ['Reef Warden','Storm Caller','Coral Knight','Harpooner']);
+place(S.bench, ['Reef Warden','Storm Caller','Eel Whelp','Pearl Diver']);
+place(S.shop, ['Reef Warden','Storm Caller','Tide Dancer','Thunder Ray','Brass Tinker']);
+
+const slotsOf = { bench: S.bench, board: S.board };
+const getAt = key => { const [k, i] = key.split(':'); return slotsOf[k][+i]; };
+const setAt = (key, v) => { const [k, i] = key.split(':'); slotsOf[k][+i] = v; };
+const copies1 = name => [...S.bench, ...S.board].filter(x => x && x.s === 1 && UNITS[x.u].name === name).length;
+const boardCap = () => Math.min(BOARD_N, S.level);
+const streakBonus = n => n >= 6 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0;
+const income = () => [
+  ['Base', BASE_INCOME], ['Win bonus', S.win ? WIN_BONUS : 0],
+  ['Streak ×' + S.streak, streakBonus(S.streak)], ['Interest (cap 5)', Math.min(INTEREST_CAP, Math.floor(S.gold / 10))]
+];
+const sellPrice = inst => UNITS[inst.u].cost * 3 ** (inst.s - 1);
+
+function unitHTML(inst) {
+  const u = UNITS[inst.u];
+  return `<div class="unit c${u.cost}"><img class="art" src="portraits/${slugOf(u.name)}.png" draggable="false" alt=""><span class="pips">${'★'.repeat(inst.s)}</span></div>`;
+}
+function renderShop() {
+  $('#cards').innerHTML = S.shop.map((inst, i) => {
+    if (!inst) return `<div class="card empty">sold</div>`;
+    const u = UNITS[inst.u], own = copies1(u.name), planned = PLAN.includes(u.name);
+    const cls = ['card', 'c' + u.cost, own ? 'owned' : '', planned ? 'planned' : ''].join(' ');
+    const traits = u.traits.map(t => `<i class="tr" data-tip="${t}" style="--tc:${TRAITS[t][1]}">${TRAITS[t][0]}</i>`).join('');
+    const badge = own ? `<span class="own">×${own} owned</span>` : '';
+    const tag = own >= 2 ? `<span class="tag">★ upgrade</span>` : '';
+    return `<div class="${cls}" data-shop="${i}"><span class="cost">${u.cost}</span>${planned ? '<span class="heart">❤</span>' : ''}<img class="art" src="portraits/${slugOf(u.name)}.png" draggable="false" alt=""><span class="nm">${u.name}</span><span class="trs">${traits}</span><span class="bot">${badge}</span>${tag}</div>`;
+  }).join('');
+}
+function slotHTML(key, inst, locked) {
+  return `<div class="slot${locked ? ' locked' : ''}" data-drop="${key}"${inst ? ` data-src="${key}"` : ''}>${inst ? unitHTML(inst) : ''}</div>`;
+}
+function renderBench() { $('#bench').innerHTML = S.bench.map((x, i) => slotHTML('bench:' + i, x, false)).join(''); }
+function renderBoard() {
+  $('#board').innerHTML = S.board.map((x, i) => slotHTML('board:' + i, x, i >= boardCap())).join('');
+  $('#capLbl').textContent = `${S.board.filter(Boolean).length}/${boardCap()} slots`;
+}
+function renderHud() {
+  const parts = income(), total = parts.reduce((a, p) => a + p[1], 0);
+  $('#gold').textContent = S.gold;
+  $('#next').textContent = `+${total} next round`;
+  $('#tip').innerHTML = parts.map(([k, v]) => `<div><span>${k}</span><b>+${v}</b></div>`).join('') + `<div class="sum"><span>Next round</span><b>+${total}</b></div>`;
+  $('#wl').textContent = S.win ? 'Win' : 'Loss';
+  $('#wl').className = S.win ? 'win' : 'loss';
+  $('#streak').value = S.streak;
+  $('#lvl').textContent = S.level;
+  $('#xp').textContent = `${S.xp}/${XP_NEED}`;
+  $('#xpfill').style.width = (S.xp / XP_NEED * 100) + '%';
+  $('#hull').textContent = `${S.hull}/${S.hullMax}`;
+  $('#hullfill').style.width = (S.hull / S.hullMax * 100) + '%';
+  $('#odds').textContent = `L${S.level} odds ${ODDS[S.level].join(' / ')}`;
+  $('#ready').hidden = S.timerOn;
+  $('#timer').hidden = !S.timerOn;
+  $('#timerTxt').textContent = `${S.left} s`;
+  $('#timerfill').style.width = (S.left / TIMER_S * 100) + '%';
+  $('#cfgTimer').checked = S.timerOn;
+}
+function renderAll() { renderHud(); renderShop(); renderBench(); renderBoard(); }
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1600);
+}
+
+function merge() {
+  let found = true;
+  while (found) {
+    found = false;
+    const all = [...S.bench.map((x, i) => ['bench:' + i, x]), ...S.board.map((x, i) => ['board:' + i, x])].filter(([, x]) => x);
+    for (const [, x] of all) {
+      const same = all.filter(([, y]) => y.u === x.u && y.s === x.s);
+      if (same.length >= 3 && x.s < 3) {
+        setAt(same[0][0], { u: x.u, s: x.s + 1 });
+        same.slice(1, 3).forEach(([k]) => setAt(k, null));
+        toast(`${UNITS[x.u].name} merged to ★${x.s + 1}`);
+        found = true; break;
+      }
+    }
+  }
+}
+function buy(i) {
+  const inst = S.shop[i];
+  if (!inst) return;
+  const cost = UNITS[inst.u].cost;
+  if (S.gold < cost) return toast('Not enough gold');
+  const free = S.bench.indexOf(null);
+  if (free < 0) return toast('Bench is full');
+  S.gold -= cost; S.bench[free] = { u: inst.u, s: 1 }; S.shop[i] = null;
+  merge(); renderAll();
+}
+function sellFrom(key) {
+  const inst = getAt(key);
+  if (!inst) return;
+  const p = sellPrice(inst);
+  S.gold += p; setAt(key, null);
+  toast(`Sold for ${p} gold`);
+}
+function moveTo(src, dst) {
+  if (src === dst) return;
+  const a = getAt(src), b = getAt(dst);
+  setAt(dst, a); setAt(src, b);
+}
+function randomUnit(odds) {
+  let r = Math.random() * odds.reduce((a, b) => a + b, 0), cost = 1;
+  for (let c = 0; c < odds.length; c++) { r -= odds[c]; if (r < 0) { cost = c + 1; break; } }
+  const pool = UNITS.map((u, i) => [u, i]).filter(([u]) => u.cost === cost);
+  return { u: pool[Math.floor(Math.random() * pool.length)][1], s: 1 };
+}
+function reroll() {
+  if (S.gold < REROLL_COST) return toast('Not enough gold');
+  S.gold -= REROLL_COST;
+  S.shop = S.shop.map(() => randomUnit(ODDS[S.level]));
+  renderAll();
+}
+function buyXp() {
+  if (S.gold < XP_BUY) return toast('Not enough gold');
+  S.gold -= XP_BUY; S.xp += XP_BUY;
+  if (S.xp >= XP_NEED) {
+    if (S.level < MAX_LVL) { S.level++; S.xp -= XP_NEED; toast(`Level ${S.level}`); } else S.xp = XP_NEED;
+  }
+  renderAll();
+}
+
+$('#cards').addEventListener('click', e => {
+  const el = e.target.closest('[data-shop]');
+  if (el) buy(+el.dataset.shop);
+});
+$('#reroll').onclick = reroll;
+$('#buyXp').onclick = buyXp;
+$('#wl').onclick = () => { S.win = !S.win; renderHud(); };
+$('#streak').oninput = e => { S.streak = Math.max(0, +e.target.value || 0); renderHud(); };
+$('#planBtn').onclick = () => { $('#plan').hidden = !$('#plan').hidden; };
+$('#gear').onclick = () => { $('#modal').hidden = false; };
+$('#close').onclick = () => { $('#modal').hidden = true; };
+$('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').hidden = true; };
+$('#cfgTimer').onchange = e => { S.timerOn = e.target.checked; S.left = TIMER_S; renderHud(); };
+$('#ready').onclick = () => toast('Battle starts (mockup)');
+$('#planList').innerHTML = PLAN.map(n => {
+  const u = UNITS[idx(n)];
+  return `<li><span class="cdot c${u.cost}"></span>${n} <span class="small">${u.traits.map(t => TRAITS[t][0]).join(' ')}</span></li>`;
+}).join('');
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (k === 'd') reroll();
+  if (k === 'f') buyXp();
+});
+setInterval(() => {
+  if (!S.timerOn) return;
+  S.left--;
+  if (S.left <= 0) { S.left = TIMER_S; toast('Timer hit 0: battle auto-starts (mockup)'); }
+  renderHud();
+}, 1000);
+
+/* Drag: pointer events with a ghost; bench and board share move/swap rules. */
+let drag = null;
+function dropEl(e) {
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop]');
+  return el && !el.classList.contains('locked') ? el : null;
+}
+function moveGhost(e) { drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px'; }
+function endDrag() {
+  drag.ghost.remove();
+  drag.hot?.classList.remove('hot');
+  document.body.classList.remove('dragging');
+  drag = null;
+}
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-src]');
+  if (!el || e.button !== 0) return;
+  const key = el.dataset.src, inst = getAt(key);
+  if (!inst) return;
+  const ghost = document.createElement('div');
+  ghost.className = 'ghost';
+  ghost.innerHTML = unitHTML(inst);
+  document.body.append(ghost);
+  drag = { key, ghost, hot: null };
+  $('#sellTxt').textContent = `Sell for ${sellPrice(inst)} gold`;
+  document.body.classList.add('dragging');
+  moveGhost(e);
+  e.preventDefault();
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  moveGhost(e);
+  const el = dropEl(e);
+  if (el !== drag.hot) { drag.hot?.classList.remove('hot'); el?.classList.add('hot'); drag.hot = el; }
+});
+document.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const dst = dropEl(e)?.dataset.drop;
+  if (dst === 'sell') sellFrom(drag.key);
+  else if (dst && dst !== drag.key) moveTo(drag.key, dst);
+  endDrag();
+  renderAll();
+});
+document.addEventListener('pointercancel', () => { if (drag) endDrag(); });
+
+renderAll();
+</script>
+</body>
+</html>

@@ -3,13 +3,12 @@ import { Sfx } from '../../audio/sounds';
 import { PACING } from '../../config/settings';
 import { WaveKind } from '../../core/content/wave';
 import type { CombatSim } from '../../core/combat/sim';
-import { EventKind } from '../../core/combat/types';
 import { discover } from '../../core/meta';
-import { enemySpecs } from '../../core/run/loadout';
+import { enemySpecs, unitSheet } from '../../core/run/loadout';
 import { waveFor, worldFor } from '../../core/run/route';
 import type { RoundReport } from '../../core/run/rounds';
 import type { Run } from '../../core/run/run';
-import { ownedUnits, PendingKind, Phase, RunOutcome, type CommandResult } from '../../core/run/state';
+import { ownedUnits, PendingKind, Phase, RunOutcome } from '../../core/run/state';
 import { t } from '../../i18n';
 import { RunFlag } from '../../core/content/story';
 import { Cls } from '../classes';
@@ -28,9 +27,13 @@ import { Forge } from './forge';
 import { Hud } from './hud';
 import { ItemRail } from './itemRail';
 import { bossAchievement, finishRun, reactToCombat, resultText } from './outcome';
+import { TeamPlanner } from './planner';
 import { UnitProfile } from './profile';
 import { announceRound } from './roundBanner';
-import { decodeTarget, PayloadKind, TargetKind, type GameCommands, type Payload, type Target } from './types';
+import { GameDrops } from './gameDrops';
+import { CombatControls } from './combatControls';
+import { ShopCommands } from './shopCommands';
+import { decodeTarget, type GameCommands, type Payload, type Target } from './types';
 
 const RESULT_DELAY = 0.9;
 const RESULT_SHOW = 2.6;
@@ -45,14 +48,15 @@ export class GameScreen implements Screen, GameCommands {
   private readonly rail: ItemRail;
   private readonly forge: Forge;
   private readonly profile: UnitProfile;
-  private dragged: Payload | null = null;
+  private readonly planner: TeamPlanner;
+  private readonly drops: GameDrops;
+  private readonly shop: ShopCommands;
+  private readonly controls: CombatControls;
   private timer: number | null = null;
-  private speedIndex = 0;
   private combat: CombatSim | null = null;
   private resultIn = -1;
   private nextIn = -1;
   private disposed = false;
-  private draggingUid: number | null = null;
   private readonly onResize = (): void => this.sync();
   private readonly offTick: () => void;
 
@@ -62,18 +66,22 @@ export class GameScreen implements Screen, GameCommands {
   ) {
     this.drag = new DragManager<Payload, Target>({
       decodeTarget,
-      onDrop: (payload, target) => this.drop(payload, target),
-      onStart: (payload) => this.dragStart(payload),
-      onEnd: () => this.dragEnd(),
-      onOver: (target, el) => this.forge.over(this.dragged, target, el),
+      onDrop: (payload, target) => this.drops.drop(payload, target),
+      onStart: (payload) => this.drops.start(payload),
+      onEnd: () => this.drops.end(),
+      onOver: (target, el) => this.forge.over(this.drops.dragged, target, el),
     });
     this.hud = new Hud(ctx, run, this);
+    this.controls = new CombatControls(ctx, run, this.hud, () => this.combat);
     this.dock = new Dock(ctx, run, this.drag, this);
     this.cells = new BoardCells(ctx, run, this.drag, this);
     this.rail = new ItemRail(ctx, run, this.drag);
     this.forge = new Forge(ctx, run, this.rail);
-    this.profile = new UnitProfile(ctx, run, (uid) => this.sellUnit(uid));
-    this.root.append(this.cells.el, ...this.hud.elements, this.rail.el, this.dock.el, this.profile.scrim, this.profile.el, this.rail.preview);
+    this.shop = new ShopCommands(ctx, run, () => this.sync());
+    this.drops = new GameDrops(run, this.dock, this.cells, this.forge, this.shop, () => this.sync());
+    this.profile = new UnitProfile(ctx, run, this.drag, (uid) => this.sellUnit(uid));
+    this.planner = new TeamPlanner(ctx, run);
+    this.root.append(this.cells.el, ...this.hud.elements, this.planner.bar, this.rail.el, this.dock.el, this.profile.scrim, this.profile.el, this.rail.preview, this.planner.el);
     ctx.root.append(this.root);
     ctx.battle.setVisible(true);
     this.offTick = ctx.scene.onTick((dt) => this.frame(dt));
@@ -83,12 +91,8 @@ export class GameScreen implements Screen, GameCommands {
       toast(t(`fail.${reason}`));
       ctx.audio.play(Sfx.Error);
     });
-    this.hud.setSpeed(this.speed);
+    this.hud.setSpeed(this.controls.speed);
     this.enterRound();
-  }
-
-  private get speed(): number {
-    return PACING.speeds[this.speedIndex] ?? 1;
   }
 
   dispose(): void {
@@ -96,6 +100,7 @@ export class GameScreen implements Screen, GameCommands {
     this.ctx.audio.duckForStory(false);
     this.offTick();
     closeModal();
+    this.planner.dispose();
     this.ctx.input.bind(null);
     window.removeEventListener('resize', this.onResize);
     this.ctx.battle.endCombat();
@@ -120,9 +125,10 @@ export class GameScreen implements Screen, GameCommands {
     this.cells.render();
     this.rail.render();
     this.profile.render();
+    this.planner.refresh();
     if (!this.combat) {
       const reveal = wave.kind === WaveKind.Boss || Boolean(state.flags[RunFlag.RevealNextWave]);
-      this.ctx.battle.showPlan(state.board, reveal ? enemySpecs(state, content) : null, this.draggingUid);
+      this.ctx.battle.showPlan(state.board, reveal ? enemySpecs(state, content) : null, this.drops.draggingUid, (unit) => unitSheet(state, content, unit).final);
       if (state.phase === Phase.Plan) this.hud.resetBoss();
     }
     discover(this.ctx.meta, { units: ownedUnits(state).map((unit) => unit.defId), worlds: [world.id], bosses: boss ? [boss.id] : [] });
@@ -157,43 +163,14 @@ export class GameScreen implements Screen, GameCommands {
     this.enterRound();
   }
 
-  private command(result: CommandResult, sfx: Sfx): void {
-    if (result.ok) this.ctx.audio.play(sfx);
-    this.sync();
-  }
+  readonly buy = (slot: number): void => this.shop.buy(slot);
+  readonly reroll = (): void => this.shop.reroll();
+  readonly buyXp = (): void => this.shop.buyXp();
+  readonly lock = (): void => this.shop.lock();
+  readonly sellUnit = (uid: number): void => this.shop.sell(uid);
 
-  buy(slot: number): void {
-    const before = ownedUnits(this.run.state).filter((unit) => unit.star > 1).length;
-    this.command(this.run.buy(slot), Sfx.Buy);
-    if (ownedUnits(this.run.state).filter((unit) => unit.star > 1).length > before) this.ctx.audio.play(Sfx.Merge);
-  }
-
-  reroll(): void {
-    this.command(this.run.reroll(), Sfx.Reroll);
-  }
-
-  buyXp(): void {
-    const level = this.run.state.level;
-    this.command(this.run.buyXp(), Sfx.Click);
-    if (this.run.state.level > level) this.ctx.audio.play(Sfx.LevelUp);
-  }
-
-  lock(): void {
-    this.command(this.run.toggleLock(), Sfx.Click);
-  }
-
-  cycleSpeed(): void {
-    this.speedIndex = (this.speedIndex + 1) % PACING.speeds.length;
-    this.hud.setSpeed(this.speed);
-  }
-
-  tidePower(): void {
-    if (this.combat && this.run.useTidePower(this.combat)) {
-      this.ctx.battle.playEvents([{ kind: EventKind.TidePower }], this.speed);
-      this.ctx.audio.play(Sfx.Tide);
-      this.hud.render();
-    }
-  }
+  readonly cycleSpeed = (): void => this.controls.cycleSpeed();
+  readonly tidePower = (): void => this.controls.tidePower();
 
   menu(): void {
     if (modalOpen()) return;
@@ -204,12 +181,11 @@ export class GameScreen implements Screen, GameCommands {
     });
   }
 
-  readonly inspect = (uid: number): void => this.profile.open(uid);
+  readonly inspect = (uid: number): void => {
+    this.profile.open(uid);
+    this.ctx.battle.showRange(uid);
+  };
   readonly hoverUnit = (uid: number | null): void => this.rail.setHint(uid);
-
-  sellUnit(uid: number): void {
-    this.command(this.run.sell(uid), Sfx.Sell);
-  }
 
   fight(): void {
     if (this.run.state.phase !== Phase.Plan || modalOpen()) return;
@@ -225,33 +201,6 @@ export class GameScreen implements Screen, GameCommands {
     this.combat = sim;
     this.ctx.battle.startCombat(sim);
     this.resultIn = -1;
-    this.sync();
-  }
-
-  private drop(payload: Payload, target: Target): void {
-    if (payload.kind === PayloadKind.Unit) {
-      if (target.kind === TargetKind.Sell) return this.sellUnit(payload.uid);
-      if (target.kind === TargetKind.Slot) this.command(this.run.move(payload.ref, target.ref), Sfx.Click);
-      return;
-    }
-    this.forge.drop(payload, target);
-    this.sync();
-  }
-
-  private dragStart(payload: Payload): void {
-    this.dragged = payload;
-    if (payload.kind !== PayloadKind.Unit) return;
-    this.draggingUid = payload.uid;
-    this.dock.setSelling(ownedUnits(this.run.state).find((unit) => unit.uid === payload.uid) ?? null);
-    this.cells.setTargets(true);
-    this.sync();
-  }
-
-  private dragEnd(): void {
-    this.dragged = null;
-    this.draggingUid = null;
-    this.dock.setSelling(null);
-    this.cells.setTargets(false);
     this.sync();
   }
 
@@ -271,6 +220,7 @@ export class GameScreen implements Screen, GameCommands {
     if (this.disposed) return;
     this.dock.tick(dt);
     this.profile.tick(dt);
+    if (!this.profile.isOpen) this.ctx.battle.showRange(null);
     this.ctx.input.poll();
     this.ctx.audio.update();
     if (this.timer !== null && !this.ctx.settings.planTimer) {
@@ -287,7 +237,7 @@ export class GameScreen implements Screen, GameCommands {
   }
 
   private combatFrame(dt: number, sim: CombatSim): void {
-    const events = this.ctx.battle.advance(dt, this.speed);
+    const events = this.ctx.battle.advance(dt, this.controls.speed);
     reactToCombat(this.ctx, this.hud, events, sim);
     if (!sim.result) return;
     if (this.resultIn < 0) this.resultIn = RESULT_DELAY;

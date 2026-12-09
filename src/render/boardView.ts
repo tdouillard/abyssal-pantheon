@@ -8,6 +8,8 @@ import { paintBoardTiles } from './pixel/boardTiles';
 import { pixelTexture } from './pixel/spriteCache';
 
 const TELEGRAPH = 0xff4d5e;
+/** Range cells: a dark inner edge plus a bright outline so they read on light (shallows) and dark (trench) tiles alike. */
+const HIGHLIGHT = { inset: 0.86, fill: 0.45, edge: 2, shadow: 0x05070d, shadowAlpha: 0.7, rim: 0xffffff, rimAlpha: 0.85 } as const;
 const FEATURE_COLOR: Record<FeatureKind, number> = {
   [FeatureKind.Kelp]: 0x4f9a3a,
   [FeatureKind.Pillar]: 0xcfd6dc,
@@ -104,7 +106,10 @@ export class BoardView {
     const g = this.marks;
     g.clear();
     for (const { hex, color } of this.highlights) {
-      g.poly(hexCorners(layout, hex, 0.9).flatMap((p) => [p.x, p.y])).fill({ color, alpha: 0.3 }).stroke({ color, width: 1, alpha: 0.9 });
+      const outline = hexCorners(layout, hex, HIGHLIGHT.inset).flatMap((p) => [p.x, p.y]);
+      g.poly(outline).fill({ color, alpha: HIGHLIGHT.fill }).stroke({ color: HIGHLIGHT.shadow, width: HIGHLIGHT.edge + 1, alpha: HIGHLIGHT.shadowAlpha });
+      g.poly(outline).stroke({ color, width: HIGHLIGHT.edge, alpha: 1 });
+      g.poly(hexCorners(layout, hex, HIGHLIGHT.inset - HIGHLIGHT.edge / layout.radius).flatMap((p) => [p.x, p.y])).stroke({ color: HIGHLIGHT.rim, width: 1, alpha: HIGHLIGHT.rimAlpha });
     }
     this.telegraphs.forEach((entry) => this.drawTelegraph(g, entry, layout));
   }

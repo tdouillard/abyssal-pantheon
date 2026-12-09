@@ -1,8 +1,10 @@
 // One unit on the board: pixel ring, animated 8-direction sprite, glow, HP/mana bar, star pips and status icons.
 import { Container, Graphics, Sprite } from 'pixi.js';
 import type { UnitDef } from '../core/content/unit';
+import type { TraitDef } from '../core/content/trait';
 import { MS_PER_SECOND } from '../config/feel';
 import { BLOOM, DISSOLVE, PostFxEffect } from '../config/postfx';
+import { AuraKind, BAR, MARK, type StarStyle } from '../config/art';
 import { hexToRgb, type Rgb } from '../utils/color';
 import { toNumber } from './color';
 import { feelEnabled, squashScale } from './feel';
@@ -13,13 +15,12 @@ import { pixelText } from './pixel/pixelText';
 import { AnimState, animLength, frameAt } from './pixel/poses';
 import { Facing, facingOf, flashTexture, unitFrame, type UnitFrame } from './pixel/spriteCache';
 import type { Scene } from './scene';
+import { starStyleOf } from './starStyle';
 import { ringTexture, TEAM_COLOR } from './unitArt';
+import { drawVitalBars, sameVitals } from './unitBars';
+import { auraPulse, badgeRowTop, drawAura, drawItemMarks, drawStars, itemMarkColor } from './unitMarks';
+import { TraitBadges } from './traitBadges';
 
-const INK = 0x0d1418;
-const MANA = 0x7fc8ff;
-const SHIELD = 0xe8f4ff;
-const STAR = 0xf2cc6b;
-const BAR = { width: 28, hp: 3, mana: 1, gap: 6 } as const;
 /** Unit height at scale 1, used to place the bar above the head. */
 const UNIT_HEIGHT = 62;
 const RING_WIDTH = 0.48;
@@ -32,7 +33,6 @@ const GLOW_STEPS = [
   [0.6, 0.09],
   [0.3, 0.12],
 ] as const;
-const HP_TICK = 1000;
 const DISSOLVE_SEEDS = 64;
 let dissolveSeed = 0;
 /** Attacks start part-way through the wind-up so the blow lands soon after the combat event. */
@@ -46,11 +46,6 @@ export interface Vitals {
   shield: number;
 }
 
-function sameVitals(a: Vitals | null, b: Vitals | null): boolean {
-  if (!a || !b) return a === b;
-  return a.hp === b.hp && a.maxHp === b.maxHp && a.mana === b.mana && a.maxMana === b.maxMana && a.shield === b.shield;
-}
-
 export class UnitView {
   readonly container = new Container();
   private readonly ring = new Sprite();
@@ -59,9 +54,19 @@ export class UnitView {
   private readonly glow = new Graphics();
   /** Emissive marks for the bloom pass; lives in the scene's emissive layer, not in `container`. */
   private readonly emissive = new Graphics();
+  /** Star aura on the ground under the feet; drawn beneath the ring. */
+  private readonly aura = new Graphics();
+  /** Bars, star pips, item and trait marks: one Graphics so they hide together on death. */
   private readonly bars = new Graphics();
+  /** A sibling of the bars, not a child: Pixi v8 Graphics cannot hold children. */
+  private readonly traits = new TraitBadges();
   private readonly status = new Sprite();
   private readonly rim: Rgb;
+  private readonly starStyle: StarStyle;
+  private itemColors: number[] = [];
+  private ringRx = 0;
+  private ringRy = 0;
+  private auraClock = 0;
   private facing: number;
   private state: AnimState = AnimState.Idle;
   private time = Math.random() * animLength(AnimState.Idle);
@@ -80,28 +85,44 @@ export class UnitView {
     readonly def: UnitDef,
     readonly enemy: boolean,
     private readonly star: number,
+    /** The unit's traits, one badge each. */
+    private readonly traitDefs: readonly TraitDef[],
   ) {
+    this.starStyle = starStyleOf(star);
     this.rim = hexToRgb(enemy ? TEAM_COLOR.enemy : TEAM_COLOR.player);
     this.facing = enemy ? Facing.South : Facing.North;
     this.glow.blendMode = 'add';
+    this.aura.blendMode = 'add';
     this.flashOverlay.alpha = 0;
     this.status.anchor.set(0.5, 1);
-    this.container.addChild(this.ring, this.glow, this.body, this.flashOverlay, this.bars, this.status);
+    this.container.addChild(this.aura, this.ring, this.glow, this.body, this.flashOverlay, this.bars, this.traits.container, this.status);
     scene.postfx.bloom.units.addChild(this.emissive);
     this.relayout(scene.layout.radius);
     this.refreshFrame();
   }
 
+  /** Sprite scale of the star level times the unit's own look scale. */
   private get scale(): number {
-    return this.def.look.scale ?? 1;
+    return (this.def.look.scale ?? 1) * this.starStyle.scale;
   }
 
-  /** Resizes the base ring for the current hex size. */
+  /** Resizes the base ring and aura for the current hex size. */
   relayout(hexRadius: number): void {
-    const rx = Math.round(hexRadius * RING_WIDTH * Math.min(1.6, this.scale));
-    this.ring.texture = ringTexture(this.enemy, rx, Math.max(2, Math.round(rx * RING_SQUASH)));
+    const rx = Math.round(hexRadius * RING_WIDTH * Math.min(1.6, this.def.look.scale ?? 1));
+    this.ringRx = rx;
+    this.ringRy = Math.max(2, Math.round(rx * RING_SQUASH));
+    this.ring.texture = ringTexture(this.enemy, this.ringRx, this.ringRy);
     this.ring.anchor.set(0.5);
-    this.drawBars();
+    drawAura(this.aura, this.starStyle.aura, this.ringRx, this.ringRy);
+    this.drawMarks();
+  }
+
+  /** Item squares above the bar; redraws only when the item list changes (planning phase edits). */
+  setItems(itemIds: readonly string[]): void {
+    const colors = itemIds.map(itemMarkColor);
+    if (colors.length === this.itemColors.length && colors.every((color, i) => color === this.itemColors[i])) return;
+    this.itemColors = colors;
+    this.drawMarks();
   }
 
   moveTo(point: Point): void {
@@ -128,19 +149,24 @@ export class UnitView {
     if (feelEnabled(this.scene.currentSettings)) this.squashMs = 0;
   }
 
+  /** Applies the attack squash (if any) on top of the star scale. */
   private applySquash(dtMs: number): void {
-    if (this.squashMs === null) return;
-    this.squashMs += dtMs;
-    const { x, y } = squashScale(this.squashMs);
-    for (const sprite of [this.body, this.flashOverlay]) sprite.scale.set(x, y);
-    if (x === 1) this.squashMs = null;
+    let x = 1;
+    let y = 1;
+    if (this.squashMs !== null) {
+      this.squashMs += dtMs;
+      ({ x, y } = squashScale(this.squashMs));
+      if (x === 1) this.squashMs = null;
+    }
+    const star = this.starStyle.scale;
+    for (const sprite of [this.body, this.flashOverlay]) sprite.scale.set(x * star, y * star);
   }
 
   /** Redraws the bars only when a value changed: rebuilding a Graphics every frame was the top per-frame allocator. */
   setVitals(vitals: Vitals | null): void {
     if (sameVitals(this.vitals, vitals)) return;
     this.vitals = vitals ? { ...vitals } : null;
-    this.drawBars();
+    this.drawMarks();
   }
 
   setStatus(glyphs: string): void {
@@ -161,6 +187,8 @@ export class UnitView {
   /** Starts the death animation. Returns the particles to shed when the dissolve effect runs, else null (plain fade). */
   beginDeath(): DissolvePlan | null {
     this.bars.visible = false;
+    this.traits.container.visible = false;
+    this.aura.visible = false;
     this.status.visible = false;
     this.flashOverlay.visible = false;
     if (!this.scene.hasEffect(PostFxEffect.Dissolve) || !this.shown) return null;
@@ -188,8 +216,16 @@ export class UnitView {
     if (this.state === AnimState.Attack && this.time >= animLength(AnimState.Attack)) this.play(this.moving ? AnimState.Walk : AnimState.Idle);
     this.flashLeft = Math.max(0, this.flashLeft - dt);
     this.applySquash(dt * MS_PER_SECOND);
+    this.updateAura(dt);
     this.ring.visible = this.scene.hasEffect(PostFxEffect.Ring);
     this.refreshFrame();
+  }
+
+  /** The gold aura breathes on Medium and High; Low keeps it steady. */
+  private updateAura(dt: number): void {
+    if (this.starStyle.aura !== AuraKind.Gold || !this.scene.preset.glows) return;
+    this.auraClock += dt;
+    this.aura.alpha = auraPulse(this.auraClock);
   }
 
   private play(state: AnimState, startMs = 0): void {
@@ -238,27 +274,18 @@ export class UnitView {
     }
   }
 
-  private drawBars(): void {
+  /** Redraws every mark from the current state: stars, items, bars and trait pips, stacked above the head. */
+  private drawMarks(): void {
     const g = this.bars;
     g.clear();
-    const top = -Math.round(UNIT_HEIGHT * this.scale) - BAR.gap;
-    const x = -BAR.width / 2;
-    for (let i = 0; i < this.star; i++) {
-      const sx = (i - (this.star - 1) / 2) * 6;
-      g.rect(sx - 1, top - 4, 3, 1).fill(STAR);
-      g.rect(sx, top - 5, 1, 3).fill(STAR);
-    }
-    this.status.position.set(0, top - 6);
-    const v = this.vitals;
-    if (!v) return;
-    const total = Math.max(v.maxHp, v.hp + v.shield);
-    const hpW = Math.round((BAR.width * v.hp) / total);
-    const shieldW = Math.round((BAR.width * v.shield) / total);
-    g.rect(x - 1, top - 1, BAR.width + 2, BAR.hp + BAR.mana + 3).fill(INK);
-    g.rect(x, top, hpW, BAR.hp).fill(toNumber(this.enemy ? TEAM_COLOR.enemy : TEAM_COLOR.player));
-    if (shieldW > 0) g.rect(x + hpW, top, shieldW, BAR.hp).fill(SHIELD);
-    for (let hp = HP_TICK; hp < v.maxHp; hp += HP_TICK) g.rect(x + Math.round((BAR.width * hp) / total), top, 1, BAR.hp).fill(INK);
-    if (v.maxMana > 0) g.rect(x, top + BAR.hp + 1, Math.round((BAR.width * Math.min(v.mana, v.maxMana)) / v.maxMana), BAR.mana).fill(MANA);
+    const top = -Math.round(UNIT_HEIGHT * this.scale) - BAR.lift;
+    const itemY = top - BAR.backing - MARK.itemGap - MARK.itemSize;
+    const starY = itemY - MARK.starGap;
+    drawStars(g, this.star, starY);
+    drawItemMarks(g, this.itemColors, itemY);
+    if (this.vitals) drawVitalBars(g, this.vitals, top, toNumber(this.enemy ? TEAM_COLOR.enemy : TEAM_COLOR.player));
+    this.traits.set(this.traitDefs, starY);
+    this.status.position.set(0, badgeRowTop(starY) - MARK.badgeRise);
   }
 
   destroy(): void {

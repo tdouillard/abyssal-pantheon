@@ -2,10 +2,11 @@
 import { Sfx } from '../../audio/sounds';
 import { ForgeKind, previewCombine, previewEquip, type ForgePreview } from '../../core/items';
 import { unitAt } from '../../core/roster';
+import type { CommandResult } from '../../core/run/state';
 import type { Run } from '../../core/run/run';
 import type { AppContext } from '../context';
 import type { ItemRail } from './itemRail';
-import { PayloadKind, TargetKind, type Payload, type Target } from './types';
+import { PayloadKind, TargetKind, type Payload, type Target, type UnitItemPayload } from './types';
 
 export class Forge {
   constructor(
@@ -27,6 +28,20 @@ export class Forge {
   /** Hover feedback while an item is dragged. */
   over(payload: Payload | null, target: Target | null, el: HTMLElement | null): void {
     this.rail.showPreview(this.preview(payload, target), el);
+  }
+
+  /** Applies a drop of an item held by a unit: onto another unit moves it, onto the rail takes it off. */
+  dropHeld(payload: UnitItemPayload, target: Target): boolean {
+    let result: CommandResult | null = null;
+    if (target.kind === TargetKind.Item) result = this.run.unequip(payload.uid, payload.slot);
+    if (target.kind === TargetKind.Slot) {
+      const unit = unitAt(this.run.state, target.ref);
+      // Dropping an item back on its own unit is a no-op, not an error.
+      if (unit && unit.uid !== payload.uid) result = this.run.moveItem(payload.uid, payload.slot, unit.uid);
+    }
+    if (!result?.ok) return false;
+    this.ctx.audio.play(Sfx.Click);
+    return true;
   }
 
   /** Applies an item drop. Returns true when something changed. */

@@ -13,13 +13,17 @@
 .cell__chip .portrait { border-radius: 3px; }
 .cell__chip .stars { font-size: 8px; top: -9px; }
 
-.hud-traits { position: absolute; z-index: var(--z-hud); left: 1%; top: 2%; width: 30%; max-height: 60vh; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
-.trait-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 4px; border: 1px solid rgba(184, 137, 58, 0.5); border-radius: 14px; font-size: var(--fs-s);
-  background: rgba(13, 20, 24, 0.78); color: var(--ui-parchment-shade); pointer-events: auto; cursor: help; }
-.trait-chip > span:first-child { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--trait, var(--ui-ink-3)); filter: saturate(0.3); }
+/* Trait list: vertically centred on the left edge (clear of the top HUD and the dock), chips sized to the widest name. */
+.hud-traits { position: absolute; z-index: var(--z-hud); left: 1%; top: 50%; transform: translateY(-50%); width: max-content; max-width: 30%; max-height: 64vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--sp-1); align-items: stretch; }
+.trait-chip { display: flex; align-items: center; gap: var(--sp-2); padding: 4px 14px 4px 5px; border: 1px solid rgba(184, 137, 58, 0.5); border-radius: 20px; font-size: var(--fs-m);
+  background: rgba(13, 20, 24, 0.82); color: var(--ui-parchment-shade); pointer-events: auto; cursor: help; }
+.trait-chip > span:first-child { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; font-size: var(--fs-l); font-family: var(--font-emoji);
+  /* Dark tile ringed in the trait colour (as on the board badges); inactive traits dim instead of washing out. */
+  background: var(--ui-ink); border: 2px solid var(--trait, var(--ui-ink-3)); opacity: 0.65; filter: saturate(0.6); }
 .trait-chip--active { color: #fff; border-color: var(--trait); box-shadow: 0 0 8px color-mix(in srgb, var(--trait) 55%, transparent); }
-.trait-chip--active > span:first-child { filter: none; }
-.trait-chip__count { color: var(--ui-brass-hi); font-variant-numeric: tabular-nums; }
+.trait-chip--active > span:first-child { opacity: 1; filter: none; background: color-mix(in srgb, var(--trait) 30%, var(--ui-ink)); }
+.trait-chip__count { margin-left: auto; color: var(--ui-brass-hi); font-variant-numeric: tabular-nums; }
 
 .hud-center { position: absolute; z-index: var(--z-hud); left: 35%; top: 1.5%; width: 30%; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
 .stage-label { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-display); font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 2px 4px #000; letter-spacing: 0.08em; }
@@ -45,7 +49,7 @@
 .boss-cast .progress__fill { background: color-mix(in srgb, var(--danger) 55%, transparent); transition: none; }
 .boss-cast--armed .progress__fill { background: var(--danger); }
 .boss-cast .progress__label { line-height: 14px; }
-.boss-band--on ~ .hud-traits { top: calc(var(--band-h) + 6px); }
+.boss-band--on ~ .hud-traits { max-height: calc(100% - 2 * var(--band-h)); }
 .boss-band--on ~ .combat-bar { top: calc(var(--band-h) + 6px); }
 .boss-band--on ~ .items-rail { top: calc(var(--band-h) + 52px); }
 /* On boss rounds the stage and wave lines give way to the band; Hull, timer and augments sit in its right column. */
@@ -71,25 +75,44 @@
 .dock__econ { display: flex; flex-direction: column; gap: 6px; min-width: 130px; }
 .gold { font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 0 6px rgba(242, 204, 107, 0.5); }
 .level { font-size: var(--fs-s); }
-.dock__middle { position: relative; }
+.dock__middle { position: relative; min-width: 0; }
+/* The sell overlay covers only the shop row: the bench above it has no sell zone. */
+.dock__shop { position: relative; }
+.gold-wrap { display: flex; flex-direction: column; cursor: help; }
+.gold-next { font-size: var(--fs-s); color: var(--good); text-shadow: 0 1px 2px #000; }
+.income-tip { min-width: 190px; }
+.income-tip .tip__row { display: flex; justify-content: space-between; gap: var(--sp-3); }
 .shop-card .gold { font-size: var(--fs-s); line-height: 1.3; }
 .dock__actions { display: flex; flex-direction: column; gap: 6px; }
 .bench { display: flex; gap: 2px; justify-content: center; margin-bottom: 6px; padding: 0 6px;
-  background: linear-gradient(180deg, transparent calc(100% - 10px), var(--shelf-top) calc(100% - 10px), var(--shelf-top) calc(100% - 8px), var(--shelf-mid) calc(100% - 8px), var(--shelf-mid) calc(100% - 3px), var(--shelf-dark) calc(100% - 3px)); }
+  /* A hairline floor under the sprites, fading out at both ends so it blends into the dock. */
+  background: linear-gradient(90deg, transparent, var(--shelf-line) 15%, var(--shelf-line) 85%, transparent) bottom / 100% var(--shelf-h) no-repeat; }
 .bench-slot { position: relative; width: var(--slot); height: var(--bench-h); display: flex; align-items: flex-end; justify-content: center; border-radius: 6px 6px 0 0; cursor: grab; touch-action: none; }
 .bench-slot:empty { border: 1px dashed rgba(184, 137, 58, 0.35); border-bottom: 0; }
 .bench-slot.cell--target { border-color: var(--ui-rune-glow); background: rgba(95, 242, 224, 0.15); }
 .shop { display: flex; gap: 6px; justify-content: center; }
 .shop-card { position: relative; width: var(--card-w); height: calc(var(--slot) * 0.95); display: grid; grid-template-columns: calc(var(--slot) * 0.8) 1fr; gap: 4px; align-items: center; padding: 3px; text-align: left; cursor: pointer;
-  grid-template-rows: 100%; overflow: hidden; border: 2px solid var(--cost); border-radius: var(--radius-frame); background: linear-gradient(160deg, color-mix(in srgb, var(--cost) 22%, #0d1418), #0d1418); box-shadow: 0 2px 6px #000; }
+  grid-template-rows: 100%; overflow: visible; border: 2px solid var(--cost); border-radius: var(--radius-frame);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--cost) 40%, #0d1418), #0d1418 85%); box-shadow: 0 2px 6px #000; }
 .shop-card:hover { filter: brightness(1.2); transform: translateY(-2px); }
 .shop-card--empty { visibility: hidden; }
-.shop-card--owned { box-shadow: 0 0 10px var(--ui-brass-hi), 0 2px 6px #000; }
-.shop-card--merge { animation: merge-glow 0.6s steps(3) infinite alternate; }
+/* Owned: a teal pulse outside the frame, so the cost-coloured border stays readable. */
+.shop-card--owned { animation: shop-owned-pulse 1.6s ease-in-out infinite; }
+@keyframes shop-owned-pulse { 0%, 100% { box-shadow: 0 0 4px var(--ui-rune-glow), 0 2px 6px #000; } 50% { box-shadow: 0 0 14px var(--ui-rune-glow), 0 2px 6px #000; } }
+/* Merge-ready: a static gold outline outside the frame, so it can sit alongside the owned pulse. */
+.shop-card--merge { outline: 2px solid var(--ui-brass-hi); outline-offset: 2px; }
+.shop-card--planned::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -2px; height: 4px; background: var(--ui-coral); border-radius: 0 0 6px 2px; box-shadow: 0 0 6px var(--ui-coral); }
+.shop-card__heart { position: absolute; top: 1px; right: 3px; z-index: 1; font-size: 16px; line-height: 1; color: var(--ui-coral); text-shadow: 0 0 4px #000; }
+.shop-card__upgrade { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 0 6px; border-radius: 8px;
+  font-size: 10px; font-weight: bold; color: var(--ui-ink); background: var(--ui-brass-hi); box-shadow: 0 0 6px var(--ui-brass-hi); }
 .shop-card__text { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
-.shop-card__name, .shop-card__traits { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shop-card__name { font-size: var(--fs-s); color: #fff; line-height: 1.2; }
-.shop-card__traits { font-size: 10px; color: var(--ui-parchment-shade); line-height: 1.3; }
+.shop-card__name, .shop-card__owned { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-card__name { align-self: stretch; font-size: var(--fs-s); color: #fff; line-height: 1.2; padding: 0 4px; border-radius: 4px;
+  background: color-mix(in srgb, var(--cost) 40%, var(--ui-ink)); }
+.shop-card__traits { display: flex; gap: 3px; margin: 2px 0; }
+.shop-card__trait { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--trait, var(--ui-brass)); font-family: var(--font-emoji); font-size: 10px; line-height: 1;
+  background: color-mix(in srgb, var(--trait, var(--ui-brass)) 35%, var(--ui-ink)); }
+.shop-card__owned { align-self: flex-start; font-size: 10px; line-height: 1.4; padding: 0 5px; border: 1px solid var(--ui-rune-glow); border-radius: 8px; background: var(--ui-ink); color: var(--ui-rune-glow); }
 .sell-zone { position: absolute; inset: 0; z-index: 2; display: none; place-items: center; font-size: var(--fs-l); color: var(--bad); background: rgba(40, 8, 10, 0.85); border: 2px dashed var(--bad); border-radius: var(--radius-frame); }
 .sell-zone--active { display: grid; }
 

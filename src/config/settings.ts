@@ -47,7 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   postfx: true,
   particles: true,
   impactFlashes: true,
-  planTimer: true,
+  planTimer: false,
   profileLayout: ProfileLayout.Panel,
   skipTextAnimation: false,
 };

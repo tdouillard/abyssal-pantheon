@@ -70,6 +70,7 @@ export function playerSpecs(state: RunState, content: Content): UnitSpec[] {
       passives,
       ability: def.ability,
       sourceUid: unit.uid,
+      itemIds: [...unit.items],
     };
   });
 }

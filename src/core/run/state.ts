@@ -1,5 +1,6 @@
 // Serializable run state. Every core command reads and mutates this plain object.
 import type { Outcome, RunFlag } from '../content/story';
+import type { PlanSlot } from '../plan';
 
 export interface UnitInstance {
   uid: number;
@@ -99,6 +100,8 @@ export interface RunState {
   streak: number;
   bench: Array<UnitInstance | null>;
   board: BoardSlot[];
+  /** The player's team preview for the next board. Never affects combat directly. */
+  plan: PlanSlot[];
   shop: { slots: Array<string | null>; locked: boolean; freeRerolls: number };
   pool: Record<string, number>;
   inventory: string[];

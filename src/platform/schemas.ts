@@ -54,6 +54,7 @@ export const runSchema = z.object({
   streak: int,
   bench: z.array(unitSchema.nullable()),
   board: z.array(z.object({ unit: unitSchema, col: int, row: int })),
+  plan: z.array(z.object({ defId: z.string(), col: int, row: int })).default([]),
   shop: z.object({ slots: z.array(z.string().nullable()), locked: z.boolean(), freeRerolls: int }),
   pool: z.record(z.string(), int),
   inventory: ids,

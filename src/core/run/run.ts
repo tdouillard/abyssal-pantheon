@@ -8,7 +8,8 @@ import { WaveKind } from '../content/wave';
 import { CombatSim } from '../combat/sim';
 import { Team, type CombatResult } from '../combat/types';
 import { buyXp } from '../economy';
-import { combineInventory, equipItem } from '../items';
+import { combineInventory, equipItem, moveItemBetweenUnits, unequipItem } from '../items';
+import { addToPlan, clearPlan, movePlanSlot, removeFromPlan } from '../plan';
 import { moveUnit, type SlotRef } from '../roster';
 import { buyUnit, createPool, reroll, sellUnit, toggleLock } from '../shop';
 import { buildSetup } from './loadout';
@@ -46,6 +47,7 @@ function createState(content: Content, seed: number, unlocked: readonly string[]
     streak: 0,
     bench: Array.from({ length: BOARD.benchSize }, () => null),
     board: [],
+    plan: [],
     shop: { slots: [], locked: false, freeRerolls: 0 },
     pool: createPool(content, unlocked),
     inventory: [],
@@ -113,6 +115,38 @@ export class Run {
 
   equip(inventoryIndex: number, uid: number): CommandResult {
     return this.done(equipItem(this.state, this.content, inventoryIndex, uid));
+  }
+
+  /** Takes the item at `slot` off a unit back into the inventory. */
+  unequip(uid: number, slot: number): CommandResult {
+    return this.done(unequipItem(this.state, uid, slot));
+  }
+
+  /** Moves the item at `slot` from one unit to another, combining like an equip. */
+  moveItem(fromUid: number, slot: number, toUid: number): CommandResult {
+    return this.done(moveItemBetweenUnits(this.state, this.content, fromUid, slot, toUid));
+  }
+
+  /** Plan commands skip the failed-action toast: the planner shows its own messages. */
+  private planned(result: CommandResult): CommandResult {
+    if (result.ok) this.bus.emit('changed', this.state);
+    return result;
+  }
+
+  planAdd(defId: string): CommandResult {
+    return this.planned(addToPlan(this.state, this.content, defId));
+  }
+
+  planRemove(defId: string): CommandResult {
+    return this.planned(removeFromPlan(this.state, defId));
+  }
+
+  planMove(defId: string, col: number, row: number): CommandResult {
+    return this.planned(movePlanSlot(this.state, defId, col, row));
+  }
+
+  planClear(): CommandResult {
+    return this.planned(clearPlan(this.state));
   }
 
   /** Combines two inventory components into a completed item. */

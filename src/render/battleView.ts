@@ -1,5 +1,4 @@
 // Draws the board's units: the plan-phase formation, or a live combat stepped in real time.
-import { BOARD } from '../config/balance';
 import { COMBAT } from '../config/combat';
 import { FEEL } from '../config/feel';
 import type { Content } from '../core/content';
@@ -9,8 +8,11 @@ import { DyingUnits } from './dyingUnits';
 import { DAMAGE_TINT, HEAL, MISS, SHIELD } from './fxPalette';
 import type { CombatSim } from '../core/combat/sim';
 import { EventKind, Team, type CombatEvent, type CombatUnit, type UnitSpec } from '../core/combat/types';
-import type { BoardSlot } from '../core/run/state';
+import type { Stats } from '../core/content/stats';
+import type { BoardSlot, UnitInstance } from '../core/run/state';
 import { BoardView } from './boardView';
+import { applyPlan } from './planRoster';
+import { RangeOverlay } from './rangeOverlay';
 import { Quality } from '../config/settings';
 import { prefersReducedMotion } from '../utils/motion';
 import { toNumber } from './color';
@@ -39,11 +41,13 @@ export class BattleView {
   private speed = 1;
   private readonly feel = new Feel();
   private readonly arena: ArenaTarget;
+  private readonly range: RangeOverlay;
 
   constructor(
     private readonly scene: Scene,
     private readonly content: Content,
   ) {
+    this.range = new RangeOverlay(this.board);
     this.fx = new Fx(scene);
     this.arena = { board: this.board, fx: this.fx, feel: this.feel, scene, pointOf: (id) => this.pointOf(id) };
     scene.board.addChild(this.board.container);
@@ -85,34 +89,27 @@ export class BattleView {
   private ensure(key: string, defId: string, enemy: boolean, star: number): UnitView {
     let view = this.views.get(key);
     if (!view) {
-      view = new UnitView(this.scene, this.content.units.get(defId), enemy, star);
+      const traits = this.content.units.get(defId).traits.map((id) => this.content.traits.get(id));
+      view = new UnitView(this.scene, this.content.units.get(defId), enemy, star, traits);
       this.views.set(key, view);
       this.scene.units.addChild(view.container);
     }
     return view;
   }
 
-  /** Shows the player's formation and, when known, the enemy wave. `hiddenUid` is being dragged. */
-  showPlan(board: readonly BoardSlot[], enemies: readonly UnitSpec[] | null, hiddenUid: number | null): void {
+  /**
+   * Shows the player's formation and, when known, the enemy wave. `hiddenUid` is being dragged.
+   * `statsOf` gives each player unit's final stats, for full bars and the attack range.
+   */
+  showPlan(board: readonly BoardSlot[], enemies: readonly UnitSpec[] | null, hiddenUid: number | null, statsOf?: (unit: UnitInstance) => Stats): void {
     this.sim = null;
-    const wanted = new Set<string>();
-    for (const slot of board) {
-      const key = `p:${slot.unit.uid}:${slot.unit.star}`;
-      wanted.add(key);
-      const view = this.ensure(key, slot.unit.defId, false, slot.unit.star);
-      view.moveTo(hexToScreen(this.scene.layout, { col: slot.col, row: BOARD.playerRows + slot.row }));
-      view.setGhost(slot.unit.uid === hiddenUid);
-    }
-    (enemies ?? []).forEach((spec, index) => {
-      const key = `e:${index}:${spec.defId}:${spec.pos.col},${spec.pos.row}`;
-      wanted.add(key);
-      this.ensure(key, spec.defId, true, spec.star).moveTo(hexToScreen(this.scene.layout, spec.pos));
-    });
-    for (const [key, view] of this.views) {
-      if (wanted.has(key)) continue;
-      view.destroy();
-      this.views.delete(key);
-    }
+    applyPlan(
+      { layout: this.scene.layout, content: this.content, rule: this.scene.zone?.rule, range: this.range, views: this.views, ensure: (key, defId, enemy, star) => this.ensure(key, defId, enemy, star) },
+      board,
+      enemies,
+      hiddenUid,
+      statsOf,
+    );
     this.board.clearTelegraphs();
     this.board.drawFeatures(this.scene.layout, new Map());
   }
@@ -128,6 +125,7 @@ export class BattleView {
   private spawnView(unit: CombatUnit): void {
     const view = this.ensure(`c:${unit.id}`, unit.defId, unit.team === Team.Enemy, unit.star);
     view.moveTo(hexToScreen(this.scene.layout, unit.pos));
+    view.setItems(unit.itemIds);
   }
 
   /** Advances the live combat by real time. Returns the events produced so the UI can react. */
@@ -285,6 +283,11 @@ export class BattleView {
     if (!entry) return;
     entry[1].flash();
     this.fx.burst({ x: entry[1].container.x, y: entry[1].container.y - CHEST_HEIGHT }, CELEBRATE_TINT, 1.2);
+  }
+
+  /** Shows a planned unit's attack range (null clears it). Ranges only exist on the plan board, never in combat. */
+  showRange(uid: number | null): void {
+    this.range.show(this.sim ? null : uid);
   }
 
   /** Clears the live combat view (after the result is shown). */

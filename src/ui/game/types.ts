@@ -2,11 +2,13 @@
 import { Zone, type SlotRef } from '../../core/roster';
 import { Attr } from '../classes';
 
-export const PayloadKind = { Unit: 'unit', Item: 'item' } as const;
+export const PayloadKind = { Unit: 'unit', Item: 'item', UnitItem: 'unitItem' } as const;
 export const TargetKind = { Slot: 'slot', Sell: 'sell', Item: 'item' } as const;
 export const DropZone = { Bench: 'bench', Board: 'board', Sell: 'sell', Item: 'item' } as const;
 
-export type Payload = { kind: typeof PayloadKind.Unit; ref: SlotRef; uid: number } | { kind: typeof PayloadKind.Item; index: number };
+/** An item held by a unit, dragged from the profile window. */
+export type UnitItemPayload = { kind: typeof PayloadKind.UnitItem; uid: number; slot: number };
+export type Payload = { kind: typeof PayloadKind.Unit; ref: SlotRef; uid: number } | { kind: typeof PayloadKind.Item; index: number } | UnitItemPayload;
 export type Target = { kind: typeof TargetKind.Slot; ref: SlotRef } | { kind: typeof TargetKind.Sell } | { kind: typeof TargetKind.Item; index: number };
 
 /** Reads a drop target from the data attributes the views put on slots and cells. */

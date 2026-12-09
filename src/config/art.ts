@@ -56,3 +56,36 @@ export const UNIT_RATCHET = { colorSlack: 0, strayShare: STRAY_LIMIT.sprite } as
 export const UNIT_SAMPLE = { facings: 8, frame: 0 } as const;
 /** How many units the palette test checks (the exporter writes them all). */
 export const UNIT_TEST_COUNT = 12;
+
+/** Unit HUD geometry in native pixels: bars sit above the head, trait badges above the stars. */
+export const BAR = { width: 28, hp: 3, mana: 2, gap: 1, backing: 1, lift: 6, hpTick: 1000, manaTick: 20 } as const;
+/** Item and star marks stacked above the bar; trait badges (dark tile, trait-colour frame, glyph inside) stacked above the stars. */
+export const MARK = { itemSize: 5, itemOutline: 1, itemSpacing: 8, itemGap: 2, starGap: 6, badgeSize: 15, badgeOutline: 1, badgeSpacing: 16, badgeRise: 2 } as const;
+/** Item marks take a colour from this palette by hashing the item id, so each item keeps one colour. */
+export const ITEM_PALETTE = [0xf2cc6b, 0x7fc8ff, 0xd9614e, 0x6fd08c, 0xc9a7ff, 0xffb86b] as const;
+/** Bar and HUD ink colours that are not team or FX tokens. */
+export const HUD_COLOR = { ink: 0x0d1418, mana: 0x5fd4ff, shield: 0xe8f4ff, star: 0xf2cc6b } as const;
+
+export const AuraKind = { None: 'none', Silver: 'silver', Gold: 'gold' } as const;
+export type AuraKind = (typeof AuraKind)[keyof typeof AuraKind];
+export interface StarStyle {
+  /** Sprite scale for this star level (the mockup's 1, 1.25 and 1.5). */
+  readonly scale: number;
+  readonly aura: AuraKind;
+}
+/** Star presentation by level. The gold aura pulses on Medium and High only. */
+export const STAR_STYLE: Record<number, StarStyle> = {
+  1: { scale: 1, aura: AuraKind.None },
+  2: { scale: 1.25, aura: AuraKind.Silver },
+  3: { scale: 1.5, aura: AuraKind.Gold },
+};
+/** Aura colours, alpha and pulse; the aura spans this multiple of the base ring. */
+export const AURA = {
+  silver: 0xd6e2ea,
+  gold: 0xf2cc6b,
+  silverAlpha: 0.35,
+  goldAlpha: 0.5,
+  widen: 1.6,
+  pulseRate: 4,
+  pulseDepth: 0.35,
+} as const;

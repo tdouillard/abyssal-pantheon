@@ -22,6 +22,8 @@
 .bench-slot__stars { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--ui-brass-hi); text-shadow: 0 0 3px #000, 0 1px 0 #000; pointer-events: none; }
 .bench-slot__items { position: absolute; right: -2px; bottom: 12px; display: flex; flex-direction: column; gap: 1px; pointer-events: none; }
 .bench-slot__items .item-icon { width: 16px; height: 16px; background: var(--ui-ink); outline: 1px solid var(--ui-brass); }
+.bench-slot__traits { position: absolute; top: 12px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
+.bench-slot__traits .shop-card__trait { width: 14px; height: 14px; font-size: 8px; }
 .bench-slot--ready .bench-slot__sprite { animation: merge-pulse 0.6s steps(3) infinite alternate; }
 @keyframes merge-pulse { to { filter: brightness(1.45) drop-shadow(0 0 3px var(--ui-brass-hi)); } }
 @keyframes merge-glow { to { box-shadow: 0 0 0 2px var(--ui-brass-hi), 0 0 14px var(--ui-brass-hi); } }
@@ -91,3 +93,5 @@
 .profile__item:not(:empty) { border: 1px solid var(--ui-brass); background: #1d2a33; }
 .profile__item .item-icon { width: 48px; height: 48px; }
 .profile__foot { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); font-size: var(--fs-xs); }
+.profile__item-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.profile__item-wrap .btn--small { padding: 0 6px; font-size: var(--fs-xs); }

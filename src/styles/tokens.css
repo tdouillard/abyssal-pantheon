@@ -81,11 +81,10 @@
   --tone-poison: #a8e05f;
   --tone-range: #b0bcc4;
   --tone-true: #ffffff;
-  /* Bench sprites stand on a shelf: slot height and the shelf plank colours. */
+  /* Bench sprites stand on a hairline floor: slot height and the line's thickness and colour. */
   --bench-h: calc(var(--slot) * 1.35);
-  --shelf-top: #8a6236;
-  --shelf-mid: #5e4229;
-  --shelf-dark: #3d2a1b;
+  --shelf-h: 1px;
+  --shelf-line: rgba(184, 137, 58, 0.35);
 
   --z-stage: 0;
   --z-overlay: 2;
@@ -95,6 +94,12 @@
   --z-modal: 20;
   --z-tooltip: 30;
   --z-ghost: 40;
+
+  /* Scrollbars: a thin brass thumb on a dark ink track. */
+  --scroll-w: 8px;
+  --scroll-track: rgba(13, 20, 24, 0.6);
+  --scroll-thumb: var(--ui-brass-dark);
+  --scroll-thumb-hover: var(--ui-brass);
 
   --t-fast: 120ms;
   --t-med: 260ms;

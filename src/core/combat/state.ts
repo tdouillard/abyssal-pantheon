@@ -92,6 +92,7 @@ export function spawn(sim: Sim, spec: UnitSpec, isSummon = false): CombatUnit {
     team: spec.team,
     star: spec.star,
     sourceUid: spec.sourceUid,
+    itemIds: spec.itemIds ?? [],
     partId: spec.partId,
     isCore: spec.isCore ?? false,
     isSummon,

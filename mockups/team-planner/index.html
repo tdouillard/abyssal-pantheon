@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abyssal Pantheon · Codex and Team Planner (mockup)</title>
+<style>
+:root{
+  --ui-parchment:#e8d9b5; --ui-brass:#b8893a; --ui-brass-hi:#f2cc6b; --ui-brass-dark:#5c4420; --ui-coral:#d9614e; --ui-ink:#0d1418; --ui-ink-2:#18242b; --ui-ink-3:#22303a; --ui-rune-glow:#5ff2e0; --team-player:#35e0c8; --good:#6fd08c; --bad:#ff7a6b; --pip-off:#2a3138;
+  --cost-1:#9aa5ad; --cost-2:#6fd08c; --cost-3:#4fa3ff; --cost-4:#c13cff; --cost-5:#f2cc6b;
+  --zone-top:#1e3b5c; --zone-mid:#0c1a2b; --zone-base:#05070d;
+  --font-display:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif; --font-emoji:'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif;
+  --frame-border:2px solid var(--ui-brass); --radius-frame:9px 4px 9px 4px; --panel-bg:linear-gradient(160deg,rgba(24,36,43,.94),rgba(13,20,24,.96)); --glow-rune:0 0 10px rgba(95,242,224,.55);
+  --z-hud:5; --z-modal:20; --z-tooltip:30; --shop-card:#1d2a33; --hex-clip:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:var(--font-display);color:var(--ui-parchment);background:linear-gradient(var(--zone-top),var(--zone-mid) 55%,var(--zone-base))}
+button,input,select{font:inherit;color:inherit}
+body[data-tab=codex] .pl{display:none}
+.hud{position:fixed;top:0;left:0;right:0;height:48px;display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--panel-bg);border-bottom:var(--frame-border);z-index:var(--z-hud)}
+.hud .grow{flex:1}
+.hud b{color:var(--ui-brass-hi)}
+.btn{background:var(--ui-ink-3);border:var(--frame-border);border-radius:var(--radius-frame);padding:6px 12px;cursor:pointer;font-family:var(--font-emoji)}
+.btn:hover{border-color:var(--ui-brass-hi);box-shadow:var(--glow-rune)}
+.btn.on{background:var(--ui-brass-dark)}
+.board{position:fixed;top:64px;left:14px;right:14px;bottom:100px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.banner{display:none;padding:6px 14px;border:var(--frame-border);border-radius:var(--radius-frame);background:rgba(217,97,78,.18);color:var(--ui-coral)}
+.fight .banner{display:block}
+.cells{display:grid;grid-template-columns:repeat(8,52px);gap:6px;margin-top:8px}
+.cell{height:40px;border-radius:6px;background:rgba(95,242,224,.06);border:1px solid rgba(95,242,224,.15)}
+.fight .cell.hot{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{background:rgba(255,122,107,.35);box-shadow:0 0 14px rgba(255,122,107,.8)}}
+.dock{position:fixed;left:14px;right:14px;bottom:12px;height:76px;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--panel-bg);border:var(--frame-border);border-radius:var(--radius-frame);z-index:var(--z-hud)}
+.bench{display:flex;gap:4px}
+.bench span{width:34px;height:34px;border:1px dashed var(--ui-brass-dark);border-radius:6px}
+.shop{display:flex;gap:6px;margin-left:auto}
+.card{width:96px;height:50px;border:2px solid;border-radius:8px;background:var(--ui-ink-2);font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center}
+.backdrop{display:none;position:fixed;top:48px;left:0;right:0;bottom:0;justify-content:center;align-items:flex-start;padding-top:12px;background:rgba(3,6,10,.72);z-index:var(--z-modal)}
+.backdrop.open{display:flex}
+.backdrop.passive{pointer-events:none}
+.modal{pointer-events:auto;width:min(1000px,96vw);height:calc(100vh - 72px);display:flex;flex-direction:column;background:var(--panel-bg);border:var(--frame-border);border-radius:var(--radius-frame);box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.mhead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--ui-brass-dark)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:4px 10px;cursor:pointer;font-size:16px}
+.tab.on{border-color:var(--ui-brass-hi);color:var(--ui-brass-hi)}
+.x{margin-left:auto;background:none;border:var(--frame-border);border-radius:6px;width:32px;height:32px;cursor:pointer}
+.toolbar{display:flex;gap:10px;align-items:center;padding:8px 14px;flex-wrap:wrap;border-bottom:1px solid rgba(92,68,32,.5)}
+input,select{background:var(--ui-ink);border:1px solid var(--ui-brass-dark);border-radius:6px;padding:5px 8px}
+.toolbar input{width:200px}
+.bhead{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:15px}
+.bhead .msg{font-size:13px}
+.hexb{position:relative;margin:0 auto 10px;user-select:none}
+.front{font-size:12px;opacity:.7;text-align:center;letter-spacing:.06em}
+.cell{position:absolute}
+.cell::before,.cell::after{content:'';position:absolute;clip-path:var(--hex-clip)}
+.cell::before{inset:0;background:#1f4a48}
+.cell::after{inset:2px;background:#131f24}
+.cell.target::before{background:var(--ui-brass-hi)}
+.cell>*{z-index:1}
+.pu{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:grab;touch-action:none}
+.pu.drag{z-index:2;cursor:grabbing;opacity:.9}
+.pu .ue{width:80%;aspect-ratio:1;border-radius:50%;overflow:hidden;border:2px solid var(--cc);background:color-mix(in srgb,var(--cc) 30%,var(--shop-card));display:flex}
+.dots{display:flex;gap:2px;margin-top:1px}
+.dots i{width:4px;height:4px;border-radius:50%}
+.hint{font-size:13px;opacity:.6;padding:0 14px 6px}
+.msg{margin-left:auto;opacity:.7}
+.msg.full{color:var(--bad);opacity:1}
+.msg.hit{animation:hit .4s}
+@keyframes hit{30%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
+.mbody{flex:1;display:flex;min-height:0}
+.grid{flex:1;overflow:auto;padding:4px 14px 14px}
+.side{width:440px;overflow:auto;padding:10px 8px;border-left:1px solid var(--ui-brass-dark)}
+.sec{margin:12px 0 6px;color:var(--sc);text-transform:uppercase;letter-spacing:.08em;font-size:14px;border-bottom:1px solid color-mix(in srgb,var(--sc) 40%,transparent);padding-bottom:3px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:10px}
+.tile{position:relative;border:2px solid var(--cc);border-radius:var(--radius-frame);padding:6px;background:linear-gradient(160deg,color-mix(in srgb,var(--cc) 22%,transparent),var(--ui-ink-2))}
+body[data-tab=planner] .tile{cursor:pointer}
+.tile:hover{box-shadow:var(--glow-rune)}
+.tile.on{outline:2px solid var(--ui-brass-hi);outline-offset:1px}
+.pt{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%;image-rendering:pixelated}
+.tip .pt{width:22px;height:22px;display:inline-block;vertical-align:middle}
+.art{height:64px;border-radius:7px;background:color-mix(in srgb,var(--cc) 28%,var(--shop-card));border:1px solid var(--cc);display:flex;align-items:flex-end}
+.nm{margin-top:5px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;justify-content:space-between;font-size:12px;opacity:.85;font-family:var(--font-emoji)}
+.badge,.plus{position:absolute;top:-8px;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold}
+.badge{right:-6px;background:var(--ui-coral);color:#fff}
+.plus{left:-6px;background:var(--good);color:var(--ui-ink)}
+.tip{position:fixed;display:none;max-width:260px;padding:8px 10px;border:var(--frame-border);border-radius:var(--radius-frame);background:var(--ui-ink);font-size:13px;line-height:1.4;pointer-events:none;z-index:var(--z-tooltip)}
+.tip.show{display:block}
+.trow{margin-bottom:10px;padding:6px 8px;border:1px solid color-mix(in srgb,var(--tc) 60%,transparent);border-radius:6px}
+.trow.dim{opacity:.4}
+.thead{display:flex;gap:6px;align-items:center;font-size:14px;font-family:var(--font-emoji)}
+.thead b{font-weight:normal;flex:1;font-family:var(--font-display)}
+.cnt{font-weight:bold;color:var(--tc)}
+.pills{margin-top:5px;font-size:13px;display:flex;gap:4px;align-items:center}
+.pill{padding:1px 7px;border-radius:4px;background:var(--pip-off)}
+.pill.lit{background:var(--tc);color:var(--ui-ink);font-weight:bold}
+.sep{opacity:.5}
+.info{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:300px;padding:14px;background:var(--ui-ink);border:var(--frame-border);border-radius:var(--radius-frame);z-index:var(--z-tooltip);pointer-events:auto}
+.info.show{display:block}
+.info .x{float:right}
+.ihead{display:flex;gap:12px;align-items:center}
+.big{width:64px;height:64px;border-radius:10px;overflow:hidden;border:2px solid var(--cc);background:color-mix(in srgb,var(--cc) 28%,var(--shop-card));display:flex;align-items:center;justify-content:center;font-family:var(--font-emoji)}
+.iname{font-size:18px;color:var(--ui-brass-hi)}
+.cost{color:var(--cc);font-weight:bold}
+.istats{margin:10px 0;font-size:14px}
+.itr{font-size:14px;margin:4px 0;color:var(--tc)}
+.iplan{margin:10px 0 6px;color:var(--good)}
+</style>
+</head>
+<body data-tab="planner">
+<header class="hud">
+  <b>Abyssal Pantheon</b>
+  <span>Stage <b>2-3</b></span>
+  <span>♥ <b>42</b> Hull</span>
+  <span>🪙 <b>17</b> gold</span>
+  <span class="grow"></span>
+  <button class="btn" id="bCodex">📖 Codex</button>
+  <button class="btn" id="bPlan">🧭 Team Planner</button>
+  <button class="btn" id="bCombat">⚔ Combat in progress</button>
+</header>
+
+<main class="board" id="board">
+  <div class="banner">⚔ Combat in progress: planning stays open, changes apply next round</div>
+  <div class="cells" id="cells"></div>
+  <p style="opacity:.6">Fake board stand-in (8×5 hexes)</p>
+</main>
+
+<footer class="dock">
+  <span>XP <b>4/10</b></span>
+  <div class="bench" id="bench"></div>
+  <div class="shop" id="shop"></div>
+  <button class="btn">🔁 Reroll 2</button>
+</footer>
+
+<div class="backdrop" id="bd">
+  <section class="modal" role="dialog" aria-label="Codex and Team Planner">
+    <div class="mhead">
+      <button class="tab" data-t="codex">📖 Codex</button>
+      <button class="tab" data-t="planner">🧭 Team Planner</button>
+      <button class="x" id="bx" aria-label="Close">✕</button>
+    </div>
+    <div class="toolbar">
+      <input id="q" placeholder="Search by name…">
+      <label>Group <select id="grp"><option value="cost">Cost</option><option value="trait">Trait</option></select></label>
+      <label>Sort <select id="srt"><option value="name">Name</option><option value="cost">Cost</option><option value="arch">Archetype</option></select></label>
+    </div>
+    <div class="hint">Right-click a unit for details</div>
+    <div class="mbody">
+      <div class="grid" id="grid"></div>
+      <aside class="side pl" id="col">
+        <div class="bhead"><b>Planned board</b> <span id="bcount"></span><span class="msg" id="msg"></span><button class="btn" id="clear">Clear</button></div>
+        <div class="front">front ▲ enemy side</div>
+        <div class="hexb" id="hexb"></div>
+        <div id="side"></div>
+      </aside>
+    </div>
+  </section>
+  <div class="info" id="info"></div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'abyssal-pantheon.teamPlan.v1', CAP = 9;
+const TR = {
+  Tide:['Tidecaller','🌊','#35C8E0',[2,4,6]], Abys:['Abyssal','🦑','#8A5CF0',[2,4,6]],
+  Coral:['Coral Guard','🪸','#FF7E6B',[2,4,6]], Storm:['Storm','⚡','#F2D24B',[2,4,6]],
+  Spir:['Spirit','👻','#9AD8FF',[2,4,6]], Mech:['Mechanical Diver','⚙️','#D9A441',[2,4,6]],
+  Levi:['Leviathankin','🐋','#4FA3A0',[2,4]], Siren:['Siren','🎶','#FF6F91',[2,4,6]],
+  Drown:['Drowned Knight','⚓','#8FA3B8',[2,4,6]], Serp:['Ancient Serpent','🐍','#39D98A',[2,4,6]]
+};
+const AR = { Tank:[700,90,1], Bruiser:[650,80,1], Fighter:[550,60,1], Marksman:[450,70,4], Mage:[450,70,4], Support:[500,80,3] };
+// Real shop portraits (88x88 pixel art) from portraits/<slug>.png.
+const portrait = n => `<img class="pt" src="portraits/${n.toLowerCase().replace(/[^a-z]+/g, '-')}.png" draggable="false" alt="">`;
+const RAW = [
+  ['Reef Warden',1,'Coral Tide','Tank'], ['Kelp Stalker',1,'Abys Serp','Fighter'], ['Tide Acolyte',1,'Tide Spir','Mage'], ['Brass Tinker',1,'Mech Coral','Tank'], ['Squall Scout',1,'Storm Mech','Marksman'],
+  ['Drowned Squire',1,'Drown Abys','Bruiser'], ['Eel Whelp',1,'Serp Levi','Bruiser'], ['Shell Singer',1,'Siren Coral','Support'], ['Wisp Lantern',1,'Spir Storm','Mage'], ['Pearl Diver',1,'Mech Tide','Marksman'],
+  ['Coral Knight',2,'Coral Drown','Tank'], ['Storm Caller',2,'Storm Tide','Mage'], ['Brine Knight',2,'Drown Levi','Bruiser'], ['Siren Apprentice',2,'Siren Spir','Mage'], ['Depth Charger',2,'Mech Storm','Marksman'],
+  ['Mirelurker',2,'Abys Levi','Tank'], ['Viper Priest',2,'Serp Spir','Support'], ['Harpooner',2,'Abys Mech','Marksman'], ['Tide Dancer',2,'Tide Siren','Fighter'], ['Ghost Corsair',2,'Spir Drown','Fighter'],
+  ['Leviathan Calf',3,'Levi Tide','Tank'], ['Thunder Ray',3,'Storm Abys','Fighter'], ['Brass Diver',3,'Mech Drown','Bruiser'], ['Siren Enchantress',3,'Siren Tide','Mage'], ['Sea Witch',3,'Abys Serp','Mage'],
+  ['Coral Shaper',3,'Coral Spir','Support'], ['Drowned Captain',3,'Drown Storm','Fighter'], ['Serpent Oracle',3,'Serp Siren','Support'], ['Abyss Gunner',3,'Abys Mech','Marksman'], ['Lamplighter',3,'Spir Coral','Support'],
+  ['Atlantean Sentinel',3,'Mech Coral','Tank'],
+  ['Storm Titan',4,'Storm Levi','Tank'], ['Deep Seer',4,'Tide Abys','Mage'], ['Dread Admiral',4,'Drown Mech','Bruiser'], ['Siren Queen',4,'Siren Serp','Mage'], ['Coral Colossus',4,'Coral Levi','Tank'],
+  ['Hydra Hunter',4,'Serp Storm','Marksman'], ['Phantom Tide',4,'Spir Tide','Mage'], ['Ironclad',4,'Mech Coral','Marksman'],
+  ['Tidemother',5,'Tide Siren Spir','Support'], ['Krakenspawn',5,'Abys Levi','Bruiser'], ['Storm Serpent',5,'Storm Serp','Mage'], ['Abyssal King',5,'Drown Abys','Fighter'], ['Brass Leviathan',5,'Mech Levi Coral','Tank']
+];
+const UNITS = RAW.map(([name, cost, tr, arch]) => ({ name, cost, traits: tr.split(' '), arch }));
+const BY = new Map(UNITS.map(u => [u.name, u]));
+const CMP = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  cost: (a, b) => a.cost - b.cost || a.name.localeCompare(b.name),
+  arch: (a, b) => a.arch.localeCompare(b.arch) || a.name.localeCompare(b.name)
+};
+
+const COLS = 7, ROWS = 4, BOARD_PAD = 16;
+const LONG_PRESS_MS = 500, DRAG_SLOP = 4, DROP_MARGIN = 12;
+const ROW_OF = { Tank: 0, Bruiser: 0, Fighter: 1, Support: 2, Marksman: 3, Mage: 3 };
+const FILL = [3, 2, 4, 1, 5, 0, 6];
+// Hex size follows the column width: 7.5 hex widths fit across, pointy-top hexes.
+function geo() {
+  const w = ($('col').clientWidth - BOARD_PAD) / (COLS + 0.5), h = w * 2 / Math.sqrt(3);
+  return { w, h, row: h * 0.75 };
+}
+const hexLeft = (c, r, g) => c * g.w + (r % 2) * g.w / 2;
+function freeSpot(list, row) {
+  for (let d = 0; d < ROWS; d++) for (const r of [row - d, row + d]) {
+    if (r < 0 || r >= ROWS) continue;
+    const col = FILL.find(c => !list.some(p => p.col === c && p.row === r));
+    if (col !== undefined) return { col, row: r };
+  }
+  return null;
+}
+// Old saves are string arrays; they migrate to default positions.
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || '[]');
+    const out = [];
+    for (const it of saved) {
+      const name = typeof it === 'string' ? it : it && it.name;
+      const u = BY.get(name);
+      if (!u || out.length >= CAP || out.some(p => p.name === name)) continue;
+      const ok = typeof it === 'object' && it !== null && Number.isInteger(it.col) && Number.isInteger(it.row)
+        && it.col >= 0 && it.col < COLS && it.row >= 0 && it.row < ROWS
+        && !out.some(p => p.col === it.col && p.row === it.row);
+      const spot = ok ? { col: it.col, row: it.row } : freeSpot(out, ROW_OF[u.arch]);
+      if (spot) out.push({ name, ...spot });
+    }
+    return out;
+  } catch (e) { return []; }
+}
+let plan = load();
+let tab = 'planner', grp = 'cost', srt = 'name', q = '', combat = false, tipFor = '';
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(plan)); } catch (e) { /* storage blocked: mockup keeps in-memory plan */ }
+}
+function counts() {
+  const c = Object.fromEntries(Object.keys(TR).map(k => [k, 0]));
+  plan.forEach(p => BY.get(p.name).traits.forEach(k => c[k]++));
+  return c;
+}
+function hintFor(u) {
+  if (plan.length >= CAP || plan.some(p => p.name === u.name)) return false;
+  const c = counts();
+  return u.traits.some(k => c[k] >= 1 && TR[k][3].includes(c[k] + 1));
+}
+function toggle(n) {
+  if (tab !== 'planner') return;
+  const i = plan.findIndex(p => p.name === n);
+  if (i >= 0) plan.splice(i, 1);
+  else if (plan.length >= CAP) { flashFull(); return; }
+  else {
+    const spot = freeSpot(plan, ROW_OF[BY.get(n).arch]);
+    if (spot) plan.push({ name: n, ...spot });
+  }
+  persist();
+  renderAll();
+}
+function flashFull() {
+  const m = $('msg');
+  m.classList.remove('hit'); void m.offsetWidth; m.classList.add('hit');
+}
+
+function renderBoard() {
+  const g = geo(), board = $('hexb');
+  board.style.width = `${(COLS + 0.5) * g.w}px`;
+  board.style.height = `${(ROWS - 1) * g.row + g.h}px`;
+  let html = '';
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const p = plan.find(q => q.col === c && q.row === r);
+    html += `<div class="cell" data-c="${c}" data-r="${r}" style="left:${hexLeft(c, r, g)}px;top:${r * g.row}px;width:${g.w}px;height:${g.h}px">${p ? unitHtml(p) : ''}</div>`;
+  }
+  board.innerHTML = html;
+  const full = plan.length >= CAP;
+  $('bcount').textContent = `${plan.length}/${CAP}`;
+  $('msg').textContent = full ? `Plan full (${plan.length}/${CAP})` : '';
+  $('msg').classList.toggle('full', full);
+}
+function unitHtml(p) {
+  const u = BY.get(p.name);
+  const dots = u.traits.map(k => `<i style="background:${TR[k][2]}"></i>`).join('');
+  return `<div class="pu" data-n="${p.name}" style="--cc:var(--cost-${u.cost})"><span class="ue">${portrait(p.name)}</span><span class="dots">${dots}</span></div>`;
+}
+function setTarget(spot) {
+  document.querySelectorAll('.cell.target').forEach(el => el.classList.remove('target'));
+  if (spot) document.querySelector(`.cell[data-c="${spot.col}"][data-r="${spot.row}"]`).classList.add('target');
+}
+function hexAt(e) {
+  const g = geo(), b = $('hexb').getBoundingClientRect();
+  const x = e.clientX - b.left, y = e.clientY - b.top;
+  if (x < -DROP_MARGIN || y < -DROP_MARGIN || x > b.width + DROP_MARGIN || y > b.height + DROP_MARGIN) return null;
+  let best = null, bestD = Infinity;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const cx = hexLeft(c, r, g) + g.w / 2, cy = r * g.row + g.h / 2, d = (cx - x) ** 2 + (cy - y) ** 2;
+    if (d < bestD) { bestD = d; best = { col: c, row: r }; }
+  }
+  return best;
+}
+function moveTo(name, spot) {
+  const me = plan.find(p => p.name === name);
+  const other = plan.find(p => p !== me && p.col === spot.col && p.row === spot.row);
+  if (other) { other.col = me.col; other.row = me.row; }
+  me.col = spot.col; me.row = spot.row;
+  persist(); renderAll();
+}
+function removeUnit(name) { plan = plan.filter(p => p.name !== name); persist(); renderAll(); }
+function renderSide() {
+  const c = counts();
+  const rows = Object.keys(TR).sort((a, b) => {
+    const aa = c[a] >= TR[a][3][0], bb = c[b] >= TR[b][3][0];
+    return (bb - aa) || (c[b] - c[a]) || TR[a][0].localeCompare(TR[b][0]);
+  });
+  $('side').innerHTML = rows.map(k => {
+    const [name, icon, col, tiers] = TR[k];
+    const n = c[k], dim = n < tiers[0] ? ' dim' : '';
+    const pills = tiers.map(th => `<span class="pill${n >= th ? ' lit' : ''}">${th}</span>`).join('<span class="sep">/</span>');
+    return `<div class="trow${dim}" style="--tc:${col}"><div class="thead"><span>${icon}</span><b>${name}</b><span class="cnt">${n}</span></div><div class="pills">${pills}</div></div>`;
+  }).join('');
+}
+function tile(u) {
+  const planned = plan.some(p => p.name === u.name), hint = !planned && hintFor(u);
+  return `<div class="tile${planned ? ' on' : ''}" data-n="${u.name}" style="--cc:var(--cost-${u.cost})">
+    <div class="art">${portrait(u.name)}</div>
+    <div class="nm">${u.name}</div>
+    <div class="meta"><span>${u.traits.map(k => TR[k][1]).join(' ')}</span><span>${u.arch}</span></div>
+    ${planned ? '<span class="badge">❤</span>' : ''}${hint ? '<span class="plus">+</span>' : ''}
+  </div>`;
+}
+function renderGrid() {
+  const list = UNITS.filter(u => u.name.toLowerCase().includes(q)).sort(CMP[srt]);
+  const secs = grp === 'cost'
+    ? [1, 2, 3, 4, 5].map(c => ({ h: `Cost ${c}`, col: `var(--cost-${c})`, items: list.filter(u => u.cost === c) }))
+    : Object.keys(TR).map(k => ({ h: `${TR[k][1]} ${TR[k][0]}`, col: TR[k][2], items: list.filter(u => u.traits.includes(k)) }));
+  $('grid').innerHTML = secs.filter(s => s.items.length).map(s =>
+    `<div class="sec" style="--sc:${s.col}">${s.h} · ${s.items.length}</div><div class="tiles">${s.items.map(tile).join('')}</div>`
+  ).join('');
+}
+function renderAll() { renderBoard(); renderSide(); renderGrid(); }
+
+function tipHtml(u, hint) {
+  const [hp, mana, range] = AR[u.arch];
+  const hintLine = hint ? '<br><span style="color:var(--good)">+ reaches next trait tier</span>' : '';
+  return `${portrait(u.name)} <b>${u.name}</b> · cost ${u.cost} · ${u.arch}<br>HP ${hp} · Mana ${mana} · Range ${range}<br>${u.traits.map(k => TR[k][1] + ' ' + TR[k][0]).join(' · ')}${hintLine}`;
+}
+function hideTip() { tipFor = ''; $('tip').classList.remove('show'); }
+
+function setTab(t) {
+  tab = t;
+  document.body.dataset.tab = t;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+}
+function open(t) { setTab(t); $('bd').classList.add('open'); refreshPassive(); renderAll(); }
+function close() { $('bd').classList.remove('open'); hideTip(); closeInfo(); }
+function refreshPassive() { $('bd').classList.toggle('passive', combat); }
+
+// Board and dock stand-ins
+$('cells').innerHTML = Array.from({ length: 40 }, (_, i) => `<div class="cell${i % 7 === 2 || i % 9 === 4 ? ' hot' : ''}"></div>`).join('');
+$('bench').innerHTML = '<span></span>'.repeat(9);
+$('shop').innerHTML = [['Reef Warden', 1], ['Storm Caller', 2], ['Lamplighter', 3], ['Ironclad', 4], ['Tidemother', 5]]
+  .map(([n, c]) => `<div class="card" style="border-color:var(--cost-${c})">${n}</div>`).join('');
+
+// Events
+$('bCodex').onclick = () => open('codex');
+$('bPlan').onclick = () => open('planner');
+$('bCombat').onclick = () => {
+  combat = !combat;
+  document.body.classList.toggle('fight', combat);
+  $('bCombat').classList.toggle('on', combat);
+  refreshPassive();
+};
+$('bx').onclick = close;
+$('bd').onclick = e => { if (e.target === $('bd')) close(); };
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (infoOpen()) closeInfo(); else close();
+});
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => { setTab(b.dataset.t); renderAll(); });
+$('q').oninput = e => { q = e.target.value.trim().toLowerCase(); renderGrid(); };
+$('grp').onchange = e => { grp = e.target.value; renderGrid(); };
+$('srt').onchange = e => { srt = e.target.value; renderGrid(); };
+$('clear').onclick = () => { plan = []; persist(); renderAll(); };
+// Unit info panel: right-click, or 500 ms long-press on touch.
+let drag = null, infoName = '', pressT = 0, pressed = false;
+const infoOpen = () => $('info').classList.contains('show');
+function closeInfo() { $('info').classList.remove('show'); }
+function openInfo(n) {
+  infoName = n;
+  const u = BY.get(n), [hp, mana, range] = AR[u.arch];
+  const inPlan = plan.some(p => p.name === n);
+  const lock = tab === 'planner' ? '' : ' disabled';
+  $('info').innerHTML = `<button class="x" id="ix" aria-label="Close">✕</button>
+    <div class="ihead"><div class="big" style="--cc:var(--cost-${u.cost})">${portrait(n)}</div>
+    <div><div class="iname">${u.name}</div><div class="cost" style="--cc:var(--cost-${u.cost})">Cost ${u.cost}</div><div>${u.arch}</div></div></div>
+    <div class="istats">HP ${hp} · Mana ${mana} · Range ${range}</div>
+    ${u.traits.map(k => `<div class="itr" style="--tc:${TR[k][2]}">${TR[k][1]} ${TR[k][0]} · ${TR[k][3].join('/')}</div>`).join('')}
+    <div class="iplan">${inPlan ? 'In plan ❤' : 'Not in plan'}</div>
+    <button class="btn" id="ia"${lock}>${inPlan ? 'Remove from plan' : 'Add to plan'}</button>`;
+  $('info').classList.add('show');
+}
+$('info').onclick = e => {
+  if (e.target.closest('#ix')) closeInfo();
+  else if (e.target.closest('#ia')) { toggle(infoName); openInfo(infoName); }
+};
+document.addEventListener('pointerdown', e => {
+  pressed = false; clearTimeout(pressT);
+  if (infoOpen() && !$('info').contains(e.target)) closeInfo();
+  const t = e.target.closest('[data-n]');
+  if (e.pointerType === 'touch' && t && $('bd').classList.contains('open')) {
+    const n = t.dataset.n;
+    pressT = setTimeout(() => { pressed = true; hideTip(); openInfo(n); }, LONG_PRESS_MS);
+  }
+}, true);
+['pointerup', 'pointercancel', 'pointermove'].forEach(ev => document.addEventListener(ev, () => clearTimeout(pressT)));
+document.addEventListener('click', e => { if (pressed) { pressed = false; e.stopPropagation(); e.preventDefault(); } }, true);
+document.addEventListener('contextmenu', e => {
+  const t = e.target.closest('[data-n]');
+  if (!t || !$('bd').classList.contains('open')) return;
+  e.preventDefault(); hideTip(); openInfo(t.dataset.n);
+});
+
+// Planned board drag: move to empty hex, swap with occupied hex, drop off-board removes.
+const hexb = $('hexb');
+hexb.addEventListener('pointerdown', e => {
+  const t = e.target.closest('.pu');
+  if (!t || e.button !== 0) return;
+  t.setPointerCapture(e.pointerId);
+  drag = { el: t, name: t.dataset.n, x: e.clientX, y: e.clientY, moved: false };
+});
+hexb.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < DRAG_SLOP) return;
+  drag.moved = true;
+  drag.el.classList.add('drag');
+  drag.el.style.transform = `translate(${dx}px,${dy}px)`;
+  setTarget(hexAt(e));
+});
+hexb.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  setTarget(null);
+  if (!d.moved) { if (!pressed) removeUnit(d.name); return; }
+  const spot = hexAt(e);
+  if (spot) moveTo(d.name, spot); else removeUnit(d.name);
+});
+hexb.addEventListener('pointercancel', () => { drag = null; setTarget(null); renderAll(); });
+$('grid').onclick = e => { const t = e.target.closest('.tile'); if (t) toggle(t.dataset.n); };
+$('grid').onmouseleave = hideTip;
+$('grid').onmousemove = e => {
+  const t = e.target.closest('.tile');
+  if (!t) return hideTip();
+  const u = BY.get(t.dataset.n), tip = $('tip');
+  if (tipFor !== u.name) { tipFor = u.name; tip.innerHTML = tipHtml(u, hintFor(u)); }
+  tip.classList.add('show');
+  tip.style.left = Math.min(e.clientX + 16, innerWidth - 280) + 'px';
+  tip.style.top = (e.clientY + 16) + 'px';
+};
+
+renderAll();
+</script>
+</body>
+</html>
