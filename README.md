@@ -45,6 +45,14 @@ npm run preview    # serve dist/ locally
 
 The web build is static and uses relative paths (`base: './'`). Serve `dist/` over HTTP. Opening `index.html` straight from the file system may be blocked by the browser because it loads module scripts.
 
+## Deploy (GitHub Pages)
+
+Every push to `master` runs `.github/workflows/deploy-pages.yml`: `npm ci`, `npm run check`, `npm run build`, then it publishes `dist/` to GitHub Pages at https://autobattler.tdouillard.fr. You can also start it by hand from the Actions tab.
+
+- `public/CNAME` holds the custom domain, and Vite copies it into `dist/`.
+- DNS: `autobattler.tdouillard.fr` is a CNAME to `tdouillard.github.io`.
+- One-time setup: in the repo's Settings → Pages, set Source to "GitHub Actions", set the custom domain, and turn on "Enforce HTTPS" once the certificate has been issued.
+
 ## Steam (Electron wrapper)
 
 The wrapper lives in `desktop/`. It loads `dist/` in an Electron window and talks to Steam through steamworks.js.
