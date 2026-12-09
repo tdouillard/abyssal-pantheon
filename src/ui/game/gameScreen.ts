@@ -144,9 +144,10 @@ export class GameScreen implements Screen, GameCommands {
   private enterRound(): void {
     if (this.disposed) return;
     const state = this.run.state;
+    // End first: a dead run must not depend on redrawing a round that will never be played.
+    if (state.phase === Phase.Ended) return this.endRun();
     if (state.phase === Phase.Plan || state.phase === Phase.Choice) this.voyage.arrive();
     this.sync();
-    if (state.phase === Phase.Ended) return this.endRun();
     this.ctx.saves.saveRun(state);
     this.ctx.saveMeta();
     const pending = state.pending[0];
