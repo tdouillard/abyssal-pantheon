@@ -34,11 +34,10 @@ export class EmissiveBloom {
   /** Rebuilds the small target (and its filter) for a new native size. */
   resize(width: number, height: number): void {
     const old = this.target;
-    const oldFilter = this.filterNow;
     this.target = this.makeTarget(width, height);
     this.filterNow = createBloomFilter(this.target.source);
+    // The old filter is not destroyed: its GL program is shared (cached) with the new one.
     old.destroy(true);
-    oldFilter.destroy();
   }
 
   render(renderer: Renderer): void {
