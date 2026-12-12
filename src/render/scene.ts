@@ -70,7 +70,7 @@ export class Scene {
     this.units.sortableChildren = true;
     this.lamps.blendMode = 'add';
     this.deckMode = new DeckMode([this.far, this.near, this.lamps, this.bossArt, this.particles.container, this.postfx.fog.graphics, this.life.container]);
-    this.root.addChild(this.deckMode.sprite, this.far, this.postfx.fog.graphics, this.life.container, this.lamps, this.bossArt, this.board, this.units, this.fx, this.particles.container, this.near);
+    this.root.addChild(this.deckMode.root, this.far, this.postfx.fog.graphics, this.life.container, this.lamps, this.bossArt, this.board, this.units, this.fx, this.particles.container, this.near);
     app.stage.addChild(this.display);
     this.layout = computeLayout(DESIGN.width, DESIGN.height);
     this.screenLayout = this.layout;

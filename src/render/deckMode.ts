@@ -1,5 +1,5 @@
 // Deck mode: hides the cave layers and shows one ship's deck in their place, with an animated overlay on the sea and deck.
-import { type Container, Sprite } from 'pixi.js';
+import { Container, Sprite } from 'pixi.js';
 import { AssetFolder, assetKey, deckAssetId, PAINTED_FILES } from '../assets/manifest';
 import { type BoardLayout } from './layout';
 import { deckScene } from './pixel/deckAnchors';
@@ -9,12 +9,14 @@ import { type TextureStore } from './textures';
 
 /** Owns the deck sprite, its animated overlay, and the on/off state. Cave layers use `renderable`, so their own visibility rules stay intact. */
 export class DeckMode {
-  readonly sprite = new Sprite();
+  /** The deck picture plus its overlay; add this to the scene (Pixi v8 sprites must not hold children). */
+  readonly root = new Container();
+  private readonly sprite = new Sprite();
   private readonly life = new DeckLife();
   private on = false;
 
   constructor(private readonly cave: readonly Container[]) {
-    this.sprite.addChild(this.life.sprite);
+    this.root.addChild(this.sprite, this.life.sprite);
     this.sync();
   }
 
@@ -41,6 +43,6 @@ export class DeckMode {
 
   private sync(): void {
     for (const layer of this.cave) layer.renderable = !this.on;
-    this.sprite.renderable = this.on;
+    this.root.renderable = this.on;
   }
 }
