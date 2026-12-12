@@ -9,7 +9,7 @@ import { CombatSim } from '../combat/sim';
 import { Team, type CombatResult } from '../combat/types';
 import { buyXp } from '../economy';
 import { combineInventory, equipItem, moveItemBetweenUnits, unequipItem } from '../items';
-import { addToPlan, clearPlan, movePlanSlot, removeFromPlan } from '../plan';
+import { addToPlan, clearPlan, loadBoardIntoPlan, movePlanSlot, removeFromPlan } from '../plan';
 import { moveUnit, type SlotRef } from '../roster';
 import { buyUnit, createPool, reroll, sellUnit, toggleLock } from '../shop';
 import { chooseHeading } from './headings';
@@ -149,6 +149,11 @@ export class Run {
 
   planClear(): CommandResult {
     return this.planned(clearPlan(this.state));
+  }
+
+  /** Copies the live board into the plan. */
+  planLoadBoard(): CommandResult {
+    return this.planned(loadBoardIntoPlan(this.state, this.content));
   }
 
   /** Combines two inventory components into a completed item. */

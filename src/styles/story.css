@@ -19,7 +19,8 @@
 .story-card:hover, .story-card:focus-visible { border-image: var(--frame-brass-hot); }
 .story-card:focus-visible { outline: 3px solid var(--ui-rune-glow); outline-offset: 2px; }
 .story-card--spine { border-image: var(--frame-teal); background: linear-gradient(160deg, color-mix(in srgb, var(--zone-accent-b) 22%, var(--ui-ink)), var(--ui-ink)); }
-.story-req { font-size: var(--fs-s); color: var(--good); }
+.story-outcome { display: block; margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-m); color: var(--ui-brass-hi); }
+.story-req { display: block; font-size: var(--fs-s); color: var(--good); }
 .story-req--locked { color: var(--bad); }
 .story-tip { max-width: 280px; }
 

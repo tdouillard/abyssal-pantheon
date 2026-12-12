@@ -83,6 +83,18 @@ export function clearPlan(state: RunState): CommandResult {
   return OK;
 }
 
+/** Replaces the plan with the units on the live board, keeping their spots. Duplicates and non-shop units are skipped. */
+export function loadBoardIntoPlan(state: RunState, content: Content): CommandResult {
+  const slots: PlanSlot[] = [];
+  for (const { unit, col, row } of state.board) {
+    const def = content.units.get(unit.defId);
+    if (def.role !== UnitRole.Shop || slots.some((slot) => slot.defId === unit.defId) || slots.length >= PLAN.cap) continue;
+    slots.push({ defId: unit.defId, col, row });
+  }
+  state.plan = slots;
+  return OK;
+}
+
 /** Trait tiers the plan would activate: every trait listed (count 0 when unused), unique units counted once. */
 export function planTraitCounts(state: RunState, content: Content): TraitStatus[] {
   const counts = new Map<string, number>(content.traits.all().map((trait) => [trait.id, 0]));

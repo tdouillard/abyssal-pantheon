@@ -59,13 +59,17 @@ function choiceCard(env: SceneEnv, choice: StoryChoice): HTMLButtonElement {
   const el = card({
     icon: spine ? '✦' : pending.auto ? '🎲' : story.icon,
     title: pending.auto ? `${t('modal.auto')}: ${label}` : label,
-    text: h('span', { cls: [Cls.StoryReq, !available && Cls.StoryReqLocked] }, `${available ? '✓' : '🔒'} ${(needs.length > 0 ? needs : [t('modal.requiresNone')]).join(' · ')}`),
+    text: h(
+      'span',
+      {},
+      outcome ? h('span', { cls: Cls.StoryOutcome, text: `${t('story.outcomeLabel')} ${outcome}` }) : null,
+      h('span', { cls: [Cls.StoryReq, !available && Cls.StoryReqLocked] }, `${available ? '✓' : '🔒'} ${(needs.length > 0 ? needs : [t('modal.requiresNone')]).join(' · ')}`),
+    ),
     disabled: !available,
     onPick: () => env.pick(choice, label, outcome),
   });
   el.classList.add(Cls.StoryCard);
   if (spine) el.classList.add(Cls.StorySpine);
-  ctx.tooltip.attach(el, () => h('div', { cls: Cls.StoryTip }, h('b', { text: `${t('story.outcome')}: ` }), outcome));
   return el;
 }
 

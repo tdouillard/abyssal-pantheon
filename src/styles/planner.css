@@ -7,8 +7,9 @@
   --planner-hex-target: var(--ui-brass-hi);
 }
 
-.planner-bar { position: absolute; z-index: var(--z-hud); right: 1%; top: calc(2% + 40px); display: flex; gap: 5px; align-items: center; }
-.boss-band--on ~ .planner-bar { top: calc(var(--band-h) + 46px); }
+.planner-bar { position: absolute; z-index: var(--z-hud); right: 1%; top: calc(2% + 48px); display: flex; gap: 5px; align-items: center; }
+.boss-band--on ~ .planner-bar { top: calc(var(--band-h) + 54px); }
+.planner-modal .btn { min-height: 34px; padding: 2px 12px; font-size: var(--fs-m); }
 
 .planner-overlay { position: fixed; inset: 0; z-index: var(--z-modal); display: none; justify-content: center; align-items: flex-start; padding: 12px; background: var(--planner-scrim); }
 .planner-overlay--show { display: flex; }

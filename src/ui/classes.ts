@@ -177,6 +177,7 @@ export const Cls = {
   StoryCard: 'story-card',
   StorySpine: 'story-card--spine',
   StoryReq: 'story-req',
+  StoryOutcome: 'story-outcome',
   StoryReqLocked: 'story-req--locked',
   StoryTip: 'story-tip',
   StoryDrawer: 'story-drawer',

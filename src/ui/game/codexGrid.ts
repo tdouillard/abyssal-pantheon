@@ -55,7 +55,12 @@ export class CodexGrid {
   private readonly search: HTMLInputElement;
   private readonly groupSelect: HTMLSelectElement;
   private readonly sortSelect: HTMLSelectElement;
+  private readonly traitSelect: HTMLSelectElement;
+  private readonly costSelect: HTMLSelectElement;
   private query = '';
+  /** Empty string means no filter. */
+  private traitFilter = '';
+  private costFilter = '';
   private group: GroupBy = GroupBy.Cost;
   private sort: SortBy = SortBy.Name;
   private planned: ReadonlySet<string> = new Set();
@@ -68,15 +73,23 @@ export class CodexGrid {
     this.search = h('input', { attrs: { type: 'search', placeholder: t('planner.search') } });
     this.groupSelect = h('select', {}, option(GroupBy.Cost, t('planner.groupCost')), option(GroupBy.Trait, t('planner.groupTrait')));
     this.sortSelect = h('select', {}, option(SortBy.Name, t('planner.sortName')), option(SortBy.Cost, t('planner.sortCost')), option(SortBy.Archetype, t('planner.sortArch')));
+    const any = option('', t('planner.filterAny'));
+    this.traitSelect = h('select', {}, any, ...ctx.content.traits.all().map((trait) => option(trait.id, `${trait.icon} ${text.trait(trait.id)}`)));
+    const costs = [...new Set(this.units.map((unit) => unit.cost))].sort((a, b) => a - b);
+    this.costSelect = h('select', {}, option('', t('planner.filterAny')), ...costs.map((cost) => option(String(cost), t('planner.costHead', { n: cost }))));
     this.toolbar = h(
       'div',
       { cls: Cls.PlannerToolbar },
       this.search,
+      h('label', {}, `${t('planner.filterTrait')} `, this.traitSelect),
+      h('label', {}, `${t('planner.filterCost')} `, this.costSelect),
       h('label', {}, `${t('planner.group')} `, this.groupSelect),
       h('label', {}, `${t('planner.sort')} `, this.sortSelect),
     );
     this.el = h('div', { cls: Cls.PlannerGrid });
     this.search.addEventListener('input', () => this.set(() => (this.query = this.search.value.trim().toLowerCase())));
+    this.traitSelect.addEventListener('change', () => this.set(() => (this.traitFilter = this.traitSelect.value)));
+    this.costSelect.addEventListener('change', () => this.set(() => (this.costFilter = this.costSelect.value)));
     this.groupSelect.addEventListener('change', () => this.set(() => (this.group = pick(Object.values(GroupBy), this.groupSelect.value, GroupBy.Cost))));
     this.sortSelect.addEventListener('change', () => this.set(() => (this.sort = pick(Object.values(SortBy), this.sortSelect.value, SortBy.Name))));
   }
@@ -97,7 +110,11 @@ export class CodexGrid {
   }
 
   private visible(): UnitDef[] {
-    return this.units.filter((unit) => text.unit(unit.id).toLowerCase().includes(this.query)).sort(COMPARE[this.sort]);
+    return this.units
+      .filter((unit) => text.unit(unit.id).toLowerCase().includes(this.query))
+      .filter((unit) => !this.traitFilter || unit.traits.includes(this.traitFilter))
+      .filter((unit) => !this.costFilter || String(unit.cost) === this.costFilter)
+      .sort(COMPARE[this.sort]);
   }
 
   private sections(): Section[] {
