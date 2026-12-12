@@ -1,12 +1,9 @@
 // Reduces a painted canvas to a small palette (k-means), with light ordered dithering and stray-pixel cleanup.
 import { paintRng } from '../../color';
+import { bayerLevel } from './dither';
 
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const BAYER_SIZE = 4;
-const BAYER_LEVELS = 16;
-/** Dither strength in 0..255 channel units: enough to break bands, not enough to look noisy. */
-const DITHER = 14;
-const DITHER_CENTER = 0.47;
+/** Default dither strength in 0..255 channel units: enough to break bands, not enough to look noisy. */
+export const DITHER = 14;
 const ITERATIONS = 7;
 const SAMPLES = 9000;
 const ALPHA_CUT = 128;
@@ -68,7 +65,7 @@ function cleanup(index: Int16Array, width: number, height: number): void {
 }
 
 /** Quantises the canvas in place. Transparent pixels stay transparent; partial alpha becomes on or off. */
-export function quantize(ctx: CanvasRenderingContext2D, colors: number): void {
+export function quantize(ctx: CanvasRenderingContext2D, colors: number, dither = DITHER): void {
   const { width, height } = ctx.canvas;
   const image = ctx.getImageData(0, 0, width, height);
   const data = image.data;
@@ -80,7 +77,7 @@ export function quantize(ctx: CanvasRenderingContext2D, colors: number): void {
   for (const i of opaque) {
     const x = i % width;
     const y = Math.floor(i / width);
-    const bias = ((BAYER[(x % BAYER_SIZE) + (y % BAYER_SIZE) * BAYER_SIZE] ?? 0) / BAYER_LEVELS - DITHER_CENTER) * DITHER;
+    const bias = (bayerLevel(x, y) - 0.5) * dither;
     index[i] = nearest(palette, (data[i * 4] ?? 0) + bias, (data[i * 4 + 1] ?? 0) + bias, (data[i * 4 + 2] ?? 0) + bias);
   }
   cleanup(index, width, height);

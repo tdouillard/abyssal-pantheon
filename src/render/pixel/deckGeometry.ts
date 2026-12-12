@@ -44,6 +44,18 @@ export function hullHalfWidth(hull: DeckHull, y: number): number {
   return hull.half * Math.sqrt((y - hull.tip) / (hull.top - hull.tip));
 }
 
+/** Whether a pixel is on the deck proper (inside the hull, not on the rails). */
+export function inHull(hull: DeckHull, x: number, y: number): boolean {
+  const half = hullHalfWidth(hull, y);
+  return half >= 0 && Math.abs(x - hull.centre) <= half;
+}
+
+/** Whether a pixel is open sea: above the bow, or outside the rails. */
+export function isSea(hull: DeckHull, x: number, y: number): boolean {
+  const half = hullHalfWidth(hull, y);
+  return half < 0 || Math.abs(x - hull.centre) > half + DECK.railWidth;
+}
+
 /** Which plank and which pixel inside it (and inside its joint) a deck pixel falls on. */
 export function plankCell(hull: DeckHull, x: number, y: number): PlankCell {
   const local = x - hull.left;

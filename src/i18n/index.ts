@@ -1,6 +1,8 @@
 // i18n entry: typed UI keys via t(), and content-text helpers keyed by content ids.
 import { CHAPTER_TEXT, CHAPTERS_LABEL } from './en/chapters';
+import { CREW_TEXT, CREW_UI, type CrewUiKey } from './en/crew';
 import { AUGMENT_TEXT, ITEM_NAMES, TRAIT_TEXT } from './en/gear';
+import { MUSIC_TITLES } from './en/music';
 import { SPEAKER_NAMES, STORY_TEXT, type StoryText } from './en/stories';
 import { UI, type UiKey } from './en/ui';
 import { UNIT_NAMES } from './en/units';
@@ -42,6 +44,9 @@ export const text = {
   chapterTitle: (key: string): string => CHAPTER_TEXT[key]?.[0] ?? MISSING,
   chapterBody: (key: string): string => CHAPTER_TEXT[key]?.[1] ?? MISSING,
   chaptersLabel: CHAPTERS_LABEL,
+  crew: (id: string): string => CREW_TEXT[id] ?? MISSING,
+  crewUi: (key: CrewUiKey, params?: Params): string => format(CREW_UI[key], params),
+  music: (id: string): string => MUSIC_TITLES[id] ?? MISSING,
 } as const;
 
 /** True when a lookup produced the missing marker (used by the completeness test). */

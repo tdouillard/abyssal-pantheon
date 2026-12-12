@@ -4,8 +4,9 @@ import { AMBIENT, Voice, type Layer } from './sounds';
 import { dbToGain } from './buses';
 
 export const NOISE_SECONDS_SFX = 2;
-const SILENT = 0.0001;
-const ATTACK = 0.01;
+/** Near-zero gain used as the start and end of every envelope (exponential ramps cannot reach 0). */
+export const SILENT = 0.0001;
+export const ATTACK = 0.01;
 const MIN_HZ = 20;
 
 /** Brown noise whose last half-second is crossfaded into its start, so the loop has no seam. */
@@ -50,7 +51,7 @@ export function playLayer(ctx: AudioContext, layer: Layer, bus: AudioNode, noise
   filter.frequency.value = layer.cutoff;
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(SILENT, start);
-  gain.gain.exponentialRampToValueAtTime(layer.gain, start + ATTACK);
+  gain.gain.exponentialRampToValueAtTime(layer.gain, start + (layer.attack ?? ATTACK));
   gain.gain.exponentialRampToValueAtTime(SILENT, end);
   filter.connect(gain).connect(bus);
   if (layer.voice === Voice.Noise) {

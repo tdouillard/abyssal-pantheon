@@ -1,16 +1,20 @@
-// Deck mode: hides the cave layers and shows one painted ship's deck in their place.
+// Deck mode: hides the cave layers and shows one ship's deck in their place, with an animated overlay on the sea and deck.
 import { type Container, Sprite } from 'pixi.js';
-import { AssetFolder, assetKey, deckAssetId } from '../assets/manifest';
+import { AssetFolder, assetKey, deckAssetId, PAINTED_FILES } from '../assets/manifest';
 import { type BoardLayout } from './layout';
+import { deckScene } from './pixel/deckAnchors';
+import { DeckLife } from './pixel/deckLife';
 import { paintDeck } from './pixel/deckTiles';
 import { type TextureStore } from './textures';
 
-/** Owns the deck sprite and the on/off state. Cave layers use `renderable`, so their own visibility rules (fog effect, boss presence) stay intact. */
+/** Owns the deck sprite, its animated overlay, and the on/off state. Cave layers use `renderable`, so their own visibility rules stay intact. */
 export class DeckMode {
   readonly sprite = new Sprite();
+  private readonly life = new DeckLife();
   private on = false;
 
   constructor(private readonly cave: readonly Container[]) {
+    this.sprite.addChild(this.life.sprite);
     this.sync();
   }
 
@@ -31,6 +35,8 @@ export class DeckMode {
     if (!this.on) return;
     const key = assetKey(AssetFolder.Backgrounds, deckAssetId(width, height, bossBand));
     this.sprite.texture = textures.get(key, () => paintDeck(layout, width, height));
+    this.life.configure(width, height, deckScene(layout, width, height));
+    this.life.setEnabled(!PAINTED_FILES.includes(key));
   }
 
   private sync(): void {

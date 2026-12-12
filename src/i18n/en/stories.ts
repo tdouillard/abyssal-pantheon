@@ -1,5 +1,7 @@
 // English story text, copied from the stories mockup and split per beat and per choice.
 import { SpeakerId as Sp, StoryId as S } from '../../data/ids';
+import { VOYAGE_SPEAKER_NAMES, VOYAGE_STORY_TEXT } from './stories2';
+import { VOYAGE2_STORY_TEXT } from './stories3';
 
 export interface StoryText {
   title: string;
@@ -12,7 +14,7 @@ export interface StoryText {
   choices: Record<string, readonly [string, string]>;
 }
 
-export const STORY_TEXT: Record<string, StoryText> = {
+const BASE_STORY_TEXT: Record<string, StoryText> = {
   [S.WickShallows]: {
     title: 'Wick and the First Beacon',
     zone: 'Shallows',
@@ -198,7 +200,7 @@ export const STORY_TEXT: Record<string, StoryText> = {
 };
 
 /** Speaker display names by SpeakerId. */
-export const SPEAKER_NAMES: Record<string, string> = {
+const BASE_SPEAKER_NAMES: Record<string, string> = {
   [Sp.Captain]: 'Tide Captain',
   [Sp.Wick]: 'Wick, the Lamplighter',
   [Sp.BellRinger]: 'The Bell-ringer',
@@ -211,3 +213,9 @@ export const SPEAKER_NAMES: Record<string, string> = {
   [Sp.Pilgrim]: 'The Storm Pilgrim',
   [Sp.Whisper]: 'The Whisper',
 };
+
+/** Every story's text: the spine and original side stories here, the voyage sets in stories2 and stories3. */
+export const STORY_TEXT: Record<string, StoryText> = { ...BASE_STORY_TEXT, ...VOYAGE_STORY_TEXT, ...VOYAGE2_STORY_TEXT };
+
+/** Every speaker's display name. */
+export const SPEAKER_NAMES: Record<string, string> = { ...BASE_SPEAKER_NAMES, ...VOYAGE_SPEAKER_NAMES };

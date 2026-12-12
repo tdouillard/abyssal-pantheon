@@ -10,6 +10,7 @@ import type { WorldDef } from '../core/content/world';
 import { toNumber } from './color';
 import { computeLayout, scaleLayout, type BoardLayout } from './layout';
 import { paintBossArt } from './paint/bossArt';
+import { LifeLayer } from './life/layer';
 import { Particles } from './particles';
 import { DESIGN, paintBackdrop, type Backdrop } from './pixel/backdrop/paintBackdrop';
 import { quantize } from './pixel/backdrop/quantize';
@@ -24,6 +25,8 @@ const SHAKE_DECAY = 6;
 const LAMP_FLICKER = 0.004;
 const GLINT_TWINKLE = 0.003;
 const GLINT_THRESHOLD = 0.8;
+/** Lamps bloom softly; at full strength the blurred marks read as fuzzy squares. */
+const LAMP_BLOOM = 0.45;
 const RESIZE_DEBOUNCE_MS = 150;
 
 export class Scene {
@@ -48,6 +51,7 @@ export class Scene {
   private readonly deckMode: DeckMode;
   readonly postfx = new PostFx(DESIGN.width, DESIGN.height);
   private readonly particles = new Particles();
+  private readonly life = new LifeLayer();
   private backdrop: Backdrop | null = null;
   private readonly backdrops = new Map<string, Backdrop>();
   private resizeTimer = 0;
@@ -65,8 +69,8 @@ export class Scene {
     this.preset = QUALITY_PRESETS[settings.quality];
     this.units.sortableChildren = true;
     this.lamps.blendMode = 'add';
-    this.deckMode = new DeckMode([this.far, this.near, this.lamps, this.bossArt, this.particles.container, this.postfx.fog.graphics]);
-    this.root.addChild(this.deckMode.sprite, this.far, this.postfx.fog.graphics, this.lamps, this.bossArt, this.board, this.units, this.fx, this.particles.container, this.near);
+    this.deckMode = new DeckMode([this.far, this.near, this.lamps, this.bossArt, this.particles.container, this.postfx.fog.graphics, this.life.container]);
+    this.root.addChild(this.deckMode.sprite, this.far, this.postfx.fog.graphics, this.life.container, this.lamps, this.bossArt, this.board, this.units, this.fx, this.particles.container, this.near);
     app.stage.addChild(this.display);
     this.layout = computeLayout(DESIGN.width, DESIGN.height);
     this.screenLayout = this.layout;
@@ -197,6 +201,7 @@ export class Scene {
     this.near.texture = this.textures.get(assetKey(AssetFolder.Backgrounds, id, AssetVariant.Near), () => painted.near);
     const count = this.settings.particles ? this.preset.particles : 0;
     this.particles.configure(count, width, height, toNumber(world.palette.accentB));
+    this.life.configure(world, width, height, this.settings.quality, this.settings.particles);
     this.paintBoss();
   }
 
@@ -260,12 +265,12 @@ export class Scene {
       const alpha = 0.65 + 0.35 * Math.sin(this.time * 1000 * LAMP_FLICKER + lamp.phase);
       g.rect(Math.round(lamp.x + ox), Math.round(lamp.y + oy), 3, 5).fill({ color: b.lampColor, alpha });
       g.rect(Math.round(lamp.x + ox) - 1, Math.round(lamp.y + oy) - 1, 5, 7).fill({ color: b.lampColor, alpha: alpha * 0.25 });
-      if (bloom) marks.rect(Math.round(lamp.x + ox), Math.round(lamp.y + oy), BLOOM.downscale, BLOOM.downscale).fill({ color: b.lampColor, alpha });
+      if (bloom) marks.rect(Math.round(lamp.x + ox), Math.round(lamp.y + oy), BLOOM.downscale, BLOOM.downscale).fill({ color: b.lampColor, alpha: alpha * LAMP_BLOOM });
     }
     for (const glint of b.glints) {
       if (Math.sin(this.time * 1000 * GLINT_TWINKLE + glint.phase * 3) <= GLINT_THRESHOLD) continue;
+      // Glints stay crisp 2x1 pixels: blooming them smeared soft squares across the water.
       g.rect(Math.round(glint.x + ox), Math.round(glint.y + oy), 2, 1).fill(b.glintColor);
-      if (bloom) marks.rect(Math.round(glint.x + ox), Math.round(glint.y + oy), BLOOM.downscale, BLOOM.downscale).fill(b.glintColor);
     }
   }
 
@@ -285,6 +290,7 @@ export class Scene {
     this.display.position.set(((Math.random() - 0.5) * 2 * jolt * this.native.cssScale) | 0, ((Math.random() - 0.5) * 2 * jolt * this.native.cssScale) | 0);
     this.drawLamps();
     this.particles.update(dt, this.native.width, this.native.height);
+    this.life.update(dt);
     for (const tick of [...this.tickers]) tick(dt);
     this.postfx.syncUnits(this.units);
     this.postfx.renderEmissive(this.app.renderer);

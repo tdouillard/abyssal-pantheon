@@ -54,11 +54,26 @@
   --sp-4: 18px;
   --sp-5: 28px;
 
-  --radius-frame: 9px 4px 9px 4px;
-  --frame-border: 2px solid var(--ui-brass);
-  --frame-shadow: 0 3px 12px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(242, 204, 107, 0.15);
-  --panel-bg: linear-gradient(160deg, rgba(24, 36, 43, 0.94), rgba(13, 20, 24, 0.96));
-  --parchment-bg: linear-gradient(170deg, #efe2c1, #d9c393 60%, #c8ae79);
+  /* Pixel frames: --px is the window's whole-number scale (set at startup by frameStyles.ts); the art is 2 source px thick. */
+  --px: 2;
+  --pxu: calc(var(--px) * 1px);
+  --frame-slice: 2;
+  --frame-w: calc(var(--px) * 2px);
+  --frame-border: var(--frame-w) solid transparent;
+  --frame-brass: var(--img-frame-brass) var(--frame-slice) / var(--frame-w) repeat;
+  --frame-brass-hot: var(--img-frame-brass-hot) var(--frame-slice) / var(--frame-w) repeat;
+  --frame-brass-press: var(--img-frame-brass-press) var(--frame-slice) / var(--frame-w) repeat;
+  --frame-teal: var(--img-frame-teal) var(--frame-slice) / var(--frame-w) repeat;
+  --frame-coral: var(--img-frame-coral) var(--frame-slice) / var(--frame-w) repeat;
+  --frame-plate: var(--img-frame-plate) var(--frame-slice) / var(--frame-w) repeat;
+  --frame-plate-lit: var(--img-frame-plate-lit) var(--frame-slice) / var(--frame-w) repeat;
+  --frame-socket: var(--img-frame-socket) var(--frame-slice) / var(--frame-w) repeat;
+  --frame-parchment: var(--img-frame-parchment) var(--frame-slice) / var(--frame-w) repeat;
+  --radius-frame: 0;
+  --frame-shadow: calc(var(--pxu) * 2) calc(var(--pxu) * 2) 0 rgba(0, 0, 0, 0.55), inset 0 0 0 var(--pxu) rgba(242, 204, 107, 0.12);
+  --panel-bg: linear-gradient(rgba(13, 20, 24, 0.9), rgba(13, 20, 24, 0.94)), var(--img-tex-ink) 0 0 / calc(var(--px) * 8px) repeat;
+  --parchment-bg: var(--img-tex-parchment) 0 0 / calc(var(--px) * 16px) repeat;
+  --wood-bg: linear-gradient(rgba(5, 7, 10, 0.55), rgba(5, 7, 10, 0.85)), var(--img-tex-wood) 0 0 / calc(var(--px) * 32px) calc(var(--px) * 8px) repeat;
   --glow-rune: 0 0 10px rgba(95, 242, 224, 0.55);
 
   --dock-h: 17vh;

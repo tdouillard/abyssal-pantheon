@@ -10,7 +10,11 @@ import { rampOf, toneOf } from './ramp';
 
 const SQRT3 = Math.sqrt(3);
 const TILE_INSET = 0.96;
-const BEVEL = 1;
+/** Crisp dark rim one pixel wide, then a lit or shaded bevel up to BEVEL_PX deep. */
+const RIM_PX = 1;
+const BEVEL_PX = 3;
+const RIM_DARKEN = 1.5;
+const BASE_TONE = 2;
 const TILE_ALPHA = 225;
 const GROUT_ALPHA = 235;
 const TEAM_TINT = 0.08;
@@ -54,6 +58,16 @@ function onCrack(hit: Hit, seed: number): boolean {
   return Math.abs(hit.dx * Math.sin(angle) - hit.dy * Math.cos(angle) - offset) < 0.5 && Math.abs(hit.dy) < 6;
 }
 
+/** Tone of one tile pixel: rim, bevel light from the top-left, a faint inner texture and per-tile variation. */
+function tileTone(hit: Hit, x: number, y: number): number {
+  const seed = hash(hit.col * 31 + 7, hit.row * 17 + 3);
+  let tone = BASE_TONE + (hash(x >> 1, y >> 1) < SPECKLE ? -1 : 0) + (seed < 0.3 ? -0.6 : seed > 0.8 ? 0.6 : 0);
+  if (hit.edge < RIM_PX) return tone - RIM_DARKEN;
+  if (hit.edge < BEVEL_PX) tone += hit.dx + hit.dy * 1.5 < 0 ? 1 : -1;
+  if (seed < CRACK_SHARE && onCrack(hit, hash(hit.row, hit.col))) tone -= 1.5;
+  return tone;
+}
+
 /** Paints the board at native size; transparent outside the hexes' surroundings. */
 export function paintBoardTiles(layout: BoardLayout, world: WorldDef, width: number, height: number): HTMLCanvasElement {
   const { canvas, ctx } = makeCanvas(width, height);
@@ -77,11 +91,7 @@ export function paintBoardTiles(layout: BoardLayout, world: WorldDef, width: num
         image.data.set([c[0], c[1], c[2], GROUT_ALPHA], i);
         continue;
       }
-      const seed = hash(hit.col * 31 + 7, hit.row * 17 + 3);
-      let tone = 2 + (hash(x >> 2, y >> 1) < SPECKLE ? -1 : 0) + (seed < 0.3 ? -0.6 : seed > 0.8 ? 0.6 : 0);
-      if (hit.edge < BEVEL) tone += hit.dx + hit.dy * 1.5 < 0 ? 1 : -1;
-      if (seed < CRACK_SHARE && onCrack(hit, hash(hit.row, hit.col))) tone -= 1.5;
-      const c = toneOf(halves[hit.row >= BOARD.playerRows ? 1 : 0] ?? grout, tone);
+      const c = toneOf(halves[hit.row >= BOARD.playerRows ? 1 : 0] ?? grout, tileTone(hit, x, y));
       image.data.set([c[0], c[1], c[2], TILE_ALPHA], i);
     }
   }

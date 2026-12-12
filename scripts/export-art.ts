@@ -1,9 +1,9 @@
 // Exports generated art to out/art/<category>/<id>.png plus out/art/stats.json (run with tsx).
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'vite';
+import { DATA_URL_HEAD, runBrowser } from './headless';
 import { UNIT_SAMPLE } from '../src/config/art';
 import { createContent } from '../src/data/content';
 import { AnimState } from '../src/render/pixel/poses';
@@ -15,12 +15,6 @@ import { decodePng, encodePng } from '../src/utils/png';
 const OUT = join('out', 'art');
 const PAGE = '/scripts/art-export/index.html';
 const BROWSER_BUDGET_MS = 120_000;
-const EDGE_PATHS = [
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-];
-const DATA_URL_HEAD = 'data:image/png;base64,';
 
 function save(file: string, data: Buffer): void {
   const path = join(OUT, file);
@@ -56,23 +50,6 @@ function exportUnits(records: ArtRecord[]): void {
     }
     if (worst) records.push({ ...worst, strayShare: stray, rawStrayShare: raw, doubledShare: doubled });
   }
-}
-
-function findBrowser(): string {
-  const found = EDGE_PATHS.find((p) => existsSync(p));
-  if (!found) throw new Error('No Edge or Chrome found for the browser-side export');
-  return found;
-}
-
-/** Async on purpose: the Vite server in this process must keep serving while the browser runs. */
-function runBrowser(args: string[]): Promise<{ status: number | null; stdout: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(findBrowser(), args, { stdio: ['ignore', 'pipe', 'ignore'] });
-    const chunks: Buffer[] = [];
-    child.stdout.on('data', (c: Buffer) => chunks.push(c));
-    child.on('error', reject);
-    child.on('close', (status) => resolve({ status, stdout: Buffer.concat(chunks).toString('utf8') }));
-  });
 }
 
 function kindOf(key: string): ArtKind {

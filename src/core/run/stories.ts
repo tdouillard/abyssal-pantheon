@@ -5,7 +5,7 @@ import type { Content } from '../content';
 import { AnchorKind, chapterKey, type StoryChoice, type StoryDef, type StoryTrigger } from '../content/story';
 import { traitStatuses } from '../traits';
 import { applyOutcomes } from './outcomes';
-import { totalRounds } from './route';
+import { roundInfo, totalRounds } from './route';
 import { PendingKind, type Pending, type RunState, type StoryProgress } from './state';
 
 function anchorRound(content: Content, story: StoryDef, route: readonly string[], waves: readonly string[]): number {
@@ -23,7 +23,10 @@ function stageRoundIndex(content: Content, stage: number, round: number): number
   return content.stages.slice(0, stage).reduce((sum, entry) => sum + entry.rounds.length, 0) + round;
 }
 
-/** Spine stories always run on their fixed rounds (sharing a round with a side story is fine); then random ones fill up to the per-run limit. */
+/**
+ * Spine stories always run on their fixed rounds (sharing a round with a side story is fine). Then random side stories
+ * fill up to the per-run limit: first at most a fair share per stage, then whatever still fits.
+ */
 export function scheduleStories(content: Content, route: readonly string[], waves: readonly string[], rng: Rng): StoryProgress[] {
   const total = totalRounds(content);
   const usedRounds = new Set<number>();
@@ -39,10 +42,21 @@ export function scheduleStories(content: Content, route: readonly string[], wave
     return true;
   };
   all.filter((story) => story.spine).forEach(place);
+  const stageOf = (story: StoryDef): number => roundInfo(content, anchorRound(content, story, route, waves))?.stageIndex ?? 0;
+  const fairShare = Math.ceil(STORY.maxPerRun / Math.max(1, content.stages.length));
+  const stageCounts = new Map<number, number>();
   let random = 0;
-  for (const story of rng.shuffle(all.filter((entry) => !entry.spine))) {
-    if (random >= STORY.maxPerRun) break;
-    if (place(story)) random += 1;
+  const candidates = rng.shuffle(all.filter((entry) => !entry.spine));
+  for (const capped of [true, false]) {
+    for (const story of candidates) {
+      const stage = stageOf(story);
+      const count = stageCounts.get(stage) ?? 0;
+      const taken = scheduled.some((entry) => entry.storyId === story.id);
+      if (random >= STORY.maxPerRun || taken || (capped && count >= fairShare)) continue;
+      if (!place(story)) continue;
+      random += 1;
+      stageCounts.set(stage, count + 1);
+    }
   }
   return scheduled;
 }

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>cabin export</title></head>
+  <body>
+    <!-- Dev-only page: scripts/export-cabin.ts loads it in headless Edge and reads the JSON below. -->
+    <pre id="result">pending</pre>
+    <script type="module">
+      import { createCabinArt } from '../../src/render/cabin/cabinArt';
+      import { CABIN_NATIVE } from '../../src/render/cabin/types';
+
+      const FRAME_DT = 1 / 60;
+      const ONE_SECOND_FRAMES = 60;
+      const STRIP_FRAMES = 4;
+      const STRIP_STEP = 0.25;
+      const CREW_BAND = { y: 170, height: 130 };
+      const BACKDROP = '#0b2238';
+
+      /** Copies a canvas onto a dark-blue backdrop so the transparent window is visible. */
+      function composite(source, sx, sy, sw, sh) {
+        const out = document.createElement('canvas');
+        out.width = sw;
+        out.height = sh;
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = BACKDROP;
+        ctx.fillRect(0, 0, sw, sh);
+        ctx.drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh);
+        return out;
+      }
+
+      const art = createCabinArt();
+      for (let i = 0; i < ONE_SECOND_FRAMES; i++) art.update(FRAME_DT);
+      const cabin = composite(art.canvas, 0, 0, CABIN_NATIVE.width, CABIN_NATIVE.height).toDataURL('image/png');
+
+      const strip = document.createElement('canvas');
+      strip.width = CABIN_NATIVE.width;
+      strip.height = CREW_BAND.height * STRIP_FRAMES;
+      const stripCtx = strip.getContext('2d');
+      for (let f = 0; f < STRIP_FRAMES; f++) {
+        for (let i = 0; i < STRIP_STEP * 60; i++) art.update(FRAME_DT);
+        const part = composite(art.canvas, 0, CREW_BAND.y, CABIN_NATIVE.width, CREW_BAND.height);
+        stripCtx.drawImage(part, 0, f * CREW_BAND.height);
+      }
+
+      art.setHover('cook');
+      art.setAlert('firstMate', true);
+      art.react('musicBox');
+      art.react('compass');
+      for (let i = 0; i < 30; i++) art.update(FRAME_DT);
+      const states = composite(art.canvas, 0, 0, CABIN_NATIVE.width, CABIN_NATIVE.height).toDataURL('image/png');
+
+      document.getElementById('result').textContent = JSON.stringify({ cabin, strip: strip.toDataURL('image/png'), states });
+    </script>
+  </body>
+</html>

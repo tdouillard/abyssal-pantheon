@@ -139,16 +139,15 @@ Before release: replace the placeholder App ID `480` in `desktop/main.cjs`, crea
 
 ## Next steps (priority order)
 
-1. **Make headings matter.** Let the bot try other headings in the balance simulator, then tune elite and uncharted courses so steering is a real risk and reward decision.
-2. **Richer voyage events.** Haven, wreck and mythic-realm destinations behind headings (shops, salvage, relics), and story hooks steered toward on purpose.
-3. **Pixel-art cabin and painted deck.** Replace the CSS cabin with a 640×360 pixel scene, and drop a painted deck image in through the manifest (`backgrounds/deck@640x360`).
-4. **Update the screenshot script** for the cabin, log, deck and landfall flow.
-5. **Real-GPU FPS measurement** of post-processing at Low / Medium / High, including Steam Deck at 30+ animated units.
-6. **Allocation hot spots.** Pre-warm the sprite cache and cache `Scene.drawLamps`.
-7. **Gamepad.** A spatial navigator for the hex board, and dedicated buttons for cabin, deck and log.
-8. **Hand-drawn art through the manifest.** Backdrops and bosses work today; unit sprite sheets (112×112 frames, 8 facings) still need a slicing loader in `render/pixel/spriteCache.ts`.
-9. **Audio.** Beds for the remaining worlds, then licensed or commissioned music with the low-pass underwater mix.
-10. **Localization.** All text is in `src/i18n/en/`; add locale files with the same keys.
+1. **Listening pass on the music and ambience.** The orchestral engine (`src/audio/music/`, tracks in `src/data/musicTracks.ts`) and the biome soundscape were written without a listening check: tune levels, envelopes and reverb by ear.
+2. **Hand-drawn crew sprites for the cabin.** The cabin crew (`src/render/cabin/`) are primitive-built placeholders; replace them with sprite art at the same size (about 68 px).
+3. **Make headings matter.** Let the bot try other headings in the balance simulator, then tune elite and uncharted courses.
+4. **Balance after the story pass.** Six side stories per run lifted the bot win rate to 47.5% (top of the 30 to 50% band); trim the most generous outcomes.
+5. **Rare side stories.** Letters in the Ice, the Coral Witch and Captain Hollow trigger in 5 to 13% of runs because their worlds are rare picks; add a rumour or heading that steers toward them.
+6. **Real-GPU FPS measurement** with the new life layer, deck animation and cabin canvas, at Low / Medium / High and on Steam Deck.
+7. **Gamepad.** A spatial navigator for the hex board.
+8. **Hand-drawn art through the manifest** for unit sprite sheets (slicing loader in `render/pixel/spriteCache.ts`).
+9. **Localization.** All text is in `src/i18n/en/`; add locale files with the same keys.
 
 ## License
 

@@ -29,7 +29,7 @@
   --log-fs-glyph: 20px;
   --log-sp-2: 8px;
   --log-sp-4: 18px;
-  --log-radius: 9px 4px 9px 4px;
+  --log-radius: 0;
 }
 
 .modal.log-book {
@@ -42,8 +42,9 @@
   padding: 0;
   overflow: hidden;
   background: var(--log-page-bg);
-  border: 3px solid var(--log-brass-dark);
-  border-radius: 6px;
+  border: var(--frame-border);
+  border-image: var(--frame-brass);
+  border-radius: 0;
   box-shadow: var(--log-shadow);
   color: var(--log-ink);
   font-family: var(--log-font-ui);
@@ -108,13 +109,14 @@
 .log-close.btn {
   padding: 6px 14px;
   background: var(--log-button-ink);
-  border: 1px solid var(--log-brass);
+  border: var(--frame-border);
+  border-image: var(--frame-brass);
   border-radius: var(--log-radius);
   color: var(--log-brass-hi);
   font: var(--log-fs-s) var(--log-font-ui);
   cursor: pointer;
 }
-.log-close.btn.btn--primary { border-color: var(--log-brass-hi); box-shadow: var(--log-glow); }
+.log-close.btn.btn--primary { border-image: var(--frame-brass-hot); box-shadow: var(--log-glow); }
 
 .log-map { flex: 1; width: 100%; min-height: 0; }
 .log-map path, .log-map circle { fill: none; }

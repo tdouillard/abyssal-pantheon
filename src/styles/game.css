@@ -9,119 +9,136 @@
 .cell--occupied { cursor: grab; }
 /* Planned-unit chip under the feet while the fight plays: small and see-through so the live sprites stay visible. */
 .cell__chip { position: absolute; left: 50%; bottom: 2px; width: 30px; transform: translateX(-50%); opacity: 0.8; pointer-events: none;
-  border: 1px solid var(--team-player); border-radius: 4px; background: var(--ui-ink); box-shadow: 0 1px 4px #000; }
-.cell__chip .portrait { border-radius: 3px; }
+  border: 1px solid var(--team-player); border-radius: 0; background: var(--ui-ink); box-shadow: 0 1px 4px #000; }
+.cell__chip .portrait { border-radius: 0; }
 .cell__chip .stars { font-size: 8px; top: -9px; }
 
-/* Trait list: vertically centred on the left edge (clear of the top HUD and the dock), chips sized to the widest name. */
+/* Trait list: vertically centred on the left edge (clear of the top HUD and the dock), plates sized to the widest name. */
 .hud-traits { position: absolute; z-index: var(--z-hud); left: 1%; top: 50%; transform: translateY(-50%); width: max-content; max-width: 30%; max-height: 64vh; overflow-y: auto;
   display: flex; flex-direction: column; gap: var(--sp-1); align-items: stretch; }
-.trait-chip { display: flex; align-items: center; gap: var(--sp-2); padding: 4px 14px 4px 5px; border: 1px solid rgba(184, 137, 58, 0.5); border-radius: 20px; font-size: var(--fs-m);
-  background: rgba(13, 20, 24, 0.82); color: var(--ui-parchment-shade); pointer-events: auto; cursor: help; }
-.trait-chip > span:first-child { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; font-size: var(--fs-l); font-family: var(--font-emoji);
-  /* Dark tile ringed in the trait colour (as on the board badges); inactive traits dim instead of washing out. */
-  background: var(--ui-ink); border: 2px solid var(--trait, var(--ui-ink-3)); opacity: 0.65; filter: saturate(0.6); }
-.trait-chip--active { color: #fff; border-color: var(--trait); box-shadow: 0 0 8px color-mix(in srgb, var(--trait) 55%, transparent); }
+/* Each chip is a brass plate: the frame sits behind the content (isolation keeps it under the text). */
+.trait-chip { position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--sp-2); padding: 4px 14px 4px 5px; font-size: var(--fs-m);
+  color: var(--ui-parchment-shade); pointer-events: auto; cursor: help; }
+.trait-chip::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: var(--frame-border); border-image: var(--frame-plate);
+  background: var(--ui-ink) padding-box; opacity: 0.9; }
+.trait-chip > span:first-child { display: grid; place-items: center; flex: none; width: 30px; height: 30px; font-size: var(--fs-l); font-family: var(--font-emoji);
+  /* Square pixel tile ringed in the trait colour; inactive traits dim instead of washing out. */
+  background: var(--ui-ink); border: calc(var(--pxu) * 2) solid var(--trait, var(--ui-ink-3)); opacity: 0.65; filter: saturate(0.6); }
+.trait-chip--active { color: #fff; }
+.trait-chip--active::before { border-image: var(--frame-plate-lit); }
 .trait-chip--active > span:first-child { opacity: 1; filter: none; background: color-mix(in srgb, var(--trait) 30%, var(--ui-ink)); }
+.trait-chip--active { filter: drop-shadow(0 0 calc(var(--pxu) * 2) color-mix(in srgb, var(--trait) 70%, transparent)); }
 .trait-chip__count { margin-left: auto; color: var(--ui-brass-hi); font-variant-numeric: tabular-nums; }
 
 .hud-center { position: absolute; z-index: var(--z-hud); left: 35%; top: 1.5%; width: 30%; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
-.stage-label { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-display); font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 2px 4px #000; letter-spacing: 0.08em; }
+.stage-label { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-display); font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 2px 0 #000; letter-spacing: 0.08em; }
+/* Hull is a segmented gauge: coral to brass fill behind the socket's gap pattern. */
 .hull-bar { width: 100%; }
 .hull-bar .progress__fill { background: linear-gradient(90deg, var(--ui-coral), var(--ui-brass-hi)); }
-.wave-label { font-size: var(--fs-s); color: var(--ui-parchment); text-shadow: 0 1px 3px #000; }
+.wave-label { font-size: var(--fs-s); color: var(--ui-parchment); text-shadow: 0 1px 0 #000; }
 .timer { font-size: var(--fs-m); color: var(--ui-rune-glow); text-shadow: var(--glow-rune); font-variant-numeric: tabular-nums; }
 .augments { display: flex; gap: 4px; pointer-events: auto; }
-.augments > span { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--ui-brass); border-radius: 50%; background: rgba(13, 20, 24, 0.85); font-size: 14px; cursor: help; }
+.augments > span { display: grid; place-items: center; width: 26px; height: 26px; border: var(--pxu) solid var(--ui-brass); background: rgba(13, 20, 24, 0.85);
+  box-shadow: 0 0 0 var(--pxu) var(--ui-brass-dark); font-size: 14px; cursor: help; }
 /* Boss nameplate band: a reserved strip above the board (height from LAYOUT.bossBand), so nothing overlaps units. */
 .boss-band { display: none; position: absolute; z-index: var(--z-hud); left: 0; right: 0; top: 0; height: var(--band-h); box-sizing: border-box; padding: 0 1%; gap: var(--sp-3);
   grid-template-columns: minmax(0, 28%) minmax(0, 1fr) minmax(0, 32%); align-items: start; pointer-events: none;
-  background: linear-gradient(180deg, rgba(5, 7, 12, 0.94), rgba(5, 7, 12, 0.8)); border-bottom: 1px solid var(--ui-brass-dark); }
+  background: var(--wood-bg); box-shadow: 0 var(--pxu) 0 var(--ui-brass-dark); }
 .boss-band--on { display: grid; }
 .boss-band__title { padding-top: 3px; min-width: 0; }
-.boss-band__name { font-family: var(--font-display); font-size: var(--fs-l); line-height: 1.15; color: var(--ui-brass-hi); letter-spacing: 0.04em; text-shadow: 0 2px 4px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-band__name { font-family: var(--font-display); font-size: var(--fs-l); line-height: 1.15; color: var(--ui-brass-hi); letter-spacing: 0.04em; text-shadow: 0 2px 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .boss-band__sub { font-size: var(--fs-xs); color: var(--ui-parchment-shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .boss-band__centre { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; min-width: 0; }
-.boss-hp { height: 14px; border-color: #000; }
+.boss-hp { height: 14px; }
 .boss-hp .progress__fill { background: linear-gradient(180deg, var(--boss-hp), #8a2420); }
-.boss-cast { display: none; margin-top: 4px; height: 16px; border-color: var(--danger); background: rgba(26, 18, 8, 0.9); }
+.boss-cast { display: none; margin-top: 4px; height: 16px; background: rgba(26, 18, 8, 0.9); box-shadow: 0 0 0 var(--pxu) var(--danger); }
 .boss-cast--on { display: block; }
 .boss-cast .progress__fill { background: color-mix(in srgb, var(--danger) 55%, transparent); transition: none; }
 .boss-cast--armed .progress__fill { background: var(--danger); }
 .boss-cast .progress__label { line-height: 14px; }
 .boss-band--on ~ .hud-traits { max-height: calc(100% - 2 * var(--band-h)); }
 .boss-band--on ~ .combat-bar { top: calc(var(--band-h) + 6px); }
-.boss-band--on ~ .items-rail { top: calc(var(--band-h) + 52px); }
+.boss-band--on ~ .items-rail { top: calc(var(--band-h) + 84px); }
 /* On boss rounds the stage and wave lines give way to the band; Hull, timer and augments sit in its right column. */
 .boss-band--on ~ .hud-center { left: auto; right: 1%; top: calc(var(--band-h) * 0.5); width: 32%; flex-direction: row; align-items: center; gap: var(--sp-2); }
 .boss-band--on ~ .hud-center .stage-label, .boss-band--on ~ .hud-center .wave-label { display: none; }
 .boss-band--on ~ .hud-center .hull-bar { flex: 1; min-width: 0; }
 .phase-track { display: flex; gap: var(--sp-1); }
-.phase-pip { flex: 1; min-width: 0; text-align: center; font-size: var(--fs-xs); line-height: 1.2; color: var(--ui-parchment-shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000; }
+.phase-pip { flex: 1; min-width: 0; text-align: center; font-size: var(--fs-xs); line-height: 1.2; color: var(--ui-parchment-shade); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 #000; }
 .phase-pip__bar { display: block; height: 6px; margin-bottom: 2px; background: var(--pip-off); border: 1px solid #000; }
 .phase-pip--done { color: var(--ui-brass-hi); }
-.phase-pip--done .phase-pip__bar { background: var(--ui-brass-hi); box-shadow: 0 0 6px var(--ui-brass-hi); }
+.phase-pip--done .phase-pip__bar { background: var(--ui-brass-hi); box-shadow: 0 0 0 var(--pxu) var(--ui-brass-dark); }
 .phase-pip--now { color: #fff; }
 
 /* Overflow stays visible so completion hints can sit to the left of the rail. */
 .items-rail { position: absolute; z-index: var(--z-hud); right: 1%; top: 12%; width: 6.5%; min-width: 62px; display: flex; flex-direction: column; gap: 5px; align-items: center; }
-.item-slot { position: relative; width: 54px; height: 54px; display: grid; place-items: center; border: 2px solid var(--ui-brass); border-radius: 6px;
-  background: radial-gradient(circle at 35% 30%, #2a3640, #0d1418); box-shadow: 0 2px 6px #000; cursor: grab; touch-action: none; }
+/* Item slots are sockets: the frame is a layer behind the icon, so the slot keeps its 54px size. */
+.item-slot { position: relative; isolation: isolate; width: 54px; height: 54px; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #2a3640, #0d1418); box-shadow: 0 var(--pxu) 0 #000; cursor: grab; touch-action: none; }
+.item-slot::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: var(--frame-border); border-image: var(--frame-socket); }
 .item-slot:hover { filter: brightness(1.3); }
 .item-pips { position: absolute; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; gap: 1px; font-size: 11px; pointer-events: none; }
 
+/* The dock: worn wood under a brass rail along its top edge. */
 .dock { position: absolute; z-index: var(--z-dock); left: 0; right: 0; bottom: 0; height: max(var(--dock-h), var(--dock-min-h)); display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-3); align-items: center;
-  padding: var(--sp-2) var(--sp-3); background: linear-gradient(180deg, rgba(13, 20, 24, 0.55), rgba(13, 20, 24, 0.95) 22%); border-top: 2px solid var(--ui-brass); box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.6); }
+  padding: var(--sp-2) var(--sp-3); background: var(--wood-bg); box-shadow: 0 calc(var(--pxu) * -2) 0 rgba(0, 0, 0, 0.5); }
+.dock::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--px) * 3px); pointer-events: none;
+  background: var(--img-rail) 0 0 / calc(var(--px) * 16px) calc(var(--px) * 3px) repeat-x; image-rendering: pixelated; }
 .dock__econ { display: flex; flex-direction: column; gap: 6px; min-width: 130px; }
-.gold { font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 0 6px rgba(242, 204, 107, 0.5); }
+.gold { font-size: var(--fs-l); color: var(--ui-brass-hi); text-shadow: 0 0 0 #000, 0 var(--pxu) 0 #000; }
 .level { font-size: var(--fs-s); }
 .dock__middle { position: relative; min-width: 0; }
 /* The sell overlay covers only the shop row: the bench above it has no sell zone. */
 .dock__shop { position: relative; }
 .gold-wrap { display: flex; flex-direction: column; cursor: help; }
-.gold-next { font-size: var(--fs-s); color: var(--good); text-shadow: 0 1px 2px #000; }
+.gold-next { font-size: var(--fs-s); color: var(--good); text-shadow: 0 1px 0 #000; }
 .income-tip { min-width: 190px; }
 .income-tip .tip__row { display: flex; justify-content: space-between; gap: var(--sp-3); }
 .shop-card .gold { font-size: var(--fs-s); line-height: 1.3; }
-.dock__actions { display: flex; flex-direction: column; gap: 6px; }
+.dock__actions { display: flex; flex-direction: column; gap: 4px; }
 .bench { display: flex; gap: 2px; justify-content: center; margin-bottom: 6px; padding: 0 6px;
   /* A hairline floor under the sprites, fading out at both ends so it blends into the dock. */
   background: linear-gradient(90deg, transparent, var(--shelf-line) 15%, var(--shelf-line) 85%, transparent) bottom / 100% var(--shelf-h) no-repeat; }
-.bench-slot { position: relative; width: var(--slot); height: var(--bench-h); display: flex; align-items: flex-end; justify-content: center; border-radius: 6px 6px 0 0; cursor: grab; touch-action: none; }
-.bench-slot:empty { border: 1px dashed rgba(184, 137, 58, 0.35); border-bottom: 0; }
-.bench-slot.cell--target { border-color: var(--ui-rune-glow); background: rgba(95, 242, 224, 0.15); }
+/* Bench slots are sockets cut into the wood; a target glows teal. */
+.bench-slot { position: relative; isolation: isolate; width: var(--slot); height: var(--bench-h); display: flex; align-items: flex-end; justify-content: center; cursor: grab; touch-action: none; }
+.bench-slot::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: var(--frame-border); border-image: var(--frame-socket);
+  background: rgba(5, 8, 11, 0.55) padding-box; }
+.bench-slot.cell--target::before { border-image: var(--frame-teal); background: rgba(95, 242, 224, 0.15) padding-box; }
 .shop { display: flex; gap: 6px; justify-content: center; }
-.shop-card { position: relative; width: var(--card-w); height: calc(var(--slot) * 0.95); display: grid; grid-template-columns: calc(var(--slot) * 0.8) 1fr; gap: 4px; align-items: center; padding: 3px; text-align: left; cursor: pointer;
-  grid-template-rows: 100%; overflow: visible; border: 2px solid var(--cost); border-radius: var(--radius-frame);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--cost) 40%, #0d1418), #0d1418 85%); box-shadow: 0 2px 6px #000; }
-.shop-card:hover { filter: brightness(1.2); transform: translateY(-2px); }
+/* Shop card: a brass plate with a cost gem in the corner and a cost-tinted ink face. */
+.shop-card { position: relative; isolation: isolate; width: var(--card-w); height: calc(var(--slot) * 0.95); display: grid; grid-template-columns: calc(var(--slot) * 0.8) 1fr; gap: 4px; align-items: center; padding: 3px; text-align: left; cursor: pointer;
+  grid-template-rows: 100%; overflow: visible; border: 0; background: linear-gradient(160deg, color-mix(in srgb, var(--cost) 40%, #0d1418), #0d1418 85%);
+  box-shadow: inset 0 calc(var(--pxu) * -2) 0 rgba(0, 0, 0, 0.45), 0 calc(var(--pxu) * 2) 0 #000; transition: transform var(--t-fast); }
+.shop-card::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border: var(--frame-border); border-image: var(--frame-plate);
+  background: var(--gem) calc(var(--pxu) * 2) calc(var(--pxu) * 2) / calc(var(--px) * 7px) calc(var(--px) * 7px) no-repeat; }
+.shop-card:hover { filter: brightness(1.2); transform: translateY(calc(var(--pxu) * -2)); }
 .shop-card--empty { visibility: hidden; }
-/* Owned: a teal pulse outside the frame, so the cost-coloured border stays readable. */
-.shop-card--owned { animation: shop-owned-pulse 1.6s ease-in-out infinite; }
-@keyframes shop-owned-pulse { 0%, 100% { box-shadow: 0 0 4px var(--ui-rune-glow), 0 2px 6px #000; } 50% { box-shadow: 0 0 14px var(--ui-rune-glow), 0 2px 6px #000; } }
+/* Owned: a teal pulse outside the frame, so the cost-coloured face stays readable. */
+.shop-card--owned { animation: shop-owned-pulse 1.6s steps(2) infinite; }
+@keyframes shop-owned-pulse { 0%, 100% { box-shadow: 0 0 0 var(--pxu) var(--ui-rune-glow), 0 calc(var(--pxu) * 2) 0 #000; } 50% { box-shadow: 0 0 0 calc(var(--pxu) * 2) var(--ui-rune-glow), 0 calc(var(--pxu) * 2) 0 #000; } }
 /* Merge-ready: a static gold outline outside the frame, so it can sit alongside the owned pulse. */
-.shop-card--merge { outline: 2px solid var(--ui-brass-hi); outline-offset: 2px; }
-.shop-card--planned::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -2px; height: 4px; background: var(--ui-coral); border-radius: 0 0 6px 2px; box-shadow: 0 0 6px var(--ui-coral); }
+.shop-card--merge { outline: var(--pxu) solid var(--ui-brass-hi); outline-offset: var(--pxu); }
+.shop-card--planned::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: -2px; height: 4px; background: var(--ui-coral); box-shadow: 0 0 6px var(--ui-coral); }
 .shop-card__heart { position: absolute; top: 1px; right: 3px; z-index: 1; font-size: 16px; line-height: 1; color: var(--ui-coral); text-shadow: 0 0 4px #000; }
-.shop-card__upgrade { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 0 6px; border-radius: 8px;
-  font-size: 10px; font-weight: bold; color: var(--ui-ink); background: var(--ui-brass-hi); box-shadow: 0 0 6px var(--ui-brass-hi); }
+.shop-card__upgrade { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap; padding: 0 6px;
+  font-size: 10px; font-weight: bold; color: var(--ui-ink); background: var(--ui-brass-hi); box-shadow: 0 0 0 var(--pxu) #000; }
 .shop-card__text { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .shop-card__name, .shop-card__owned { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.shop-card__name { align-self: stretch; font-size: var(--fs-s); color: #fff; line-height: 1.2; padding: 0 4px; border-radius: 4px;
-  background: color-mix(in srgb, var(--cost) 40%, var(--ui-ink)); }
+.shop-card__name { align-self: stretch; font-size: var(--fs-s); color: #fff; line-height: 1.2; padding: 0 4px; text-shadow: 0 1px 0 #000;
+  background: color-mix(in srgb, var(--cost) 40%, var(--ui-ink)); box-shadow: inset 0 calc(var(--pxu) * -1) 0 rgba(0, 0, 0, 0.5); }
 .shop-card__traits { display: flex; gap: 3px; margin: 2px 0; }
-.shop-card__trait { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--trait, var(--ui-brass)); font-family: var(--font-emoji); font-size: 10px; line-height: 1;
+.shop-card__trait { display: grid; place-items: center; width: 18px; height: 18px; border: var(--pxu) solid var(--trait, var(--ui-brass)); font-family: var(--font-emoji); font-size: 10px; line-height: 1;
   background: color-mix(in srgb, var(--trait, var(--ui-brass)) 35%, var(--ui-ink)); }
-.shop-card__owned { align-self: flex-start; font-size: 10px; line-height: 1.4; padding: 0 5px; border: 1px solid var(--ui-rune-glow); border-radius: 8px; background: var(--ui-ink); color: var(--ui-rune-glow); }
-.sell-zone { position: absolute; inset: 0; z-index: 2; display: none; place-items: center; font-size: var(--fs-l); color: var(--bad); background: rgba(40, 8, 10, 0.85); border: 2px dashed var(--bad); border-radius: var(--radius-frame); }
+.shop-card__owned { align-self: flex-start; font-size: 10px; line-height: 1.4; padding: 0 5px; border: var(--pxu) solid var(--ui-rune-glow); background: var(--ui-ink); color: var(--ui-rune-glow); }
+.sell-zone { position: absolute; inset: 0; z-index: 2; display: none; place-items: center; font-size: var(--fs-l); color: var(--bad); background: rgba(40, 8, 10, 0.85); border: var(--frame-border); border-image: var(--frame-coral); }
 .sell-zone--active { display: grid; }
 
 .combat-bar { position: absolute; z-index: var(--z-hud); right: 1%; top: 2%; display: flex; gap: 5px; align-items: center; }
-.key-hints { position: absolute; z-index: var(--z-hud); left: 50%; bottom: calc(max(var(--dock-h), var(--dock-min-h)) + 4px); transform: translateX(-50%); font-size: var(--fs-xs); color: var(--ui-parchment-shade); text-shadow: 0 1px 2px #000; pointer-events: none; padding: 1px 10px; border-radius: 10px; background: rgba(13, 20, 24, 0.78); }
+.key-hints { position: absolute; z-index: var(--z-hud); left: 50%; bottom: calc(max(var(--dock-h), var(--dock-min-h)) + 4px); transform: translateX(-50%); font-size: var(--fs-xs); color: var(--ui-parchment-shade); text-shadow: 0 1px 0 #000; pointer-events: none; padding: 1px 10px; background: var(--wood-bg); }
 
 .banner { position: absolute; z-index: var(--z-banner); left: 50%; top: 38%; transform: translate(-50%, -50%) scale(0.9); padding: var(--sp-3) var(--sp-5); text-align: center; pointer-events: none; opacity: 0;
-  font-family: var(--font-display); font-size: var(--fs-xl); color: var(--ui-brass-hi); text-shadow: 0 2px 8px #000; transition: opacity var(--t-med), transform var(--t-med);
+  font-family: var(--font-display); font-size: var(--fs-xl); color: var(--ui-brass-hi); text-shadow: 0 2px 0 #000; transition: opacity var(--t-med), transform var(--t-med);
   background: radial-gradient(ellipse at center, rgba(13, 20, 24, 0.85), transparent 70%); }
 .banner--show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.banner--boss { color: #fff; font-size: calc(var(--fs-xl) * 1.4); text-shadow: 0 0 18px var(--team-enemy), 0 2px 8px #000; }
+.banner--boss { color: #fff; font-size: calc(var(--fs-xl) * 1.4); text-shadow: 0 0 0 var(--team-enemy), 0 0 0 #000, 0 calc(var(--pxu) * 2) 0 #000; }
 .banner small { display: block; font-size: var(--fs-m); color: var(--ui-parchment); }

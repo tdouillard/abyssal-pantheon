@@ -10,9 +10,11 @@ import './styles/planner.css';
 import './styles/log.css';
 import { createContent } from './data/content';
 import { App } from './ui/app';
+import { installFrames } from './ui/frameStyles';
 
 const host = document.getElementById('app');
 if (!host) throw new Error('#app element missing');
+installFrames();
 
 App.start(host, createContent()).catch((error: unknown) => {
   host.textContent = `Abyssal Pantheon failed to start: ${error instanceof Error ? error.message : String(error)}`;

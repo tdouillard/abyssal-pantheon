@@ -1,6 +1,6 @@
 # Handoff: the story-driven adventure layer
 
-Context for the next agent improving storytelling, adventure and discovery. Read `AGENTS.md` (rules), `ARCHITECTURE.md` (code map) and `docs/DESIGN.md` (rules of play) first. State as of commit `2f02c31` on `dev` (also on `master`, deployed at https://autobattler.tdouillard.fr).
+Context for the next agent improving storytelling, adventure and discovery. The later pass on story length, the living cabin, pixel art, backgrounds and music is summarised in `docs/IMPROVEMENT-PLAN.md`. Read `AGENTS.md` (rules), `ARCHITECTURE.md` (code map) and `docs/DESIGN.md` (rules of play) first. State as of commit `2f02c31` on `dev` (also on `master`, deployed at https://autobattler.tdouillard.fr).
 
 ## 1. The goal the user set
 

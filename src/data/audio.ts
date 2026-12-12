@@ -1,4 +1,4 @@
-// Typed audio content: per-zone drone layers and per-boss swells. Every value is a synth recipe, no files.
+// Typed audio content: zone bed overrides, boss swells and the layer shape. Every value is a synth recipe, no files.
 import { Voice } from '../audio/sounds';
 import { BossId, WorldId } from './ids';
 
@@ -8,10 +8,14 @@ export interface AmbientLayer {
   readonly hz: readonly number[];
   /** Level inside the ambience bus, in dB. */
   readonly gainDb: number;
-  /** Per-layer low-pass, applied before the depth low-pass. */
+  /** Filter frequency in Hz; the filter is a low-pass unless `filter` says otherwise. */
   readonly cutoffHz?: number;
+  readonly filter?: BiquadFilterType;
+  readonly q?: number;
   /** Slow breathing of the gain. */
   readonly lfoHz?: number;
+  /** Slow sweep of the filter frequency: LFO rate in Hz and depth in Hz. */
+  readonly sweep?: { readonly hz: number; readonly depthHz: number };
 }
 
 export interface ZoneAmbience {
@@ -41,17 +45,13 @@ export interface BossAudio {
 }
 
 const FADE = 4;
-const pad = (hz: readonly number[], gainDb = -34, lfoHz = 0.05): AmbientLayer => ({ voice: Voice.Sine, hz, gainDb, lfoHz });
-const rumble = (cutoffHz: number, gainDb = -26): AmbientLayer => ({ voice: Voice.Noise, hz: [], gainDb, cutoffHz });
 
-/** Used for any world without its own entry. */
-export const DEFAULT_AMBIENCE: ZoneAmbience = {
-  worldId: '',
-  crossfadeSeconds: FADE,
-  whale: { everySeconds: 24, hz: 200 },
-  layers: [pad([55, 82.41, 110]), rumble(220)],
-};
+/** A soft drone: one detuned sine per pitch, breathing slowly. */
+export const pad = (hz: readonly number[], gainDb = -34, lfoHz = 0.05): AmbientLayer => ({ voice: Voice.Sine, hz, gainDb, lfoHz });
+/** A low-passed noise bed. */
+export const rumble = (cutoffHz: number, gainDb = -26): AmbientLayer => ({ voice: Voice.Noise, hz: [], gainDb, cutoffHz });
 
+/** Hand-tuned beds for single worlds; every other world uses its biome's bed (data/audioBiomes.ts). */
 export const ZONE_AMBIENCE: readonly ZoneAmbience[] = [
   { worldId: WorldId.SunlitShallows, crossfadeSeconds: FADE, whale: { everySeconds: 34, hz: 240 }, layers: [pad([110, 165, 220], -36, 0.07), rumble(300, -30)] },
   { worldId: WorldId.KelpMaze, crossfadeSeconds: FADE, whale: { everySeconds: 28, hz: 210 }, layers: [pad([73.4, 110, 146.8]), rumble(240)] },

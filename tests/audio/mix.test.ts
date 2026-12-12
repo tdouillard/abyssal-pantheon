@@ -5,7 +5,9 @@ import { busGain, dbToGain, DuckState, sliderToDb, STORY_DUCK } from '../../src/
 import { AMBIENT } from '../../src/audio/sounds';
 import { swellToLayers } from '../../src/audio/synth';
 import { BUS_DEFAULT_DB, BusId, DuckReason, MIX } from '../../src/config/audio';
-import { BOSS_AUDIO, DEFAULT_AMBIENCE, ZONE_AMBIENCE } from '../../src/data/audio';
+import { BOSS_AUDIO, ZONE_AMBIENCE } from '../../src/data/audio';
+import { BIOME_AMBIENCE } from '../../src/data/audioBiomes';
+import { BiomeId } from '../../src/data/biomes';
 import { BossId, WorldId } from '../../src/data/ids';
 
 describe('slider to dB', () => {
@@ -85,9 +87,9 @@ describe('swells and zones', () => {
     expect(depthCutoff(5)).toBe(AMBIENT.deepCutoff);
   });
 
-  it('falls back to the default bed for a world with no entry', () => {
+  it('uses the world override when one exists, otherwise its biome bed', () => {
     expect(ambienceFor(WorldId.HadalTrench).worldId).toBe(WorldId.HadalTrench);
-    expect(ambienceFor(WorldId.InkSea)).toBe(DEFAULT_AMBIENCE);
+    expect(ambienceFor(WorldId.InkSea)).toBe(BIOME_AMBIENCE[BiomeId.Wilds]);
   });
 
   it('has an entry per core zone and the three main bosses', () => {

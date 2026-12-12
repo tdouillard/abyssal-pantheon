@@ -1,9 +1,10 @@
 /* Story scene and end-of-run recap (approved mockup: mockups/story-scene). Zone accents come from the --zone-* tokens. */
 
-.story-dialogue { display: flex; gap: var(--sp-3); padding: var(--sp-3); margin-bottom: var(--sp-3); background: var(--panel-bg); border: var(--frame-border); border-radius: var(--radius-frame); box-shadow: var(--frame-shadow);
+.story-dialogue { display: flex; gap: var(--sp-3); padding: var(--sp-3); margin-bottom: var(--sp-3);
   background-image: radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--story-accent, transparent) 25%, transparent), transparent 55%), linear-gradient(135deg, color-mix(in srgb, var(--story-a, transparent) 45%, transparent), color-mix(in srgb, var(--story-b, transparent) 45%, transparent)); }
 /* 24x24 portraits at whole-number scale: 4x in the scene, 2x in the backlog. */
-.story-portrait { --portrait-frame: var(--zone-accent-a); flex: none; width: 96px; height: 96px; display: grid; place-items: center; background: var(--ui-ink); border: 2px solid var(--portrait-frame); box-sizing: content-box; box-shadow: 0 0 10px color-mix(in srgb, var(--portrait-frame) 45%, transparent); }
+.story-portrait { --portrait-frame: var(--zone-accent-a); flex: none; width: 96px; height: 96px; display: grid; place-items: center; background: var(--ui-ink); border: var(--pxu) solid var(--portrait-frame); box-sizing: content-box;
+  box-shadow: 0 0 0 var(--pxu) var(--ui-ink), 0 0 0 calc(var(--pxu) * 2) color-mix(in srgb, var(--portrait-frame) 45%, transparent); }
 .story-portrait img { width: 100%; height: 100%; image-rendering: pixelated; }
 .story-portrait--small { width: 48px; height: 48px; box-shadow: none; }
 .story-log-row { display: flex; gap: var(--sp-2); align-items: flex-start; }
@@ -15,15 +16,14 @@
 @keyframes story-caret { 50% { opacity: 0; } }
 
 .story-cards { align-items: stretch; }
-.story-card { border-color: var(--ui-brass); }
-.story-card:hover, .story-card:focus-visible { border-color: var(--zone-accent-a); }
+.story-card:hover, .story-card:focus-visible { border-image: var(--frame-brass-hot); }
 .story-card:focus-visible { outline: 3px solid var(--ui-rune-glow); outline-offset: 2px; }
-.story-card--spine { border-color: var(--zone-accent-b); background: linear-gradient(160deg, color-mix(in srgb, var(--zone-accent-b) 22%, var(--ui-ink)), var(--ui-ink)); }
+.story-card--spine { border-image: var(--frame-teal); background: linear-gradient(160deg, color-mix(in srgb, var(--zone-accent-b) 22%, var(--ui-ink)), var(--ui-ink)); }
 .story-req { font-size: var(--fs-s); color: var(--good); }
 .story-req--locked { color: var(--bad); }
 .story-tip { max-width: 280px; }
 
-.story-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-tooltip); width: min(380px, 90vw); padding: var(--sp-4); overflow: auto; background: var(--panel-bg); border-left: var(--frame-border); box-shadow: var(--frame-shadow); animation: story-slide var(--t-med) ease-out; }
+.story-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-tooltip); width: min(380px, 90vw); padding: var(--sp-4); overflow: auto; animation: story-slide var(--t-med) ease-out; }
 .story-drawer h3 { margin: 0 0 var(--sp-3); color: var(--ui-brass-hi); }
 .story-log p { margin: 0 0 var(--sp-3); font-size: var(--fs-s); }
 .story-log b { color: var(--ui-brass-hi); }

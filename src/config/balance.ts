@@ -96,7 +96,7 @@ export const HEADING = {
 } as const;
 
 export const STORY = {
-  maxPerRun: 2,
+  maxPerRun: 6,
   /** Progress at which the Sleeper can be woken. */
   madnessFull: 3,
 } as const;

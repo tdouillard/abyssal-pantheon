@@ -1,5 +1,6 @@
 // Title screen over a living backdrop, and the end-of-run screen.
 import { Sfx } from '../../audio/sounds';
+import { MusicCueKind } from '../../data/music';
 import { RunOutcome } from '../../core/run/state';
 import { WorldId } from '../../data/ids';
 import { t } from '../../i18n';
@@ -20,6 +21,7 @@ export function titleScreen(ctx: AppContext): Screen {
   ctx.scene.setBoss(null);
   applyZoneTokens(world);
   ctx.audio.setZone(world.id, world.depth);
+  ctx.audio.setMusic({ kind: MusicCueKind.Hub });
   const saved = ctx.saves.loadRun();
   const go = (screen: ScreenId, args?: NavArgs) => () => {
     ctx.audio.unlock();

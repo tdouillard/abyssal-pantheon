@@ -171,6 +171,16 @@ export const StoryId = {
   WickShallows: 'wickShallows',
   WickDeep: 'wickDeep',
   WickMythic: 'wickMythic',
+  PearlMerchant: 'pearlMerchant',
+  HollowWager: 'hollowWager',
+  CoralWitch: 'coralWitch',
+  SmugglersFog: 'smugglersFog',
+  ChoirBelow: 'choirBelow',
+  ClockworkHeart: 'clockworkHeart',
+  LettersInIce: 'lettersInIce',
+  CooksFeast: 'cooksFeast',
+  CorrasDescent: 'corrasDescent',
+  IskStarChart: 'iskStarChart',
 } as const;
 export type StoryId = (typeof StoryId)[keyof typeof StoryId];
 
@@ -186,6 +196,16 @@ export const SpeakerId = {
   SerpentPriest: 'serpentPriest',
   Pilgrim: 'pilgrim',
   Whisper: 'whisper',
+  Cook: 'cook',
+  Diver: 'diver',
+  Navigator: 'navigator',
+  PearlMerchant: 'pearlMerchant',
+  GhostCaptain: 'ghostCaptain',
+  CoralWitch: 'coralWitch',
+  Smuggler: 'smuggler',
+  ChoirMother: 'choirMother',
+  Tinkerer: 'tinkerer',
+  Hermit: 'hermit',
 } as const;
 export type SpeakerId = (typeof SpeakerId)[keyof typeof SpeakerId];
 

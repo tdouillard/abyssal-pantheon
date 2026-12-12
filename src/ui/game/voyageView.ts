@@ -6,12 +6,16 @@ import type { RoundReport } from '../../core/run/rounds';
 import type { Run } from '../../core/run/run';
 import { Phase } from '../../core/run/state';
 import { PACING } from '../../config/settings';
+import { MusicCueKind } from '../../data/music';
 import { t, text } from '../../i18n';
 import { Cls } from '../classes';
 import { button } from '../components/basic';
 import type { AppContext } from '../context';
 import { h, toggle } from '../dom';
-import { Cabin } from './cabin';
+import { buildCrewContext } from '../../core/run/crewTalk';
+import { prefersReducedMotion } from '../../utils/motion';
+import { shouldAnimateText } from '../../utils/typewriter';
+import { Cabin, type CabinView } from './cabin';
 import { openCaptainLog, type HeadingPick } from './captainLog';
 import type { Hud } from './hud';
 
@@ -47,7 +51,9 @@ export class VoyageView {
   private onLanded: (() => void) | null = null;
 
   constructor(private readonly host: VoyageHost) {
-    this.cabin = new Cabin({ onWindow: () => this.showDeck(), onLog: () => this.openLog() });
+    const { ctx } = host;
+    const handlers = { onWindow: () => this.showDeck(), onLog: () => this.openLog(), onChart: () => this.openLog(), onMusicBox: () => text.music(ctx.audio.nextHubTrack()) };
+    this.cabin = new Cabin(handlers, { content: ctx.content, animate: () => shouldAnimateText(ctx.settings.skipTextAnimation, prefersReducedMotion()) });
     const back = button(t('cabin.back'), () => this.showCabin(), { small: true });
     back.classList.add(Cls.DeckBack);
     this.elements = [this.cabin.el, back, this.veil];
@@ -131,12 +137,27 @@ export class VoyageView {
     const { ctx, hud, root } = this.host;
     toggle(root, Cls.GameCabin, this.view === GameView.Cabin);
     toggle(root, Cls.GameDeck, this.view === GameView.Deck);
-    if (this.view === GameView.Cabin) this.cabin.show();
+    if (this.view === GameView.Cabin) this.cabin.show(this.cabinView());
     else this.cabin.hide();
     ctx.battle.setDeck(this.onDeck);
+    this.cueMusic();
     const day = this.host.run.state.roundIndex + FIRST_DAY;
     hud.setDeckLabel(this.onDeck ? t('deck.title', { day }) : null, this.onDeck ? t('deck.next', { heading: this.nextHeading() }) : null);
     this.refreshCabin();
+  }
+
+  /** The run snapshot the cabin's crew and shelf read when it opens. */
+  private cabinView(): CabinView {
+    const { run, ctx } = this.host;
+    return { crew: buildCrewContext(run.state, ctx.content, this.report), augments: run.state.augments };
+  }
+
+  /** Cabin: hub music and the hull-muffled cabin bed. Deck: the voyage theme of the last world heard. */
+  private cueMusic(): void {
+    const audio = this.host.ctx.audio;
+    audio.setCabin(this.view === GameView.Cabin);
+    if (this.view === GameView.Cabin) audio.setMusic({ kind: MusicCueKind.Hub });
+    else if (this.view === GameView.Deck) audio.setMusic({ kind: MusicCueKind.Voyage, worldId: audio.zoneId });
   }
 
   private refreshCabin(): void {
@@ -170,7 +191,10 @@ export class VoyageView {
     // A world without a board rule shows its mood instead of a "None." rule line.
     const sub = world.rule.kind === RuleKind.None ? text.worldMood(world.id) : text.worldRule(world.id);
     hud.showBanner(t('landfall.title', { world: text.worldName(world.id) }), sub, false, PACING.landfallSeconds * MS_PER_SECOND);
-    if (wave.kind === WaveKind.Boss && wave.bossId) ctx.audio.bossEntrance(wave.bossId);
+    if (wave.kind === WaveKind.Boss && wave.bossId) {
+      ctx.audio.bossEntrance(wave.bossId);
+      ctx.audio.setMusic({ kind: MusicCueKind.Boss, bossId: wave.bossId });
+    } else ctx.audio.setMusic({ kind: MusicCueKind.Battle, worldId: world.id });
     toggle(this.veil, Cls.LandfallOn, true);
   }
 

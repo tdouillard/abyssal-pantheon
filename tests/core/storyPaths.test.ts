@@ -9,9 +9,10 @@ import { PendingKind, type Pending, type RunState, type StoryProgress } from '..
 import { choiceAvailable, fireStoryTrigger, resolveStoryBeat, storyPendings } from '../../src/core/run/stories';
 import { SpecialItemId, SpecialWaveId, StoryId, TraitId, UnlockId } from '../../src/data/ids';
 import { text } from '../../src/i18n';
-import { SPINE } from '../../src/config/balance';
+import { SPINE, STORY } from '../../src/config/balance';
 import { Rng } from '../../src/utils/rng';
 import { content } from '../helpers';
+import { hasFlag, hasOverride, picked, voyagePayoffs, type Payoff } from './storyPayoffs';
 
 const refs: StoryRefs = { ...content, text: text.story };
 const WALK_SEED = 11;
@@ -194,14 +195,8 @@ function walkStory(story: StoryDef): Walk {
   return walk;
 }
 
-type Payoff = readonly [label: string, test: (state: RunState) => boolean];
-
-const hasFlag = (state: RunState, flag: RunFlag, ref?: string): boolean => Boolean(state.flags[flag]) && (ref === undefined || state.flags[flag]?.ref === ref);
-const hasOverride = (state: RunState, waveId: string): boolean => state.overrides.some((entry) => entry.waveId === waveId);
-const picked = (state: RunState, id: string): boolean => Boolean(state.stories[0]?.picks[id]);
-
-/** What each story's `payoff` text promises, as checks on the final run state. */
-const PAYOFFS: Record<string, readonly Payoff[]> = {
+/** What each story's `payoff` text promises, as checks on the final run state. Voyage stories live in storyPayoffs. */
+const BASE_PAYOFFS: Record<string, readonly Payoff[]> = {
   [StoryId.BellOfYs]: [['unlocks the Ys realm', (s) => s.earnedUnlocks.includes(UnlockId.RealmYs)]],
   [StoryId.Lamplighter]: [['unlocks the Lamplighter', (s) => s.earnedUnlocks.includes(UnlockId.Lamplighter)]],
   [StoryId.Mutiny]: [
@@ -247,6 +242,8 @@ const PAYOFFS: Record<string, readonly Payoff[]> = {
     ['left dark: no chapter', (s) => s.chapter === 0 && hasFlag(s, RunFlag.ExtraElite)],
   ],
 };
+
+const PAYOFFS: Record<string, readonly Payoff[]> = { ...BASE_PAYOFFS, ...voyagePayoffs() };
 
 describe('story path walk', () => {
   it('has a payoff table for every story', () => {
@@ -313,7 +310,7 @@ describe('story spine', () => {
   it('does not count spine stories against the random story limit', () => {
     const state = Run.create(content, 3).state;
     const random = state.stories.filter((progress) => !spine.some((story) => story.id === progress.storyId));
-    expect(random.length).toBeLessThanOrEqual(2);
+    expect(random.length).toBeLessThanOrEqual(STORY.maxPerRun);
   });
 
   it('opens the wake choice with the lamp from an earlier run or earned this run, not otherwise', () => {
