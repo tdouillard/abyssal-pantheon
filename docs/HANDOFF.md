@@ -1,5 +1,7 @@
 # Abyssal Pantheon: handoff for the remaining work
 
+> **Historical.** This describes the project before its first commit. For current work on the story and adventure layer, read [STORY-HANDOFF.md](STORY-HANDOFF.md).
+
 Read `AGENTS.md` first. The user waived the example-first and mockup approval steps ("start implementation without verifying anything with me"). Make decisions yourself and record them in `docs/DESIGN.md`.
 
 ## 1. Current state

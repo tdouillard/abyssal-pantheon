@@ -75,7 +75,7 @@ desktop/      Electron wrapper for Steam
 tests/        mirrors src/
 ```
 
-Code architecture and how to add a unit, trait, item, augment, boss or story: [ARCHITECTURE.md](ARCHITECTURE.md). Story spine: [docs/STORY-SPINE.md](docs/STORY-SPINE.md). Art QA: [docs/ART-REPORT.md](docs/ART-REPORT.md). Agent instructions: [AGENTS.md](AGENTS.md).
+Code architecture and how to add a unit, trait, item, augment, boss or story: [ARCHITECTURE.md](ARCHITECTURE.md). Story spine: [docs/STORY-SPINE.md](docs/STORY-SPINE.md). Continuing the story and adventure layer: [docs/STORY-HANDOFF.md](docs/STORY-HANDOFF.md). Art QA: [docs/ART-REPORT.md](docs/ART-REPORT.md). Agent instructions: [AGENTS.md](AGENTS.md).
 
 ## Balance tuning
 
