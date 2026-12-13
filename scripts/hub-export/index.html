@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>hub export</title></head>
+  <body>
+    <!-- Dev-only page: scripts/export-hub.ts loads it in headless Chrome and reads the JSON below. -->
+    <pre id="result">pending</pre>
+    <script type="module">
+      import { createHubArt } from '../../src/render/hub/hubArt';
+      import { HUB_PALETTES } from '../../src/render/hub/palette';
+
+      const FRAME_DT = 1 / 60;
+      const SETTLE_FRAMES = 90;
+      const MOODS = [
+        { id: 'dusk', beacons: 1, relics: 2, hull: 1 },
+        { id: 'abyss', beacons: 2, relics: 4, hull: 0.6 },
+        { id: 'storm', beacons: 3, relics: 6, hull: 0.3 },
+      ];
+      const art = createHubArt();
+      const out = {};
+      for (const m of MOODS) {
+        art.setMood({ ...m, palette: HUB_PALETTES[m.id] });
+        for (let i = 0; i < SETTLE_FRAMES; i++) art.update(FRAME_DT);
+        out[m.id] = art.canvas.toDataURL('image/png');
+      }
+      art.setMood({ ...MOODS[0], palette: HUB_PALETTES.dusk });
+      art.setHover('cook');
+      art.setAlert('firstMate', true);
+      art.react('titan');
+      art.react('lantern');
+      for (let i = 0; i < 40; i++) art.update(FRAME_DT);
+      out.states = art.canvas.toDataURL('image/png');
+      art.setHover('log');
+      art.update(FRAME_DT);
+      out.hoverLog = art.canvas.toDataURL('image/png');
+      document.getElementById('result').textContent = JSON.stringify(out);
+    </script>
+  </body>
+</html>

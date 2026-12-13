@@ -142,6 +142,9 @@ export const BossId = {
   Jormungandr: 'jormungandr',
   Quetzalcoatl: 'quetzalcoatl',
   Sleeper: 'sleeper',
+  Scylla: 'scylla',
+  Leviathan: 'leviathan',
+  Tiamat: 'tiamat',
 } as const;
 export type BossId = (typeof BossId)[keyof typeof BossId];
 
@@ -283,4 +286,7 @@ export const SpecialWaveId = {
   BossJormungandr: 'bossJormungandr',
   BossQuetzalcoatl: 'bossQuetzalcoatl',
   BossSleeper: 'bossSleeper',
+  BossScylla: 'bossScylla',
+  BossLeviathan: 'bossLeviathan',
+  BossTiamat: 'bossTiamat',
 } as const;
