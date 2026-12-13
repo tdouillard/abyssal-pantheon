@@ -70,7 +70,7 @@ describe('stories', () => {
     run.state.roundIndex += 1;
     beginRound(run.state, content);
     const pending = run.state.pending.find((entry) => entry.kind === PendingKind.Story);
-    expect(pending?.kind === PendingKind.Story && pending.choiceIds).toEqual(['light', 'wait']);
+    expect(pending?.kind === PendingKind.Story && pending.choiceIds).toEqual(['light', 'wait', 'rest']);
     run.state.pending = pending ? [pending] : [];
     expect(run.choose('light').ok).toBe(false);
     expect(run.choose('wait').ok).toBe(true);
@@ -83,16 +83,16 @@ describe('stories', () => {
     expect(run.state.flags[RunFlag.BossMissingPart]?.ref).toBe('leftCoil');
   });
 
-  it("Sleeper's Dream: full madness replaces the stage boss", () => {
+  it("Sleeper's Dream: full madness replaces the final boss", () => {
     const run = planRun();
-    run.state.roundIndex = 11;
+    run.state.roundIndex = 20;
     run.state.unlocked = [UnlockId.Lamplighter];
     const progress = startStory(run, StoryId.SleepersDream);
     progress.progress = 3;
     run.state.pending = [{ kind: PendingKind.Story, storyId: StoryId.SleepersDream, beat: 3, choiceIds: ['wake', 'accept', 'refuse'], auto: false }];
     run.state.phase = Phase.Choice;
     expect(run.choose('wake').ok).toBe(true);
-    const boss = waveFor(run.state, content, 15);
+    const boss = waveFor(run.state, content, 24);
     expect(boss.kind).toBe(WaveKind.Boss);
     expect(boss.id).toBe(SpecialWaveId.BossSleeper);
   });

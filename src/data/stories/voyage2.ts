@@ -26,6 +26,7 @@ export const VOYAGE2_STORIES: readonly StoryDef[] = [
       beat(4, [
         choice('answer', [flag(RunFlag.RevealNextWave, 1, 2), gold(4)], { requires: { minProgress: 1 } }),
         choice('forget', [hull(2)]),
+        choice('sail', [progress(), hull(-3)]),
       ]),
     ],
   },
@@ -47,6 +48,7 @@ export const VOYAGE2_STORIES: readonly StoryDef[] = [
         [
           choice('cook', [hull(6), progress()], { requires: { minProgress: 1 } }),
           choice('hungry', [gold(3)]),
+          choice('smoke', [{ kind: O.Components, amount: 1 }]),
         ],
         { speaker: SpeakerId.Diver },
       ),
@@ -99,12 +101,14 @@ export const VOYAGE2_STORIES: readonly StoryDef[] = [
         [
           choice('skyRoad', [{ kind: O.AugmentChoice }], { requires: { minProgress: 1 } }),
           choice('lowRoad', [gold(5)]),
+          choice('midRoad', [gold(2), hull(2)]),
         ],
         { speaker: SpeakerId.FirstMate },
       ),
       beat(-1, [
         choice('eye', [{ kind: O.Components, amount: 2 }], { requires: { picked: 'survey' } }),
         choice('ride', [gold(4)]),
+        choice('sketch', [progress()]),
       ]),
     ],
   },

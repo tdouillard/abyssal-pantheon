@@ -12,7 +12,7 @@ import { text } from '../../src/i18n';
 import { SPINE, STORY } from '../../src/config/balance';
 import { Rng } from '../../src/utils/rng';
 import { content } from '../helpers';
-import { hasFlag, hasOverride, picked, voyagePayoffs, type Payoff } from './storyPayoffs';
+import { branchPayoffs, hasFlag, hasOverride, picked, voyagePayoffs, type Payoff } from './storyPayoffs';
 
 const refs: StoryRefs = { ...content, text: text.story };
 const WALK_SEED = 11;
@@ -243,7 +243,7 @@ const BASE_PAYOFFS: Record<string, readonly Payoff[]> = {
   ],
 };
 
-const PAYOFFS: Record<string, readonly Payoff[]> = { ...BASE_PAYOFFS, ...voyagePayoffs() };
+const PAYOFFS: Record<string, readonly Payoff[]> = { ...BASE_PAYOFFS, ...voyagePayoffs(), ...branchPayoffs() };
 
 describe('story path walk', () => {
   it('has a payoff table for every story', () => {

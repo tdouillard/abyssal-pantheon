@@ -64,6 +64,8 @@ export const UnitId = {
   BrassDrone: 'brassDrone',
   WeakSpirit: 'weakSpirit',
   InkSpawn: 'inkSpawn',
+  Remora: 'remora',
+  BrineSpawn: 'brineSpawn',
   // Enemies
   ReefCrab: 'reefCrab',
   NeedleFish: 'needleFish',
@@ -92,6 +94,15 @@ export const UnitId = {
   QuetzalTail: 'quetzalTail',
   SleeperEye: 'sleeperEye',
   SleeperTendril: 'sleeperTendril',
+  ScyllaHag: 'scyllaHag',
+  EelHound: 'eelHound',
+  LeviathanHead: 'leviathanHead',
+  LeviathanFin: 'leviathanFin',
+  LeviathanFluke: 'leviathanFluke',
+  TiamatHeart: 'tiamatHeart',
+  SaltHead: 'saltHead',
+  SweetHead: 'sweetHead',
+  BrineCoil: 'brineCoil',
 } as const;
 export type UnitId = (typeof UnitId)[keyof typeof UnitId];
 
@@ -158,59 +169,17 @@ export const PartId = {
   LeftTentacle: 'leftTentacle',
   RightTentacle: 'rightTentacle',
   MidTentacle: 'midTentacle',
+  LeftHound: 'leftHound',
+  MidHound: 'midHound',
+  RightHound: 'rightHound',
+  LeftFin: 'leftFin',
+  RightFin: 'rightFin',
+  SaltHead: 'saltHead',
+  SweetHead: 'sweetHead',
+  BrineCoil: 'brineCoil',
 } as const;
 
-export const StoryId = {
-  BellOfYs: 'bellOfYs',
-  Lamplighter: 'lamplighter',
-  Mutiny: 'mutiny',
-  SirensBargain: 'sirensBargain',
-  PoseidonsVault: 'poseidonsVault',
-  Whalefall: 'whalefall',
-  Cartographer: 'cartographer',
-  ShedSkin: 'shedSkin',
-  StormFeather: 'stormFeather',
-  SleepersDream: 'sleepersDream',
-  WickShallows: 'wickShallows',
-  WickDeep: 'wickDeep',
-  WickMythic: 'wickMythic',
-  PearlMerchant: 'pearlMerchant',
-  HollowWager: 'hollowWager',
-  CoralWitch: 'coralWitch',
-  SmugglersFog: 'smugglersFog',
-  ChoirBelow: 'choirBelow',
-  ClockworkHeart: 'clockworkHeart',
-  LettersInIce: 'lettersInIce',
-  CooksFeast: 'cooksFeast',
-  CorrasDescent: 'corrasDescent',
-  IskStarChart: 'iskStarChart',
-} as const;
-export type StoryId = (typeof StoryId)[keyof typeof StoryId];
-
-export const SpeakerId = {
-  Captain: 'captain',
-  Wick: 'wick',
-  BellRinger: 'bellRinger',
-  FirstMate: 'firstMate',
-  Siren: 'siren',
-  VaultWarden: 'vaultWarden',
-  BoneGatherer: 'boneGatherer',
-  Cartographer: 'cartographer',
-  SerpentPriest: 'serpentPriest',
-  Pilgrim: 'pilgrim',
-  Whisper: 'whisper',
-  Cook: 'cook',
-  Diver: 'diver',
-  Navigator: 'navigator',
-  PearlMerchant: 'pearlMerchant',
-  GhostCaptain: 'ghostCaptain',
-  CoralWitch: 'coralWitch',
-  Smuggler: 'smuggler',
-  ChoirMother: 'choirMother',
-  Tinkerer: 'tinkerer',
-  Hermit: 'hermit',
-} as const;
-export type SpeakerId = (typeof SpeakerId)[keyof typeof SpeakerId];
+export { SpeakerId, StoryId } from './storyIds';
 
 export const UnlockId = {
   Lamplighter: 'unlockLamplighter',
@@ -273,6 +242,14 @@ export const HazardId = {
   Downpour: 'downpour',
   DreamGaze: 'dreamGaze',
   Madness: 'madness',
+  StraitSnap: 'straitSnap',
+  Charybdis: 'charybdis',
+  SonarPulse: 'sonarPulse',
+  TidalWave: 'tidalWave',
+  SwallowCrush: 'swallowCrush',
+  SaltBrine: 'saltBrine',
+  SweetBrine: 'sweetBrine',
+  PrimordialTide: 'primordialTide',
 } as const;
 
 export const SpecialWaveId = {

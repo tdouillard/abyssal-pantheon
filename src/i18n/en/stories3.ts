@@ -23,6 +23,7 @@ export const VOYAGE2_STORY_TEXT: Record<string, StoryText> = {
       keep: ['Keep them warm', '+4 Hull.'],
       answer: ['Answer the last letter', 'Reveals the next 2 waves. +4 gold. Needs a letter read or sent.'],
       forget: ['Let the ice keep it', '+2 Hull.'],
+      sail: ['Sail the ice road', '+1 progress, −3 Hull. The road is cold and short.'],
     },
   },
   [S.CooksFeast]: {
@@ -45,6 +46,7 @@ export const VOYAGE2_STORY_TEXT: Record<string, StoryText> = {
       feast: ['Hold the great feast', '+12 Hull and interest cap +1. Needs two ingredients.'],
       light: ['A light supper', '+5 Hull. Needs one ingredient.'],
       dine: ['Dine and tip Pell', '+5 gold.'],
+      smoke: ['Smoke the crab for the road', '+1 component for the trip.'],
     },
   },
   [S.CorrasDescent]: {
@@ -83,8 +85,10 @@ export const VOYAGE2_STORY_TEXT: Record<string, StoryText> = {
       sleep: ['Let the navigator sleep', '+4 Hull.'],
       skyRoad: ['Take the steep road', 'A fresh augment offer. Needs progress.'],
       lowRoad: ['Take the low road', '+5 gold.'],
+      midRoad: ['Take the middle road', '+2 gold, +2 Hull.'],
       eye: ["Chart the storm's eye", '+2 components. Needs the sky road chart.'],
       ride: ['Ride out the storm', '+4 gold.'],
+      sketch: ['Sketch the storm\'s shape', '+1 progress. Isk draws what the sky will do.'],
     },
   },
 };

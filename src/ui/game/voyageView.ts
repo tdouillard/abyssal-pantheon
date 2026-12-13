@@ -36,9 +36,11 @@ export interface VoyageHost {
   readonly root: HTMLElement;
   /** Redraws the field (world, enemies, HUD) after the view changes. */
   readonly sync: () => void;
+  /** Opens the codex overlay, the same action as the top-bar Codex button. */
+  readonly openCodex: () => void;
 }
 
-/** Owns the view state: cabin, deck (the board in the window) or the field (the real fight site). */
+/** Owns the view state: cabin (the hub), deck (the board on the ship) or the field (the real fight site). */
 export class VoyageView {
   /** DOM the voyage owns. The game screen mounts it first, under the HUD. */
   readonly elements: HTMLElement[];
@@ -52,7 +54,13 @@ export class VoyageView {
 
   constructor(private readonly host: VoyageHost) {
     const { ctx } = host;
-    const handlers = { onWindow: () => this.showDeck(), onLog: () => this.openLog(), onChart: () => this.openLog(), onMusicBox: () => text.music(ctx.audio.nextHubTrack()) };
+    const handlers = {
+      onWindow: () => this.showDeck(),
+      onLog: () => this.openLog(),
+      onChart: () => this.openLog(),
+      onCodex: () => this.host.openCodex(),
+      onMusicBox: () => text.music(ctx.audio.nextHubTrack()),
+    };
     this.cabin = new Cabin(handlers, { content: ctx.content, animate: () => shouldAnimateText(ctx.settings.skipTextAnimation, prefersReducedMotion()) });
     const back = button(t('cabin.back'), () => this.showCabin(), { small: true });
     back.classList.add(Cls.DeckBack);

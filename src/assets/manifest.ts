@@ -59,7 +59,7 @@ export const ASSET_ENTRIES: readonly AssetEntry[] = [
   generated(`${AssetFolder.Backgrounds}/*-near`, 'src/render/pixel/backdrop/paintBackdrop.ts', false),
   generated(`${AssetFolder.Backgrounds}/deck@*`, 'src/render/pixel/deckTiles.ts', false),
   generated(`${AssetFolder.Units}/*`, 'src/render/pixel/ (ellipsoid rig rasteriser)', false),
-  generated(`${AssetFolder.Bosses}/*`, 'src/render/paint/bossArt.ts', false),
+  generated(`${AssetFolder.Bosses}/*`, 'src/render/boss/ (arena painters)', false),
   generated(`${AssetFolder.Fx}/*`, 'src/render/textures.ts', false),
   generated(`${AssetFolder.Ui}/portrait-*`, 'src/render/pixel/portrait.ts, src/render/pixel/portraits/', false),
   generated(`${AssetFolder.Ui}/*`, 'src/render/pixel/itemIcon.ts, src/render/pixel/pixelText.ts', false),

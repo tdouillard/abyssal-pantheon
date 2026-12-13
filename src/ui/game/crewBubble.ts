@@ -2,6 +2,7 @@
 import { CABIN_TALK } from '../../config/cabin';
 import { STORY_SCENE } from '../../config/settings';
 import type { SpeakerDef } from '../../core/content/story';
+import { clamp } from '../../utils/math';
 import { Cls } from '../classes';
 import { h } from '../dom';
 import { portraitEl } from './portrait';
@@ -32,10 +33,6 @@ export interface BubblePlacement {
   readonly left: number;
   /** Tail position across the bubble, in percent of its width. */
   readonly tail: number;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 /** Keeps the bubble on screen and aims its tail at the anchor even when the bubble is pushed aside. */

@@ -1,27 +1,88 @@
-/* Story scene and end-of-run recap (approved mockup: mockups/story-scene). Zone accents come from the --zone-* tokens. */
+/* Story vignette: a full-screen scene over the dimmed game (pixel plate, dialogue panel, choice rows). Zone accents come from the --zone-* tokens. */
 
-.story-dialogue { display: flex; gap: var(--sp-3); padding: var(--sp-3); margin-bottom: var(--sp-3);
-  background-image: radial-gradient(circle at 90% 10%, color-mix(in srgb, var(--story-accent, transparent) 25%, transparent), transparent 55%), linear-gradient(135deg, color-mix(in srgb, var(--story-a, transparent) 45%, transparent), color-mix(in srgb, var(--story-b, transparent) 45%, transparent)); }
-/* 24x24 portraits at whole-number scale: 4x in the scene, 2x in the backlog. */
+/* Box and layout: the plate is the flexible part and gives up height first on short screens. */
+.modal.story-vignette { width: min(1200px, 96vw); height: min(96vh, 980px); max-height: 96vh; padding: var(--sp-2); border: 0; border-image: none; background: none; box-shadow: none; overflow: hidden; display: flex; flex-direction: column; }
+.story-vignette .modal__body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; margin: 0; }
+.story-vignette__body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+
+/* Scene plate: the 640x220 pixel plate scales to fit with its pixels kept sharp. */
+.story-stage { position: relative; flex: 1 1 auto; min-height: 120px; margin: 0; overflow: hidden; background: var(--ui-ink);
+  border: var(--frame-border); border-image: var(--frame-brass); box-shadow: var(--frame-shadow); }
+/* Cover fit keeps the frame full-width; anchored to the bottom so the ground line and the speaker's feet stay in view. */
+.story-plate, .story-motes { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; image-rendering: pixelated; }
+.story-motes { pointer-events: none; }
+.story-title-plate { position: absolute; top: var(--sp-2); left: var(--sp-2); z-index: 1; max-width: 60%; padding: var(--sp-1) var(--sp-3) var(--sp-2);
+  background: var(--panel-bg); border: var(--frame-border); border-image: var(--frame-plate); box-shadow: var(--frame-shadow); }
+.story-title { margin: 0; font-family: var(--font-display); font-size: var(--fs-l); font-weight: normal; letter-spacing: 0.06em; color: var(--ui-brass-hi); }
+.story-zone { margin: 0; font-size: var(--fs-xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-parchment-shade); }
+.story-pips { display: flex; gap: var(--sp-2); margin-top: var(--sp-1); }
+.story-pip { width: 8px; height: 8px; background: var(--pip-off); box-shadow: inset 0 0 0 var(--pxu) var(--ui-brass-dark); transform: rotate(45deg); }
+.story-pip--on { background: var(--story-accent); box-shadow: 0 0 6px var(--story-accent); }
+
+/* Dialogue: dark brass panel with warm ivory text and an accent nameplate tab. */
+.story-dialogue { position: relative; flex: none; margin-top: var(--sp-3); padding: var(--sp-4) var(--sp-4) var(--sp-3); color: var(--ui-parchment);
+  background: var(--panel-bg); border: var(--frame-border); border-image: var(--frame-brass); box-shadow: var(--frame-shadow); }
+.story-name-tab { position: absolute; top: calc(var(--pxu) * -7); left: var(--sp-3); padding: 0 var(--sp-3); font-family: var(--font-display); font-size: var(--fs-s);
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-ink); background: var(--story-accent); border: var(--frame-border); border-image: var(--frame-brass-hot); }
+.story-dialogue__tools { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); margin-top: var(--sp-1); }
+.story-body { min-width: 0; }
+.story-line { min-height: 3.1em; margin: 0; font-size: var(--fs-l); line-height: 1.45; cursor: pointer; }
+.story-line--typing::after { content: ' ▮'; color: var(--story-accent); animation: story-caret 1s steps(2) infinite; }
+.story-marker { color: var(--story-accent); font-size: var(--fs-s); visibility: hidden; }
+.story-marker--on { visibility: visible; animation: story-caret 1s steps(2) infinite; }
+@keyframes story-caret { 50% { opacity: 0; } }
+
+/* Runic divider between the text and the choices. */
+.story-rune { position: relative; flex: none; height: calc(var(--pxu) * 3); margin: var(--sp-3) var(--sp-4); background: linear-gradient(90deg, transparent, var(--story-accent) 50%, transparent); box-shadow: var(--glow-rune); opacity: 0.85; }
+.story-rune::after { content: ''; position: absolute; top: 50%; left: 50%; width: calc(var(--pxu) * 6); height: calc(var(--pxu) * 6); margin: calc(var(--pxu) * -3) 0 0 calc(var(--pxu) * -3);
+  background: var(--story-accent); box-shadow: var(--glow-rune); transform: rotate(45deg); }
+
+/* Choice rows: key badge, bold label, consequence chips. Locked rows dim and show the requirement in red. */
+.story-choices { flex: none; display: flex; flex-direction: column; gap: var(--sp-2); }
+.story-choice { position: relative; display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 46px; margin: 0; padding: var(--sp-1) var(--sp-3); text-align: left; color: var(--ui-parchment);
+  background: var(--panel-bg); border: var(--frame-border); border-image: var(--frame-plate); cursor: pointer; transition: transform var(--t-fast), box-shadow var(--t-fast); }
+.story-choice:hover, .story-choice:focus-visible { outline: none; transform: translateX(calc(var(--pxu) * 3)); border-image: var(--frame-brass-hot);
+  box-shadow: 0 0 0 var(--pxu) var(--story-accent), 0 0 16px color-mix(in srgb, var(--story-accent) 55%, transparent); }
+.story-choice--locked, .story-choice--locked:hover, .story-choice--locked:focus-visible { cursor: default; transform: none; box-shadow: none; border-image: var(--frame-plate); }
+.story-choice--locked > .story-key, .story-choice--locked .story-choice__label, .story-choice--locked .story-chips { opacity: 0.5; }
+.story-choice--spine { border-image: var(--frame-teal); background: linear-gradient(90deg, color-mix(in srgb, var(--zone-accent-b) 22%, var(--ui-ink)), var(--ui-ink)); }
+.story-choice--continue { justify-content: flex-start; }
+.story-key { flex: none; display: grid; place-items: center; width: 30px; height: 30px; font-family: var(--font-display); font-size: var(--fs-m); color: var(--ui-brass-hi);
+  background: var(--ui-ink); border: var(--frame-border); border-image: var(--frame-socket); }
+.story-choice__body { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.story-choice__label { font-size: var(--fs-m); font-weight: bold; color: var(--ui-parchment); }
+.story-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.story-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; font-size: var(--fs-xs); line-height: 1.6; color: var(--ui-parchment);
+  background: rgba(5, 7, 13, 0.55); border: var(--pxu) solid rgba(242, 204, 107, 0.3); }
+.story-chip__icon { font-family: var(--font-emoji); }
+.story-chip--good { color: var(--good); border-color: rgba(111, 208, 140, 0.45); }
+.story-chip--bad { color: var(--bad); border-color: rgba(255, 122, 107, 0.5); }
+.story-need { font-size: var(--fs-s); color: var(--bad); }
+.story-ribbon { position: absolute; top: calc(var(--pxu) * -5); right: var(--sp-3); padding: 0 var(--sp-2); font-size: var(--fs-xs); letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ui-ink); background: var(--ui-rune-glow); box-shadow: var(--glow-rune); }
+/* The outcome sits under the chips and shows only while its row is hovered or focused, so no tooltip covers the next row. */
+.story-choice__outcome { display: none; margin-top: 2px; font-size: var(--fs-s); line-height: 1.35; color: var(--ui-parchment); opacity: 0.85; }
+.story-choice__outcome b { color: var(--story-accent); font-weight: normal; }
+.story-choice:not(.story-choice--locked):hover .story-choice__outcome, .story-choice:not(.story-choice--locked):focus-visible .story-choice__outcome { display: block; }
+
+/* Short screens (1024x600): smaller type, tighter rows; the plate has already shrunk. */
+@media (max-height: 760px) {
+  .story-choice { min-height: 40px; }
+  .story-line { font-size: var(--fs-m); }
+  .story-title { font-size: var(--fs-m); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-choice { transition: none; }
+  .story-marker--on, .story-line--typing::after { animation: none; }
+}
+
+/* Portraits, backlog and recap (shared with the drawer and the end-of-run screen). */
 .story-portrait { --portrait-frame: var(--zone-accent-a); flex: none; width: 96px; height: 96px; display: grid; place-items: center; background: var(--ui-ink); border: var(--pxu) solid var(--portrait-frame); box-sizing: content-box;
   box-shadow: 0 0 0 var(--pxu) var(--ui-ink), 0 0 0 calc(var(--pxu) * 2) color-mix(in srgb, var(--portrait-frame) 45%, transparent); }
 .story-portrait img { width: 100%; height: 100%; image-rendering: pixelated; }
 .story-portrait--small { width: 48px; height: 48px; box-shadow: none; }
 .story-log-row { display: flex; gap: var(--sp-2); align-items: flex-start; }
-.story-body { flex: 1; min-width: 0; }
-.story-name { font-size: var(--fs-s); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-brass-hi); }
-.story-line { min-height: 3em; margin: var(--sp-1) 0; font-size: var(--fs-l); line-height: 1.45; cursor: pointer; }
-.story-line--typing::after { content: ' ▮'; color: var(--zone-accent-a); animation: story-caret 1s steps(2) infinite; }
 .story-hint { font-size: var(--fs-s); opacity: 0.65; }
-@keyframes story-caret { 50% { opacity: 0; } }
-
-.story-cards { align-items: stretch; }
-.story-card:hover, .story-card:focus-visible { border-image: var(--frame-brass-hot); }
-.story-card:focus-visible { outline: 3px solid var(--ui-rune-glow); outline-offset: 2px; }
-.story-card--spine { border-image: var(--frame-teal); background: linear-gradient(160deg, color-mix(in srgb, var(--zone-accent-b) 22%, var(--ui-ink)), var(--ui-ink)); }
-.story-req { font-size: var(--fs-s); color: var(--good); }
-.story-req--locked { color: var(--bad); }
-.story-tip { max-width: 280px; }
 
 .story-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-tooltip); width: min(380px, 90vw); padding: var(--sp-4); overflow: auto; animation: story-slide var(--t-med) ease-out; }
 .story-drawer h3 { margin: 0 0 var(--sp-3); color: var(--ui-brass-hi); }

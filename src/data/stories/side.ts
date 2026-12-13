@@ -10,8 +10,10 @@ import {
   CULT_TRIBUTE,
   LAMP_PRICE,
   acceptGift,
+  atRound,
   beat,
   bloom,
+  bury,
   chartBeat,
   choice,
   fight,
@@ -19,9 +21,11 @@ import {
   gold,
   hull,
   ignoreKeeper,
+  leaveCarcass,
   lightBeacon,
   refuseGift,
   scavenge,
+  swapBoss,
   world,
 } from './helpers';
 
@@ -37,9 +41,9 @@ export const SIDE_STORIES: readonly StoryDef[] = [
       beat(0),
       beat(1),
       beat(2, [
-        choice('ring', [fight(SW.Choir, [{ kind: O.Relic, augmentId: AugmentId.YsBell }])]),
+        choice('ring', [fight(SW.Choir, [{ kind: O.Relic, augmentId: AugmentId.YsBell }]), flag(RunFlag.BellRung, 1)]),
         choice('silence', [gold(12)]),
-        choice('dive', [hull(-6), { kind: O.Realm, worldId: WorldId.SunkenRuins, waveId: SW.RealmYs }, { kind: O.Unlock, unlockId: UnlockId.RealmYs }]),
+        choice('dive', [hull(-6), { kind: O.Realm, worldId: WorldId.SunkenRuins, waveId: SW.RealmYs }, { kind: O.Unlock, unlockId: UnlockId.RealmYs }, flag(RunFlag.BellRung, 1)]),
       ]),
     ],
   },
@@ -52,11 +56,12 @@ export const SIDE_STORIES: readonly StoryDef[] = [
     anchor: world(WorldId.SunlitShallows),
     beats: [
       beat(0),
-      beat(1, [lightBeacon, choice('wait', [])]),
+      beat(1, [lightBeacon, choice('wait', []), choice('rest', [hull(3)])]),
       beat(2, [
         choice('lightAll', [gold(-LAMP_PRICE), { kind: O.Unit, unitId: UnitId.Lamplighter, star: 2 }, { kind: O.Unlock, unlockId: UnlockId.Lamplighter }], {
           requires: { minProgress: 1, minGold: LAMP_PRICE },
         }),
+        choice('guide', [gold(3)]),
         ignoreKeeper,
       ]),
     ],
@@ -95,9 +100,9 @@ export const SIDE_STORIES: readonly StoryDef[] = [
     anchor: world(WorldId.KelpMaze),
     beats: [
       beat(0, [
-        choice('give', [{ kind: O.LoseBestItem }, { kind: O.Unit, unitId: UnitId.SirenQueen, star: 1 }]),
+        choice('give', [{ kind: O.LoseBestItem }, { kind: O.Unit, unitId: UnitId.SirenQueen, star: 1 }, flag(RunFlag.SongOwed, 1)]),
         choice('refuse', [fight(SW.Choir, [{ kind: O.CompletedItems, amount: 1 }])]),
-        choice('singBack', [{ kind: O.Item, itemId: SpecialItemId.SirenEmblem }], { requires: { trait: { traitId: TraitId.Siren, count: 2 } } }),
+        choice('singBack', [{ kind: O.Item, itemId: SpecialItemId.SirenEmblem }, flag(RunFlag.SongOwed, 1)], { requires: { trait: { traitId: TraitId.Siren, count: 2 } } }),
       ]),
       beat(
         3,
@@ -138,9 +143,9 @@ export const SIDE_STORIES: readonly StoryDef[] = [
     gradient: ['#05070D', '#1E3B5C'],
     anchor: world(WorldId.HadalTrench),
     beats: [
-      beat(0, [scavenge, bloom]),
-      beat(1, [scavenge, bloom]),
-      beat(2, [scavenge, bloom]),
+      beat(0, [scavenge, bloom, leaveCarcass]),
+      beat(1, [scavenge, bloom, leaveCarcass]),
+      beat(2, [scavenge, bloom, leaveCarcass]),
       beat(3, [scavenge, bloom, choice('feeder', [fight(SW.BoneEater, [{ kind: O.CompletedItems, amount: 2 }], [hull(-14)])])]),
     ],
   },
@@ -199,7 +204,7 @@ export const SIDE_STORIES: readonly StoryDef[] = [
         [
           choice('intact', [{ kind: O.Item, itemId: SpecialItemId.StormEmblem }, flag(RunFlag.CarrierHaste, 0.2, undefined, CARRIER_REF)], { requires: { maxProgress: 0 } }),
           choice('cracked', [gold(10)], { requires: { maxProgress: 1 } }),
-          choice('broken', [flag(RunFlag.StormCurse, 1, BOSS_ROUNDS_LEFT)]),
+          choice('broken', [flag(RunFlag.StormCurse, 1, BOSS_ROUNDS_LEFT)], { requires: { minProgress: 2 } }),
         ],
         { auto: true },
       ),
@@ -211,26 +216,27 @@ export const SIDE_STORIES: readonly StoryDef[] = [
     icon: '👁️',
     accent: '#C13CFF',
     gradient: ['#150A26', '#3D1F5C'],
-    anchor: world(WorldId.HadalTrench),
+    anchor: atRound(1, 3),
     beats: [
-      beat(0, [acceptGift, refuseGift]),
-      beat(1, [acceptGift, refuseGift]),
-      beat(2, [acceptGift, refuseGift]),
-      beat(3, [
-        choice(
-          'wake',
-          [
-            {
-              kind: O.ReplaceBoss,
-              waveId: SW.BossSleeper,
-              win: [{ kind: O.Relic, augmentId: AugmentId.SleepersEye }, { kind: O.Unlock, unlockId: UnlockId.SleeperEnding }, { kind: O.Chapter, amount: SPINE.hiddenChapter }],
-            },
-          ],
-          { requires: { minProgress: STORY.madnessFull, unlock: UnlockId.Lamplighter } },
-        ),
-        acceptGift,
-        refuseGift,
-      ]),
+      beat(0, [acceptGift, refuseGift, bury]),
+      beat(1, [acceptGift, refuseGift, bury]),
+      beat(2, [acceptGift, refuseGift, bury]),
+      beat(
+        9,
+        [
+          choice(
+            'wake',
+            [
+              flag(RunFlag.FinalBossSwapped, 1),
+              swapBoss(SW.BossSleeper, [{ kind: O.Relic, augmentId: AugmentId.SleepersEye }, { kind: O.Unlock, unlockId: UnlockId.SleeperEnding }, { kind: O.Chapter, amount: SPINE.hiddenChapter }]),
+            ],
+            { requires: { minProgress: STORY.madnessFull, unlock: UnlockId.Lamplighter, notFlag: RunFlag.FinalBossSwapped } },
+          ),
+          acceptGift,
+          refuseGift,
+          choice('sing', [hull(6)], { requires: { flag: RunFlag.SongOwed } }),
+        ],
+      ),
     ],
   },
 ];

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>boss export</title></head>
+  <body>
+    <!-- Dev-only page: scripts/export-boss.ts loads it in headless Chrome and reads the JSON below. -->
+    <pre id="result">pending</pre>
+    <script type="module">
+      import { BOSSES } from '../../src/data/bosses';
+      import { BossId } from '../../src/data/ids';
+      import { paintBossArena } from '../../src/render/boss/index';
+
+      const WIDTH = 640;
+      const HEIGHT = 360;
+      const STUB_COLOURS = {
+        [BossId.Scylla]: { color: '#1B4A5C', accent: '#5FE3D0' },
+        [BossId.Leviathan]: { color: '#1C2A4A', accent: '#8FE8FF' },
+        [BossId.Tiamat]: { color: '#5A2030', accent: '#F2EAD8' },
+      };
+      const ids = [BossId.Kraken, BossId.Jormungandr, BossId.Quetzalcoatl, BossId.Sleeper, BossId.Scylla, BossId.Leviathan, BossId.Tiamat];
+      const out = {};
+      for (const id of ids) {
+        const def = BOSSES.find((b) => b.id === id) ?? { id, parts: [], phases: [], partBreakDamage: 0, ...STUB_COLOURS[id] };
+        const arena = paintBossArena(def, WIDTH, HEIGHT);
+        const canvas = document.createElement('canvas');
+        canvas.width = WIDTH;
+        canvas.height = HEIGHT;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(arena.back, 0, 0);
+        ctx.drawImage(arena.body, 0, 0);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(arena.glow, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        out[id] = canvas.toDataURL('image/png');
+      }
+      document.getElementById('result').textContent = JSON.stringify(out);
+    </script>
+  </body>
+</html>

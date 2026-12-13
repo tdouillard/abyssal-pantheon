@@ -27,7 +27,7 @@ button { font: inherit; color: inherit; }
 .btn--active { --btn-frame: var(--frame-brass-hot); background: linear-gradient(180deg, var(--ui-brass), var(--ui-brass-dark)) padding-box; color: var(--ui-ink); }
 
 /* Panels: dark ink glass inside a brass frame. */
-.panel, .card, .modal, .profile, .planner-modal, .planner-info, .forge-preview, .story-dialogue, .story-drawer {
+.panel, .card, .modal, .profile, .planner-modal, .planner-info, .forge-preview, .story-drawer {
   border: var(--frame-border); border-image: var(--frame-brass); background: var(--panel-bg); box-shadow: var(--frame-shadow); }
 .panel { padding: var(--sp-3); }
 .panel__title { margin: 0 0 var(--sp-2); font-family: var(--font-display); font-size: var(--fs-l); color: var(--ui-brass-hi); letter-spacing: 0.08em; }

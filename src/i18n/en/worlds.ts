@@ -37,9 +37,17 @@ export const HAZARD_TEXT: Record<string, string> = {
   [H.Downpour]: 'Downpour',
   [H.DreamGaze]: 'Dream Gaze',
   [H.Madness]: 'Madness',
+  [H.StraitSnap]: 'Strait Snap',
+  [H.Charybdis]: 'Charybdis Whirl',
+  [H.SonarPulse]: 'Sonar Pulse',
+  [H.TidalWave]: 'Tidal Wave',
+  [H.SwallowCrush]: 'Swallowing Crush',
+  [H.SaltBrine]: 'Salt Brine',
+  [H.SweetBrine]: 'Sweet Brine',
+  [H.PrimordialTide]: 'Primordial Tide',
 };
 
-export const BOSS_TEXT: Record<string, { name: string; phases: readonly string[]; parts: Record<string, string> }> = {
+export const BOSS_TEXT: Record<string, { name: string; phases: readonly string[]; parts: Record<string, string>; lore?: string }> = {
   [B.Kraken]: {
     name: 'The Kraken',
     phases: ['Ink Tide', 'Thrashing Depths'],
@@ -59,5 +67,23 @@ export const BOSS_TEXT: Record<string, { name: string; phases: readonly string[]
     name: 'The Sleeper',
     phases: ['Dreaming', 'Waking'],
     parts: { [P.Core]: 'Eye', [P.LeftTentacle]: 'Left Tendril', [P.MidTentacle]: 'Deep Tendril', [P.RightTentacle]: 'Right Tendril' },
+  },
+  [B.Scylla]: {
+    name: 'Scylla, the Strait-Hag',
+    phases: ['Snapping Strait', 'Charybdis Wakes'],
+    parts: { [P.Core]: 'Torso', [P.LeftHound]: 'Left Eel-Hound', [P.MidHound]: 'Middle Eel-Hound', [P.RightHound]: 'Right Eel-Hound' },
+    lore: 'She waits on a cliff above the narrowest channel, and six eel-hounds bark from the sea below her hips. Sailors who answer the bells never sail back.',
+  },
+  [B.Leviathan]: {
+    name: 'Leviathan, the Abyssal Whale-Dragon',
+    phases: ['Deep Song', 'Breach', 'Swallow the Sea'],
+    parts: { [P.Core]: 'Head', [P.LeftFin]: 'Left Fin', [P.RightFin]: 'Right Fin', [P.Tail]: 'Fluke' },
+    lore: 'Its song travels so deep that the drowned hear it as their own name. When it breaches, the sea rises in a wall, and when it dives the sea follows it down.',
+  },
+  [B.Tiamat]: {
+    name: 'Tiamat, Mother of the Primordial Brine',
+    phases: ['Two Waters', 'Chaos Spawn', 'Primordial Tide'],
+    parts: { [P.Core]: 'Heart', [P.SaltHead]: 'Salt Head', [P.SweetHead]: 'Sweet Head', [P.BrineCoil]: 'Brine Coil' },
+    lore: 'Before the first sea there was only her brine, salt and sweet, locked in one body. Her heart still beats, and every wave it sends is a new monster.',
   },
 };

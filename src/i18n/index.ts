@@ -4,6 +4,7 @@ import { CREW_TEXT, CREW_UI, type CrewUiKey } from './en/crew';
 import { AUGMENT_TEXT, ITEM_NAMES, TRAIT_TEXT } from './en/gear';
 import { MUSIC_TITLES } from './en/music';
 import { SPEAKER_NAMES, STORY_TEXT, type StoryText } from './en/stories';
+import { STORY_FLAG_NAMES } from './en/stories4';
 import { UI, type UiKey } from './en/ui';
 import { UNIT_NAMES } from './en/units';
 import { BOSS_TEXT, HAZARD_TEXT, WORLD_TEXT } from './en/worlds';
@@ -36,11 +37,13 @@ export const text = {
   worldMood: (id: string): string => WORLD_TEXT[id]?.[2] ?? MISSING,
   worldRule: (id: string): string => WORLD_TEXT[id]?.[3] ?? MISSING,
   boss: (id: string): string => BOSS_TEXT[id]?.name ?? MISSING,
+  bossLore: (id: string): string => BOSS_TEXT[id]?.lore ?? '',
   bossPhase: (id: string, index: number): string => BOSS_TEXT[id]?.phases[index] ?? MISSING,
   hazard: (id: string): string => HAZARD_TEXT[id] ?? MISSING,
   bossPart: (id: string, partId: string): string => BOSS_TEXT[id]?.parts[partId] ?? MISSING,
   story: (id: string): StoryText | undefined => STORY_TEXT[id],
   speaker: (id: string): string | undefined => SPEAKER_NAMES[id],
+  flagName: (flag: string): string | undefined => STORY_FLAG_NAMES[flag],
   chapterTitle: (key: string): string => CHAPTER_TEXT[key]?.[0] ?? MISSING,
   chapterBody: (key: string): string => CHAPTER_TEXT[key]?.[1] ?? MISSING,
   chaptersLabel: CHAPTERS_LABEL,

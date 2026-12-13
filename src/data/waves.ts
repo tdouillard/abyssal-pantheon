@@ -55,6 +55,7 @@ export const WAVES: readonly WaveDef[] = [
   elite(WaveId.E1Raiders, { completed: 1, gold: 2 }, [[U.DrownedRaider, 2, 2, 3], [U.DrownedRaider, 1, 4, 3], [U.RaiderHarpooner, 1, 1, 1], [U.RaiderHarpooner, 1, 5, 1], [U.ReefCrab, 2, 3, 3]]),
   elite(WaveId.E1Morays, { completed: 1, gold: 2 }, [[U.MoraySentinel, 2, 3, 3], [U.MoraySentinel, 1, 1, 3], [U.KelpCreeper, 2, 5, 3], [U.StingJelly, 2, 2, 1], [U.StingJelly, 1, 4, 1]]),
   boss(SW.BossKraken, BossId.Kraken, { completed: 1, gold: 5 }),
+  boss(SW.BossScylla, BossId.Scylla, { completed: 1, gold: 5 }),
   // Stage 2: Ruins, twilight and the trench
   wave(WaveId.S2Raiders, TWO, [[U.DrownedRaider, 2, 2, 3], [U.DrownedRaider, 2, 4, 3], [U.RaiderHarpooner, 1, 1, 1], [U.RaiderHarpooner, 1, 5, 1], [U.MoraySentinel, 1, 3, 3], [U.StingJelly, 2, 3, 0]]),
   wave(WaveId.S2Anglers, TWO, [[U.AnglerLurker, 1, 2, 3], [U.AnglerLurker, 1, 4, 3], [U.SiltGolem, 1, 3, 3], [U.NeedleFish, 2, 1, 1], [U.NeedleFish, 2, 5, 1], [U.StingJelly, 2, 3, 1]]),
@@ -64,6 +65,7 @@ export const WAVES: readonly WaveDef[] = [
   elite(WaveId.E2Cult, { completed: 1, gold: 3 }, [[U.MoraySentinel, 2, 1, 3], [U.MoraySentinel, 2, 5, 3], [U.AnglerLurker, 2, 3, 3], [U.SerpentCultist, 2, 2, 1], [U.SerpentCultist, 1, 4, 1], [U.TideWraith, 2, 3, 0]]),
   elite(WaveId.E2Deep, { completed: 1, gold: 3 }, [[U.AnglerLurker, 2, 2, 3], [U.AnglerLurker, 2, 4, 3], [U.SiltGolem, 2, 3, 3], [U.RaiderHarpooner, 2, 0, 1], [U.RaiderHarpooner, 2, 6, 1], [U.TideWraith, 2, 3, 1]]),
   boss(SW.BossJormungandr, BossId.Jormungandr, { completed: 2, gold: 6 }),
+  boss(SW.BossLeviathan, BossId.Leviathan, { completed: 2, gold: 6 }),
   // Stage 3: The deep realms and the storm above
   wave(WaveId.S3Hawks, TWO, [[U.JadeGuardian, 2, 3, 3], [U.SiltGolem, 2, 1, 3], [U.SiltGolem, 2, 5, 3], [U.StormHawk, 1, 2, 1], [U.StormHawk, 1, 4, 1], [U.TideWraith, 2, 3, 0]]),
   wave(WaveId.S3Jade, TWO, [[U.JadeGuardian, 2, 2, 3], [U.JadeGuardian, 1, 4, 3], [U.AnglerLurker, 2, 3, 2], [U.ChoirSinger, 2, 1, 1], [U.StormHawk, 1, 5, 1], [U.SerpentCultist, 2, 3, 0]]),
@@ -73,6 +75,7 @@ export const WAVES: readonly WaveDef[] = [
   elite(WaveId.E3Storm, { completed: 1, gold: 4 }, [[U.VaultSentinel, 2, 3, 3], [U.AnglerLurker, 3, 1, 3], [U.AnglerLurker, 2, 5, 3], [U.StormHawk, 2, 0, 1], [U.StormHawk, 2, 6, 1], [U.StormHawk, 2, 3, 0], [U.TideWraith, 2, 3, 1]]),
   elite(WaveId.E3Abyss, { completed: 1, gold: 4 }, [[U.SiltGolem, 3, 2, 3], [U.JadeGuardian, 3, 4, 3], [U.MoraySentinel, 3, 3, 3], [U.TideWraith, 2, 1, 1], [U.TideWraith, 2, 5, 1], [U.SerpentCultist, 2, 3, 0], [U.ChoirSinger, 2, 3, 1]]),
   boss(SW.BossQuetzalcoatl, BossId.Quetzalcoatl, { completed: 2, gold: 8 }),
+  boss(SW.BossTiamat, BossId.Tiamat, { completed: 2, gold: 8 }),
   // Story and realm fights (round scaling still applies)
   elite(SW.Choir, { completed: 1 }, [[U.ChoirSinger, 2, 2, 1], [U.ChoirSinger, 2, 4, 1], [U.SiltGolem, 1, 3, 3], [U.StingJelly, 2, 1, 3], [U.StingJelly, 2, 5, 3]]),
   elite(SW.Boarding, { components: 1, gold: 2 }, [[U.DrownedRaider, 2, 2, 3], [U.DrownedRaider, 2, 4, 3], [U.RaiderHarpooner, 2, 1, 1], [U.RaiderHarpooner, 2, 5, 1], [U.AnglerLurker, 1, 3, 3]]),

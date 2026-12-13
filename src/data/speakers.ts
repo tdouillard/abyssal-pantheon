@@ -30,4 +30,6 @@ export const SPEAKERS: readonly SpeakerDef[] = [
   speaker(SpeakerId.ChoirMother, AccentToken.Rune),
   speaker(SpeakerId.Tinkerer, AccentToken.Brass),
   speaker(SpeakerId.Hermit, AccentToken.ZoneA),
+  speaker(SpeakerId.Ferryman, AccentToken.Brass),
+  speaker(SpeakerId.FirstMother, AccentToken.Rune),
 ];

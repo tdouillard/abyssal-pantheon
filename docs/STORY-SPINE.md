@@ -9,8 +9,10 @@ Built on the existing Lamplighter story (`StoryId.Lamplighter`, unit `UnitId.Lam
 | Zone | Where | Wick's role |
 | --- | --- | --- |
 | 1 Shallows (boss Kraken) | Lamplighter story, `WorldId.SunlitShallows` | Asks for gold to light the first beacon. Hands the captain a lamp. |
-| 2 Deep (boss Jormungandr) | Hadal Trench, `WorldId.HadalTrench` (round 3+) | Their beacon gutters near the Whalefall and Sleeper's Dream. They warn that sleeping things answer light. |
-| 3 Mythic (boss Quetzalcoatl) | `WorldId.StormDomain` (round 4+) | Last beacon, lit on the storm peak. The lamp shows what the Sleeper is. |
+| 2 Deep (boss Jormungandr) | Stage 2 round 3, the lip of the Trench (`wickAt(1, 2)`) | Their beacon gutters near the Whalefall and Sleeper's Dream. They warn that sleeping things answer light. |
+| 3 Mythic (boss Quetzalcoatl) | Stage 3 round 8, one round before the storm guardian (`wickAt(2, 7)`) | Last beacon, lit on the storm peak. The lamp shows what the Sleeper is. |
+
+Zone 1 opens with the **reef errand** (`StoryId.Lamplighter`, rounds 0-2): Wick lights three small reef beacons. The spine's chapter 1 (round 4) is the sequel: the great beacon went out and the Kraken ate its light.
 
 Wick is not a unit in the shop. They are a narrator beat that frames the spine. The unit unlock `unlockLamplighter` only records that the captain met them.
 
@@ -42,6 +44,31 @@ Only flags/unlocks with a spine role are listed. `RunFlag` ids are from `src/cor
 | Sleeper's Dream | reads/writes `progress` (madness, `STORY.madnessFull = 3`), `UpgradeAugment`, `MaxHull`, `ReplaceBoss`, unlock `unlockSleeperEnding` | Hidden ending (section 4). |
 
 `unlockIronclad`, `unlockStormSerpent`, `unlockGoldenTide`, `unlockPantheonsFavor` are pearl-bought and stay outside the spine.
+
+Story memory (no effect of its own, read by echo choices in later stories): `songOwed` (Siren's Bargain: give or sing back), `bellRung` (Bell of Ys: ring or dive), `tideOath` (Strait of Teeth: pay the tithe). `finalBossSwapped` is set by any swap of the final boss (Sleeper's wake, Tiamat's answer). `ChoiceRequirement.notFlag` makes the two swaps exclusive.
+
+## 3a. Alternate bosses (boss branches)
+
+Each branch swaps one stage boss for an alternate (`OutcomeKind.ReplaceBoss`, which takes the first boss round ahead). The default boss stays when the branch is not taken.
+
+| Stage | Default boss | Alternate | Branch story | Route to it |
+| --- | --- | --- | --- | --- |
+| 1 Shallows | Kraken | Scylla the Strait-Hag (`SpecialWaveId.BossScylla`) | `StoryId.StraitOfTeeth` (world anchor, Kelp/Sargasso/Mirror/Coral) | Run the teeth, then fight Scylla in the strait. |
+| 2 Deep | Jormungandr | Leviathan the Abyssal Whale-Dragon (`BossLeviathan`) | `StoryId.LongSong` (stage 2 round 5) | Follow the line, then answer the song. |
+| 3 Mythic | Quetzalcoatl | Tiamat, Mother of the Primordial Brine (`BossTiamat`) | `StoryId.BrineMother` (stage 3 round 2) | Gain progress from the brine, then answer the First Mother. |
+
+The Sleeper's Dream (`BossSleeper`) also replaces the final boss, at stage 3 round 5. It cannot coexist with Tiamat: whichever swap happens first sets `finalBossSwapped`, and the other's choice is hidden.
+
+Speakers added: `ferryman` (the Strait Ferryman), `firstMother` (the First Mother). Both have portraits in `src/render/pixel/portraits/artBranch.ts`.
+
+## 3b. Tidehaven (the hub)
+
+The hub is **Tidehaven**, a floating harbour town lashed to the shell of **Old Carapace**, a titan sea turtle that carries the crew down. It only opens its eye when something below dreams loudly (the Sleeper).
+
+- **Thalassar the Drowned King**, the first Tide Captain the sea crowned, stands in the square. His trident points down the sea-road to the Pantheon.
+- **Mother Conch**, a siren whose shell once called ships home to lit harbours. Since the beacons died it only hums.
+- **Serpent coils** carved in stone circle the town as a warning of Jormungandr.
+- **Wick's beacon chain** runs from the surface to the Threshold and is visible on the horizon. A lit beacon means a spine chapter has been reached.
 
 ## 4. Hidden ending: the Sleeper
 

@@ -7,6 +7,9 @@ export const Achievement = {
   JormungandrSlain: 'ACH_JORMUNGANDR',
   QuetzalcoatlSlain: 'ACH_QUETZALCOATL',
   SleeperWoken: 'ACH_SLEEPER',
+  ScyllaSlain: 'ACH_SCYLLA',
+  LeviathanSlain: 'ACH_LEVIATHAN',
+  TiamatSlain: 'ACH_TIAMAT',
   ThreeStar: 'ACH_THREE_STAR',
 } as const;
 export type Achievement = (typeof Achievement)[keyof typeof Achievement];

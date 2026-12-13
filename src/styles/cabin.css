@@ -1,30 +1,27 @@
-/* Ship cabin lobby between fights, the deck view, and the landfall fade. The pixel picture is a canvas; hit buttons, labels, bubbles and panels sit over it. */
+/* The hub cabin between fights (Tidehaven), the deck view, and the landfall fade. The hub is a canvas; hit buttons, labels, bubbles and panels sit over it. */
 :root {
   --cabin-lamp: #ffd27a;
   --cabin-page: linear-gradient(170deg, #efe2c1, #dcc795 60%, #c8ae79);
   --cabin-parchment: #e6d1a0;
   --cabin-radius: 9px 4px 9px 4px;
-  --cabin-window-radius: 50% 50% 6px 6px / 42% 42% 6px 6px;
   --cabin-zoom-ms: 600ms;
   --cabin-pulse-ms: 1400ms;
 }
 
-/* The cabin covers the stage above the canvas and below the HUD. Its frame keeps 16:9 and covers the screen. */
+/* The hub covers the whole stage and sits below the HUD. Its frame keeps 16:9 and covers the screen; the art is cropped to fit. */
 .cabin { position: absolute; inset: 0; z-index: var(--z-overlay); overflow: hidden; container-type: size; transition: visibility 0s linear 0s; }
 .cabin--away { visibility: hidden; pointer-events: none; transition: visibility 0s linear var(--cabin-zoom-ms); }
 .cabin__frame { position: absolute; left: 50%; top: 50%; width: max(100cqw, 100cqh * 16 / 9); height: max(100cqh, 100cqw * 9 / 16);
-  transform: translate(-50%, -50%); transform-origin: 50% 40%; transition: transform var(--cabin-zoom-ms) ease-in, opacity var(--cabin-zoom-ms); }
+  transform: translate(-50%, -50%); transform-origin: 84% 40%; transition: transform var(--cabin-zoom-ms) ease-in, opacity var(--cabin-zoom-ms); }
 .cabin--away .cabin__frame { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
 
-/* The art canvas fills the frame. It takes no pointer events: hit buttons above it do. */
+/* The hub canvas fills the frame. It takes no pointer events: hit buttons above it do. */
 .cabin__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; pointer-events: none; }
 
 /* Hit buttons are transparent and sit exactly over each hotspot (positions come from inline vars). */
 .cabin__hit { position: absolute; left: var(--hit-x); top: var(--hit-y); width: var(--hit-w); height: var(--hit-h); padding: 0; border: 0; background: transparent; cursor: pointer; }
 .cabin--hover .cabin__hit { cursor: pointer; }
 .cabin__hit:focus-visible { outline: 2px solid var(--ui-rune-glow); outline-offset: 2px; }
-.cabin__window { border-radius: var(--cabin-window-radius); }
-.cabin__window:hover { box-shadow: 0 0 40px color-mix(in srgb, var(--ui-rune-glow) 45%, transparent); }
 
 /* Name label near the pointer or the focused hit. */
 .cabin__label { position: absolute; left: var(--label-x); top: var(--label-y); transform: translate(-50%, -150%); padding: 2px 10px; font: var(--fs-s) var(--font-ui); white-space: nowrap;
@@ -34,13 +31,7 @@
 .cabin__status { position: absolute; top: 1.2%; left: 50%; transform: translateX(-50%); font: var(--fs-m) var(--font-ui); color: var(--ui-brass-hi);
   text-shadow: 0 2px 2px #000; white-space: nowrap; }
 
-.cabin__hint { position: absolute; left: 50%; transform: translateX(-50%); padding: 4px 12px; font: var(--fs-s) var(--font-ui); white-space: nowrap;
-  background: rgba(13, 20, 24, 0.85); border: 1px solid var(--ui-brass); border-radius: var(--cabin-radius); pointer-events: none; opacity: 0; transition: opacity 0.2s; }
-.cabin__hint--window { top: 66%; }
-.cabin__hint--log { bottom: 30%; }
-.cabin__hint--on { opacity: 1; }
-
-/* Pinned note on the window frame. */
+/* Pinned chart note, bottom left of the hub. */
 .cabin__pin { position: absolute; left: 2%; bottom: 1.5%; width: 21%; padding: 6px 10px; transform: rotate(-2deg); background: var(--cabin-page); color: var(--ui-ink);
   font: var(--fs-s) / 1.4 var(--font-hand); white-space: pre-line; box-shadow: 4px 6px 0 #0008; border-radius: 2px; }
 .cabin__pin--warn { outline: 2px solid var(--cabin-lamp); animation: cabin-pulse var(--cabin-pulse-ms) infinite; }
@@ -74,8 +65,11 @@
 .cabin__panel-muted { margin: 0 0 8px; font: var(--fs-s) / 1.4 var(--font-hand); }
 .cabin__panel-close { margin-top: 10px; }
 
-/* Deck view: the board is seen through the window; HUD is shown and the cabin is gone. */
+/* Only the hub shows in the cabin view, except the codex overlay opened from the bestiary. */
 .game--cabin > :not(.cabin) { display: none; }
+.game--cabin > .planner-overlay.planner-overlay--show { display: flex; }
+
+/* Deck view: the board on the ship's deck; HUD is shown and the cabin is gone. */
 .deck-back { display: none; position: absolute; left: 1%; top: 1.5%; z-index: var(--z-hud); }
 .game--deck > .deck-back { display: block; }
 /* The deck title and next-fight line sit on a dark plate so they read against the bright sky. */

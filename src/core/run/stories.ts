@@ -70,6 +70,7 @@ export function choiceAvailable(state: RunState, content: Content, progress: Sto
   if (need.picked !== undefined && !progress.picks[need.picked]) return false;
   if (need.unlock !== undefined && !state.unlocked.includes(need.unlock) && !state.earnedUnlocks.includes(need.unlock)) return false;
   if (need.flag !== undefined && !state.flags[need.flag]) return false;
+  if (need.notFlag !== undefined && state.flags[need.notFlag]) return false;
   if (need.trait) {
     const required = need.trait;
     const status = traitStatuses(state, content).find((entry) => entry.trait.id === required.traitId);

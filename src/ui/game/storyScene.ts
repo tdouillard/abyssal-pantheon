@@ -1,23 +1,25 @@
-// Story scene: portrait slot, typewriter line, choice cards with requirements, outcome tooltips and a backlog drawer.
+// Story scene: a full-screen vignette with a pixel scene plate, typed dialogue, and choice rows that list their consequences.
 import { STORY_SCENE } from '../../config/settings';
-import { beatSpeaker, OutcomeKind, type StoryChoice, type StoryDef } from '../../core/content/story';
-import { SpeakerId } from '../../data/ids';
+import type { WorldDef } from '../../core/content/world';
+import { AnchorKind, beatSpeaker, type StoryChoice, type StoryDef } from '../../core/content/story';
+import { worldFor } from '../../core/run/route';
 import type { Run } from '../../core/run/run';
-import { choiceAvailable } from '../../core/run/stories';
-import type { PendingKind, Pending, StoryProgress } from '../../core/run/state';
+import type { Pending, PendingKind } from '../../core/run/state';
+import { SpeakerId } from '../../data/ids';
 import { t, text } from '../../i18n';
-import type { StoryText } from '../../i18n/en/stories';
+import { storyPlateUrl } from '../../render/pixel/storyPlate';
 import { prefersReducedMotion } from '../../utils/motion';
 import { shouldAnimateText } from '../../utils/typewriter';
 import { Attr, Cls } from '../classes';
-import { button, card } from '../components/basic';
+import { button } from '../components/basic';
 import { openModal, type ModalHandle } from '../components/overlay';
 import type { AppContext } from '../context';
 import { h } from '../dom';
 import { moveFocus } from '../input';
-import { portraitEl } from './portrait';
-import { requirementTexts } from './requirements';
 import { createBacklogDrawer, recordLine } from './storyBacklog';
+import { storyDialogue } from './storyDialogue';
+import { choiceRows, continueRow, type RowEnv } from './storyChoices';
+import { storyStage } from './storyStage';
 import { TypedLine } from './typedLine';
 
 type StoryPending = Extract<Pending, { kind: typeof PendingKind.Story }>;
@@ -25,48 +27,23 @@ type Answer = number | string | null;
 type Direction = Parameters<typeof moveFocus>[0];
 
 const ARROWS: Record<string, Direction> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+const DIGIT_KEY = /^[1-9]$/;
+const MARKER_GLYPH = '▼';
 
-/** A choice that records a Wick chapter is a spine choice. */
-const isSpineChoice = (choice: StoryChoice): boolean => choice.outcomes.some((outcome) => outcome.kind === OutcomeKind.Chapter);
-
-interface SceneEnv {
-  ctx: AppContext;
-  run: Run;
-  story: StoryDef;
-  words: StoryText | undefined;
-  progress: StoryProgress | undefined;
-  pending: StoryPending;
-  pick: (choice: StoryChoice, label: string, outcome: string) => void;
+interface KeyEnv {
+  readonly typed: TypedLine;
+  readonly drawer: ReturnType<typeof createBacklogDrawer>;
+  readonly lineEl: HTMLElement;
+  readonly choose: (index: number) => void;
+  readonly stop: () => void;
 }
 
-function dialogue(env: SceneEnv, line: HTMLElement): HTMLElement {
-  const { ctx, story, words, pending } = env;
-  const speakerId = beatSpeaker(story, pending.beat);
-  const portrait = portraitEl(ctx.content.speakers.get(speakerId));
-  const name = h('div', { cls: Cls.StoryName, text: text.speaker(speakerId) ?? speakerId });
-  const progress = t('story.hint', { title: words?.title ?? story.id, n: pending.beat + 1, total: story.beats.length, zone: words?.zone ?? '' });
-  const body = h('div', { cls: Cls.StoryBody }, name, line, h('div', { cls: Cls.StoryHint, text: progress }));
-  const vars = { '--story-a': story.gradient[0], '--story-b': story.gradient[1], '--story-accent': story.accent };
-  return h('section', { cls: Cls.StoryDialogue, vars }, portrait, body);
-}
-
-function choiceCard(env: SceneEnv, choice: StoryChoice): HTMLButtonElement {
-  const { ctx, run, story, words, progress, pending } = env;
-  const [label, outcome] = words?.choices[choice.id] ?? [choice.id, ''];
-  const available = progress ? choiceAvailable(run.state, ctx.content, progress, choice) : false;
-  const needs = requirementTexts(ctx.content, choice.requires);
-  const spine = isSpineChoice(choice);
-  const el = card({
-    icon: spine ? '✦' : pending.auto ? '🎲' : story.icon,
-    title: pending.auto ? `${t('modal.auto')}: ${label}` : label,
-    text: h('span', { cls: [Cls.StoryReq, !available && Cls.StoryReqLocked] }, `${available ? '✓' : '🔒'} ${(needs.length > 0 ? needs : [t('modal.requiresNone')]).join(' · ')}`),
-    disabled: !available,
-    onPick: () => env.pick(choice, label, outcome),
-  });
-  el.classList.add(Cls.StoryCard);
-  if (spine) el.classList.add(Cls.StorySpine);
-  ctx.tooltip.attach(el, () => h('div', { cls: Cls.StoryTip }, h('b', { text: `${t('story.outcome')}: ` }), outcome));
-  return el;
+/** The world a story is set in: its zone's home world for stage-anchored stories, else its anchor world, else the round's world. */
+function sceneWorld(ctx: AppContext, run: Run, story: StoryDef): WorldDef {
+  const { anchor } = story;
+  const home = anchor.kind === AnchorKind.StageRound ? ctx.content.stages[anchor.stage]?.segments[0]?.worldPool[0] : undefined;
+  const anchored = anchor.kind === AnchorKind.World ? anchor.worldIds[0] : home;
+  return anchored !== undefined && ctx.content.worlds.has(anchored) ? ctx.content.worlds.get(anchored) : worldFor(run.state, ctx.content);
 }
 
 /** Opens the story beat as a scene. `answer` forwards the pick to the run. */
@@ -74,38 +51,59 @@ export function openStoryScene(ctx: AppContext, run: Run, pending: StoryPending,
   const story = ctx.content.stories.get(pending.storyId);
   const words = text.story(story.id);
   const seed = run.state.seed;
+  const speakerId = beatSpeaker(story, pending.beat);
   const beatText = words?.beats[pending.beat] ?? '';
   const pick = (choice: StoryChoice, label: string, outcome: string): void => {
     recordLine(seed, { speaker: SpeakerId.Captain, text: `▶ ${label}: ${outcome}` });
     answer(choice.id);
   };
-  const env: SceneEnv = { ctx, run, story, words, progress: run.state.stories.find((entry) => entry.storyId === story.id), pending, pick };
+  const env: RowEnv = { ctx, run, story, words, progress: run.state.stories.find((entry) => entry.storyId === story.id), auto: pending.auto, pick };
 
-  recordLine(seed, { speaker: beatSpeaker(story, pending.beat), text: beatText });
+  recordLine(seed, { speaker: speakerId, text: beatText });
   const lineEl = h('div', { cls: Cls.StoryLine, attrs: { role: 'button', tabindex: 0, 'aria-label': beatText, [Attr.Focus]: '' } });
+  const marker = h('span', { cls: Cls.StoryMarker, text: MARKER_GLYPH });
   const animate = shouldAnimateText(ctx.settings.skipTextAnimation, prefersReducedMotion());
-  const typed = new TypedLine(lineEl, beatText, STORY_SCENE.msPerChar, animate);
+  const typed = new TypedLine(lineEl, beatText, STORY_SCENE.msPerChar, animate, () => {
+    marker.classList.add(Cls.StoryMarkerOn);
+    if (document.activeElement === lineEl) focusFirst();
+  });
   lineEl.addEventListener('click', () => typed.complete());
 
-  const choices = (env.story.beats[pending.beat]?.choices ?? []).filter((choice) => pending.choiceIds.includes(choice.id));
-  const cards = choices.map((choice) => choiceCard(env, choice));
   const logBtn = button(t('story.backlogOpen'), () => drawer.toggle(), { small: true });
   const drawer = createBacklogDrawer(
     () => logBtn.focus({ preventScroll: true }),
     (id) => (ctx.content.speakers.has(id) ? ctx.content.speakers.get(id) : undefined),
   );
-  const actions = [logBtn, ...(choices.length === 0 ? [button(t('modal.storyContinue'), () => answer(null), { primary: true })] : [])];
+  const choices = (story.beats[pending.beat]?.choices ?? []).filter((choice) => pending.choiceIds.includes(choice.id));
+  const rows = choices.length > 0 ? choiceRows(env, choices) : [continueRow(() => answer(null))];
+  const choose = (index: number): void => {
+    if (!typed.finished) return typed.complete();
+    rows[index]?.click();
+  };
 
-  const modal = openModal({ title: words?.title ?? story.id, hero: dialogue(env, lineEl), cards, actions });
+  const first = rows.find((row) => row.getAttribute('aria-disabled') !== 'true');
+  const focusFirst = (): void => first?.focus({ preventScroll: true });
+  const vignette = h(
+    'div',
+    { cls: Cls.StoryVignetteBody, vars: { '--story-accent': story.accent } },
+    storyStage({
+      plateUrl: storyPlateUrl(sceneWorld(ctx, run, story), speakerId, story.accent),
+      title: words?.title ?? story.id,
+      zone: words?.zone ?? '',
+      beat: pending.beat,
+      beats: story.beats.length,
+      animate: !prefersReducedMotion(),
+    }),
+    storyDialogue({ speaker: text.speaker(speakerId) ?? speakerId, line: lineEl, marker, backlog: logBtn }),
+    h('div', { cls: Cls.StoryRune, attrs: { 'aria-hidden': 'true' } }),
+    h('div', { cls: Cls.StoryChoices, attrs: { role: 'group', 'aria-label': t('story.choices') } }, ...rows),
+  );
+  const modal = openModal({ title: words?.title ?? story.id, untitled: true, boxClass: Cls.StoryVignette, body: vignette });
   modal.el.append(drawer.el);
-  const cardRow = modal.el.querySelector<HTMLElement>(`.${Cls.ModalCards}`);
-  cardRow?.classList.add(Cls.StoryCards);
-  cardRow?.setAttribute('role', 'group');
-  cardRow?.setAttribute('aria-label', t('story.choices'));
+  lineEl.focus({ preventScroll: true });
   typed.begin();
-  if (!typed.finished) lineEl.focus({ preventScroll: true });
 
-  const onKey = (event: KeyboardEvent): void => sceneKey(event, { typed, drawer, lineEl, stop: () => stopEvent(event) });
+  const onKey = (event: KeyboardEvent): void => sceneKey(event, { typed, drawer, lineEl, choose, stop: () => stopEvent(event) });
   window.addEventListener('keydown', onKey, true);
   const baseClose = modal.close.bind(modal);
   modal.close = (): void => {
@@ -116,13 +114,6 @@ export function openStoryScene(ctx: AppContext, run: Run, pending: StoryPending,
   return modal;
 }
 
-interface KeyEnv {
-  typed: TypedLine;
-  drawer: ReturnType<typeof createBacklogDrawer>;
-  lineEl: HTMLElement;
-  stop: () => void;
-}
-
 function stopEvent(event: Event): void {
   event.stopImmediatePropagation();
   event.preventDefault();
@@ -130,7 +121,7 @@ function stopEvent(event: Event): void {
 
 /** Scene shortcuts run in the capture phase so they win over the run's own keys (L = lock, Esc = menu). */
 function sceneKey(event: KeyboardEvent, env: KeyEnv): void {
-  const { typed, drawer, lineEl, stop } = env;
+  const { typed, drawer, lineEl, choose, stop } = env;
   if (event.key === 'Escape' && drawer.isOpen) {
     stop();
     drawer.toggle(false);
@@ -139,6 +130,11 @@ function sceneKey(event: KeyboardEvent, env: KeyEnv): void {
   if (event.key === 'l' || event.key === 'L') {
     stop();
     drawer.toggle();
+    return;
+  }
+  if (DIGIT_KEY.test(event.key)) {
+    stop();
+    choose(Number(event.key) - 1);
     return;
   }
   const direction = ARROWS[event.key];

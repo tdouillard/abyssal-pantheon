@@ -4,8 +4,10 @@
 export const NATIVE = { width: 640, height: 360 } as const;
 /** Backdrop parallax travel in native pixels. */
 export const PARALLAX = { far: 2, near: 5 } as const;
-/** Boss key art covers this share of the native height. */
-export const BOSS_ART_HEIGHT = 0.62;
+/** Boss arena: the calm dark box behind the board (native px, matches the board zone) and its soft edge and tint strength. */
+export const BOSS_ZONE = { x0: 130, x1: 510, y0: 90, y1: 300, edge: 28, strength: 0.55 } as const;
+/** Boss motion: body bob in whole pixels and its rate, the glow pulse rate and depth, and the flash on pulseBoss(). */
+export const BOSS_MOTION = { bobPx: 2, bobHz: 0.18, glowHz: 0.5, glowPulse: 0.22, glowBase: 0.8, glowFlash: 0.5 } as const;
 /** Boss danger-zone telegraph: tint opacity, pulse depth and speed, and the countdown ring (colour is the `--danger` token). */
 export const DANGER = {
   fill: 0.3,
@@ -18,9 +20,6 @@ export const DANGER = {
   ringWidth: 2,
   ringTrack: 0.55,
 } as const;
-/** Colours the boss silhouette is reduced to. */
-export const BOSS_COLORS = 24;
-
 /** Colour budgets per asset kind (opaque and translucent pixels count, alpha folded into the colour). */
 export const COLOR_BUDGET = {
   backgroundFar: 40,

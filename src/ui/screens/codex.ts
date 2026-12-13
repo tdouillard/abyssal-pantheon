@@ -53,7 +53,7 @@ function entries(ctx: AppContext, tab: CodexTab): HTMLElement[] {
       });
     case CodexTab.Bosses:
       return content.bosses.all().map((boss) =>
-        entry(h('span', { cls: Cls.CardIcon, text: '🐉' }), text.boss(boss.id), boss.phases.map((_, i) => text.bossPhase(boss.id, i)).join(' → '), !meta.codex.bosses.includes(boss.id)),
+        entry(h('span', { cls: Cls.CardIcon, text: '🐉' }), text.boss(boss.id), [text.bossLore(boss.id), boss.phases.map((_, i) => text.bossPhase(boss.id, i)).join(' → ')].filter(Boolean).join(' · '), !meta.codex.bosses.includes(boss.id)),
       );
     case CodexTab.Stories:
       return content.stories.all().map((story) => {

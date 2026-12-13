@@ -9,6 +9,9 @@ export const fight = (waveId: string, win: Outcome[], lose: Outcome[] = []): Out
 export const choice = (id: string, outcomes: Outcome[], extra: Partial<StoryChoice> = {}): StoryChoice => ({ id, outcomes, ...extra });
 export const beat = (offset: number, choices: StoryChoice[] = [], extra: Partial<StoryBeat> = {}): StoryBeat => ({ offset, choices, ...extra });
 export const world = (...worldIds: string[]): StoryDef['anchor'] => ({ kind: AnchorKind.World, worldIds });
+export const atRound = (stage: number, round: number): StoryDef['anchor'] => ({ kind: AnchorKind.StageRound, stage, round });
+/** Replaces the next boss of the stage (the first boss round ahead) with another wave. */
+export const swapBoss = (waveId: string, win: Outcome[]): Outcome => ({ kind: O.ReplaceBoss, waveId, win });
 
 export const BOSS_ROUNDS_LEFT = 3;
 export const LAMP_PRICE = 4;
@@ -19,6 +22,8 @@ export const CHART_GOLD = 8;
 export const lightBeacon = choice('light', [gold(-LAMP_PRICE), flag(RunFlag.RevealNextWave, 1, 1), progress()], { requires: { minGold: LAMP_PRICE } });
 export const ignoreKeeper = choice('ignore', [flag(RunFlag.ExtraElite, 1, 1)], { ends: true });
 export const scavenge = choice('scavenge', [gold(6)]);
+export const leaveCarcass = choice('leave', [hull(2)]);
+export const bury = choice('bury', [gold(4)]);
 export const bloom = choice('bloom', [{ kind: O.InterestCap, amount: 1 }]);
 export const acceptGift = choice('accept', [{ kind: O.UpgradeAugment }, { kind: O.MaxHull, amount: -10 }, progress()]);
 export const refuseGift = choice('refuse', [hull(1)]);

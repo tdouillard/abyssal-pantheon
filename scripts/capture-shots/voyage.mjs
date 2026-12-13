@@ -4,19 +4,20 @@
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 
 const [stateFile, outDir] = process.argv.slice(2);
 if (!stateFile || !outDir) throw new Error('usage: node scripts/capture-shots/voyage.mjs <state.json> <outDir>');
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const GAME = process.env.URL ?? 'http://localhost:5173/';
-const PORT = 9335;
+const PORT = Number(process.env.CDP_PORT ?? 9335);
 const RUN_KEY = 'abyssal.run.v1';
 const WIDTH = 1280;
 const HEIGHT = 720;
 mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--window-size=${WIDTH},${HEIGHT}`, `--user-data-dir=${resolve(outDir, 'profile')}`,
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--window-size=${WIDTH},${HEIGHT}`, `--user-data-dir=${join(tmpdir(), `voyage-profile-${PORT}`)}`,
   '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
 let targets;
 for (let i = 0; i < 80 && !targets; i++) {

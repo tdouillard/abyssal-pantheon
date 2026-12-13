@@ -3,7 +3,7 @@ import { TargetRule as T } from '../core/content/effects';
 import { StatKey as S } from '../core/content/stats';
 import type { BossDef } from '../core/content/wave';
 import { HazardPattern as P, HazardSide, type HazardDef } from '../core/content/world';
-import { blind, buff, charm, knockback, magic, mul, poison, sec, stun, summon } from './fx';
+import { blind, buff, charm, healBlock, knockback, magic, mul, phys, poison, sec, stun, summon } from './fx';
 import { BossId, HazardId as H, PartId, UnitId as U } from './ids';
 
 const hz = (id: string, every: number, pattern: P, count: number, effects: HazardDef['effects'], telegraph = 1.25): HazardDef => ({
@@ -103,6 +103,86 @@ export const BOSSES: readonly BossDef[] = [
         onEnter: [{ target: T.AllEnemies, effects: [buff([mul(S.AttackSpeed, -0.25)], 6)] }],
         hazards: [hz(H.Madness, 7, P.Random, 2, [charm(3)]), hz(H.DreamGaze, 5, P.Random, 3, [magic(220)])],
         partMods: [mul(S.AttackDamage, 0.3)],
+      },
+    ],
+  },
+  {
+    id: BossId.Scylla,
+    color: '#1F4D4A',
+    accent: '#9CFFDD',
+    partBreakDamage: 0.12,
+    parts: [
+      { partId: PartId.Core, unitId: U.ScyllaHag, col: 3, row: 1, core: true },
+      { partId: PartId.LeftHound, unitId: U.EelHound, col: 1, row: 3 },
+      { partId: PartId.MidHound, unitId: U.EelHound, col: 3, row: 3 },
+      { partId: PartId.RightHound, unitId: U.EelHound, col: 5, row: 3 },
+    ],
+    phases: [
+      { hpBelow: 1, onEnter: [], hazards: [hz(H.StraitSnap, 6, P.Column, 1, [phys(170, 0.4), stun(0.5)])] },
+      {
+        hpBelow: 0.55,
+        onEnter: [],
+        hazards: [hz(H.StraitSnap, 6, P.Column, 1, [phys(170, 0.4), stun(0.5)]), hz(H.Charybdis, 5, P.Densest, 1, [magic(200), knockback(1)])],
+        partMods: [mul(S.AttackSpeed, 0.3)],
+      },
+    ],
+  },
+  {
+    id: BossId.Leviathan,
+    color: '#1B1F4A',
+    accent: '#7FB2FF',
+    partBreakDamage: 0.1,
+    parts: [
+      { partId: PartId.Core, unitId: U.LeviathanHead, col: 3, row: 1, core: true },
+      { partId: PartId.LeftFin, unitId: U.LeviathanFin, col: 1, row: 3 },
+      { partId: PartId.RightFin, unitId: U.LeviathanFin, col: 5, row: 3 },
+      { partId: PartId.Tail, unitId: U.LeviathanFluke, col: 6, row: 0 },
+    ],
+    phases: [
+      { hpBelow: 1, onEnter: [], hazards: [hz(H.SonarPulse, 6, P.Random, 4, [blind(2.5)])] },
+      {
+        hpBelow: 0.66,
+        onEnter: [],
+        hazards: [hz(H.SonarPulse, 6, P.Random, 3, [blind(2.5)]), hz(H.TidalWave, 6, P.Row, 1, [magic(200), knockback(1)], 1.5)],
+      },
+      {
+        hpBelow: 0.3,
+        onEnter: [
+          { target: T.AllEnemies, effects: [stun(1)] },
+          { target: T.Self, effects: [summon(U.Remora, 2)] },
+        ],
+        hazards: [hz(H.SwallowCrush, 5, P.Densest, 1, [magic(260)]), hz(H.TidalWave, 7, P.Row, 1, [magic(200), knockback(1)], 1.5)],
+        partMods: [mul(S.AttackDamage, 0.2)],
+      },
+    ],
+  },
+  {
+    id: BossId.Tiamat,
+    color: '#5A1A2A',
+    accent: '#FFD9C9',
+    partBreakDamage: 0.1,
+    parts: [
+      { partId: PartId.Core, unitId: U.TiamatHeart, col: 3, row: 1, core: true },
+      { partId: PartId.SaltHead, unitId: U.SaltHead, col: 1, row: 3 },
+      { partId: PartId.SweetHead, unitId: U.SweetHead, col: 5, row: 3 },
+      { partId: PartId.BrineCoil, unitId: U.BrineCoil, col: 3, row: 3 },
+    ],
+    phases: [
+      {
+        hpBelow: 1,
+        onEnter: [],
+        hazards: [hz(H.SaltBrine, 5, P.Row, 1, [poison(70, 4)], 1.5), hz(H.SweetBrine, 5, P.Row, 1, [magic(240), healBlock(4)], 1.5)],
+      },
+      {
+        hpBelow: 0.6,
+        onEnter: [{ target: T.Self, effects: [summon(U.BrineSpawn, 2)] }],
+        hazards: [hz(H.SaltBrine, 5, P.Row, 1, [poison(70, 4)], 1.5), hz(H.SweetBrine, 5, P.Row, 1, [magic(240), healBlock(4)], 1.5)],
+      },
+      {
+        hpBelow: 0.25,
+        onEnter: [{ target: T.AllEnemies, effects: [magic(200)] }],
+        hazards: [hz(H.PrimordialTide, 5, P.Densest, 7, [magic(340)]), hz(H.SaltBrine, 6, P.Row, 1, [poison(70, 4)], 1.5)],
+        partMods: [mul(S.AttackSpeed, 0.4)],
       },
     ],
   },

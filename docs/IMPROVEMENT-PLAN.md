@@ -15,7 +15,7 @@ The user asked for five things and waived approval steps for this pass ("don't a
 ## Shared contracts (written before the parallel work)
 
 - `src/data/biomes.ts`: `BiomeId` (Shallows, Wilds, Ruins, Abyss, Elemental, Mythic) and `biomeOf(worldId)`. Music and life sounds are authored per biome.
-- `src/render/cabin/types.ts`: `CabinArtApi`, `CabinHotspot`, `CABIN_WINDOW`, `clientToNative`, `hotspotAt`. The renderer and the cabin UI only meet here.
+- `src/render/hub/types.ts`: `CabinArtApi`, `CabinHotspot`, `HUB_PIECES`, `HubMood`, `clientToNative`, `hotspotAt`. The hub renderer and the cabin UI only meet here (`createHubArt` in `hubArt.ts`).
 - New `SpeakerId`s in `src/data/ids.ts`: crew (Cook, Diver, Navigator) and story people (PearlMerchant, GhostCaptain, CoralWitch, Smuggler, ChoirMother, Tinkerer, Hermit).
 - `MusicCue` in `src/data/music.ts`: hub, voyage(world), battle(world), boss(boss), silence. `AudioManager.setMusic(cue)`, `AudioManager.nextHubTrack()`, `AudioManager.setCabin(on)`.
 
@@ -26,7 +26,7 @@ The user asked for five things and waived approval steps for this pass ("don't a
 3. Backdrop painting detail (`src/render/pixel/backdrop/`).
 4. Animated life layer (`src/render/life/`, one insertion in `scene.ts`).
 5. Ship deck detail and animation (`src/render/pixel/deck*.ts`, `deckMode.ts`).
-6. Cabin pixel renderer (`src/render/cabin/`).
+6. Hub pixel renderer, Tidehaven (`src/render/hub/`; replaced the window-arch cabin renderer).
 7. Cabin interaction and crew talk (`src/ui/game/cabin.ts`, `src/data/crew.ts`, `src/core/run/crewTalk.ts`).
 8. Story content (`src/data/stories/`, `src/i18n/en/stories*.ts`).
 9. Portraits for the 10 new speakers (`src/render/pixel/portraits/`).
@@ -37,7 +37,7 @@ Integration (music cues per view, cabin ambience toggle), full check, balance ru
 ## Status (done)
 
 - **Story**: `STORY.maxPerRun` 6, 10 new side stories (`src/data/stories/voyage*.ts`, text in `src/i18n/en/stories2.ts`, `stories3.ts`), about 5.7 side stories per run, about 2 per stage. Bot win rate 47.5%, average 23.1 rounds.
-- **Hub**: pixel cabin renderer (`src/render/cabin/`, preview with `npx tsx scripts/export-cabin.ts`), crew talk (`src/data/crew.ts`, `src/core/run/crewTalk.ts`, text in `src/i18n/en/crew.ts`, 17 to 19 lines per crew member plus cat lines), speech bubble, relic shelf, music box (skips the hub track), "!" alerts for new lines.
+- **Hub**: pixel hub renderer (`src/render/hub/`, preview with `npx tsx scripts/export-hub.ts`), moods by run stage, beacons, relics and hull (`src/ui/game/cabinMood.ts`), lore by stage (`src/ui/game/cabinLore.ts`), crew talk (`src/data/crew.ts`, `src/core/run/crewTalk.ts`, text in `src/i18n/en/crew.ts`, 17 to 19 lines per crew member plus cat lines), speech bubble, relic shelf, music box (skips the hub track), "!" alerts for new lines.
 - **Pixel art**: UI 9-slice frames (`src/render/pixel/uiFrames.ts`, installed by `src/ui/frameStyles.ts` as CSS variables, scaled by `--px`), board tiles, detailed animated deck (`src/render/pixel/deck*.ts`, preview with `npx tsx scripts/export-deck.ts`).
 - **Backgrounds**: rebuilt painter (`src/render/pixel/backdrop/`, motif modules in `motifs/`), animated life layer (`src/render/life/`, tuning in `src/config/life.ts`).
 - **Sound**: music engine (`src/audio/music/`, 16 tracks in `src/data/musicTracks.ts`, cues wired in `voyageView.ts` and the title screen), biome beds and life one-shots (`src/data/audioBiomes.ts`, `src/audio/life.ts`), cabin bed (`src/audio/cabinAmbience.ts`), layered SFX.

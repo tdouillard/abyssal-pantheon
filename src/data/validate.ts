@@ -61,6 +61,8 @@ export function validateContent(content: Content): string[] {
   for (const boss of content.bosses.all()) {
     boss.parts.forEach((part) => unit(part.unitId, `boss ${boss.id}`));
     need(boss.parts.filter((part) => part.core).length === 1, `boss ${boss.id}: needs exactly one core`);
+    need(boss.phases[0]?.hpBelow === 1, `boss ${boss.id}: first phase must start at full HP`);
+    boss.phases.forEach((phase, i) => need(i === 0 || phase.hpBelow < (boss.phases[i - 1]?.hpBelow ?? 1), `boss ${boss.id}: phase ${i} is out of order`));
   }
   for (const world of content.worlds.all()) {
     if (world.rule.kind === RuleKind.Revive) unit(world.rule.unitId, `world ${world.id}`);

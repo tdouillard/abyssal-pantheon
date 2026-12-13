@@ -1,5 +1,6 @@
 // English interface text. `{name}` placeholders are filled by t().
 
+import { CHIP_UI } from './chipsUi';
 import { LOG_UI } from './log';
 
 export const UI = {
@@ -37,8 +38,6 @@ export const UI = {
   'cabin.logTitle': "Captain's Log",
   'cabin.logNew': 'new entry',
   'cabin.windowTip': 'Look out at the deck (B)',
-  'cabin.windowHint': '🔭 Look out at the board · shop, bench, positions (B)',
-  'cabin.logHint': "📖 Open the captain's log (J)",
   'cabin.pinNone': '⚓ No heading set.\nOpen the log to choose where we steer.',
   'cabin.pinHolding': '⚓ Holding course.\nThe chart is settled for this leg.',
   'cabin.pinHeading': '⚓ Heading:\n{heading}',
@@ -122,6 +121,9 @@ export const UI = {
   'story.backlogOpen': 'Backlog (L)',
   'story.backlogEmpty': 'Nothing said yet.',
   'story.backlogClose': 'Close',
+  ...CHIP_UI,
+  'story.remembered': 'Remembered',
+  'story.beatPips': 'Beat {n} of {total}',
   'voyage.title': 'Your voyage',
   'voyage.stats': 'Rounds won {won} · lost {lost}',
   'voyage.intro': 'Story payoffs reached this run.',

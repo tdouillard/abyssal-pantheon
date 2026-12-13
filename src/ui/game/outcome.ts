@@ -20,6 +20,9 @@ const BOSS_ACHIEVEMENT: Record<string, Achievement> = {
   [BossId.Jormungandr]: Achievement.JormungandrSlain,
   [BossId.Quetzalcoatl]: Achievement.QuetzalcoatlSlain,
   [BossId.Sleeper]: Achievement.SleeperWoken,
+  [BossId.Scylla]: Achievement.ScyllaSlain,
+  [BossId.Leviathan]: Achievement.LeviathanSlain,
+  [BossId.Tiamat]: Achievement.TiamatSlain,
 };
 
 /** Banner title and subtitle for a finished round. */

@@ -18,6 +18,14 @@ export const HAZARD_TINT: Record<string, number> = {
   [HazardId.SkyLightning]: 0x3df0ff,
   [HazardId.DreamGaze]: 0xb6ff3d,
   [HazardId.Madness]: 0xff3dcb,
+  [HazardId.StraitSnap]: 0x9cffdd,
+  [HazardId.Charybdis]: 0x3f7cac,
+  [HazardId.SonarPulse]: 0x7fb2ff,
+  [HazardId.TidalWave]: 0x3f7cac,
+  [HazardId.SwallowCrush]: 0x1b1f4a,
+  [HazardId.SaltBrine]: 0xe9eef2,
+  [HazardId.SweetBrine]: 0x8a2a3e,
+  [HazardId.PrimordialTide]: 0xffd9c9,
 };
 export const DEFAULT_HAZARD = 0xff4d5e;
 let danger: number | null = null;

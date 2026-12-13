@@ -18,6 +18,6 @@ export const CHAPTER_TEXT: Record<string, readonly [string, string]> = {
   ],
   [chapterKey(4)]: [
     'Chapter 4: The Sea Is Woken',
-    "Wick's lamp goes out and relights from inside. The Sleeper is not defeated but woken, and the sea is never saved. Seen only by captains who carried Wick's lamp into the dream.",
+    "Wick's lamp goes out and relights from inside. The Sleeper is not defeated but woken, and the sea is never saved. Seen only by captains who had Wick's lamp, lent or remembered, when the dream was ripe.",
   ],
 };

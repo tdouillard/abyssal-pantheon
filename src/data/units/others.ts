@@ -2,7 +2,7 @@
 import { TargetRule as T, type AbilityDef } from '../../core/content/effects';
 import { StatKey as S, type BaseStats } from '../../core/content/stats';
 import { AttackStyle as St, BodyPlan as B, Extra as X, HeadPart as Hd, UnitRole, WeaponPart as Wp, type RigLook, type UnitDef } from '../../core/content/unit';
-import { add, areaEnemies, blind, buff, heal, knockback, magic, mul, phys, poison, shield, stun, summon } from '../fx';
+import { add, areaEnemies, blind, buff, heal, healBlock, knockback, magic, mul, phys, poison, shield, stun, summon } from '../fx';
 import { UnitId as U } from '../ids';
 import { Arch, archStats, materialsFrom } from './archetypes';
 
@@ -25,6 +25,8 @@ const SUMMONS: readonly UnitDef[] = [
   npc(U.BrassDrone, UnitRole.Summon, { ...archStats(Arch.Marksman, 1), hp: 300, attackDamage: 35 }, look(B.Fish, Hd.Helm, Wp.None, St.Shoot, '#D9A441', '#6B4A1A', { extras: [X.Fins], scale: 0.9 })),
   npc(U.WeakSpirit, UnitRole.Summon, { ...archStats(Arch.Fighter, 1), hp: 220, attackDamage: 25 }, look(B.Blob, Hd.Jelly, Wp.None, St.Cast, '#E8F4FF', '#9AD8FF', { scale: 0.75 })),
   npc(U.InkSpawn, UnitRole.Summon, { ...archStats(Arch.Fighter, 1), hp: 320, attackDamage: 38 }, look(B.Blob, Hd.Jelly, Wp.None, St.Melee, '#2A2A30', '#3F7CAC', { scale: 0.7 })),
+  npc(U.Remora, UnitRole.Summon, { ...archStats(Arch.Fighter, 1), hp: 260, attackDamage: 30 }, look(B.Fish, Hd.Fish, Wp.None, St.Melee, '#2B2F6A', '#B8C8FF', { extras: [X.Fins], scale: 0.7 })),
+  npc(U.BrineSpawn, UnitRole.Summon, { ...archStats(Arch.Fighter, 1), hp: 320, attackDamage: 38 }, look(B.Blob, Hd.Jelly, Wp.None, St.Melee, '#8A2A3E', '#E9EEF2', { scale: 0.7 })),
 ];
 
 const ENEMIES: readonly UnitDef[] = [
@@ -60,6 +62,15 @@ const BOSS_PARTS: readonly UnitDef[] = [
   part(U.QuetzalTail, { ...LIMB, hp: 2000 }, look(B.Serpent, Hd.Eel, Wp.None, St.Melee, '#FFD23F', '#3A2470', { extras: [X.Crest], scale: 1.2 }), { target: T.Self, effects: [buff([mul(S.AttackSpeed, 0.5)], 5)] }),
   part(U.SleeperEye, { ...CORE, hp: 10000, attackDamage: 140, range: 5 }, look(B.Blob, Hd.Jelly, Wp.None, St.Cast, '#B6FF3D', '#4A2F7A', { scale: 2.2 }), { target: T.RandomEnemy, effects: [magic(300), stun(1)] }),
   part(U.SleeperTendril, { ...LIMB, hp: 2600 }, look(B.Blob, Hd.Jelly, Wp.None, St.Melee, '#2A2A30', '#3F7CAC', { scale: 0.7 }), { target: T.Self, effects: [summon(U.InkSpawn, 1)] }),
+  part(U.ScyllaHag, { ...CORE, hp: 4200, attackDamage: 85 }, look(B.Robed, Hd.Hood, Wp.None, St.Cast, '#1F4D4A', '#D9CBA3', { extras: [X.Kelp, X.Cape], scale: 1.9 }), { target: T.DensestEnemy, effects: [areaEnemies(1, magic(220), stun(1))] }),
+  part(U.EelHound, { ...LIMB, hp: 1100, attackDamage: 70, attackSpeed: 0.8 }, look(B.Serpent, Hd.Eel, Wp.None, St.Melee, '#2F6F66', '#E4DCC4', { extras: [X.Spikes], scale: 1.25 }), { target: T.CurrentTarget, effects: [phys(130), poison(40, 3)] }),
+  part(U.LeviathanHead, CORE, look(B.Fish, Hd.Shark, Wp.None, St.Cast, '#1B1F4A', '#E8E4F2', { extras: [X.Fins, X.Crest], scale: 2.2 }), { target: T.DensestEnemy, effects: [areaEnemies(1, phys(160, 0.5), knockback(1))] }),
+  part(U.LeviathanFin, { ...LIMB, hp: 1800 }, look(B.Fish, Hd.Fish, Wp.None, St.Melee, '#1B1F4A', '#7FB2FF', { extras: [X.Fins], scale: 1.4 }), { target: T.CurrentTarget, effects: [phys(170, 0.6)] }),
+  part(U.LeviathanFluke, { ...LIMB, hp: 2000, range: 3 }, look(B.Serpent, Hd.Fish, Wp.None, St.Melee, '#1B1F4A', '#7FB2FF', { extras: [X.Crest], scale: 1.3 }), { target: T.FarthestEnemy, effects: [phys(200), knockback(1)] }),
+  part(U.TiamatHeart, { ...CORE, hp: 8000, attackDamage: 130, range: 4 }, look(B.Serpent, Hd.Shark, Wp.None, St.Cast, '#5A1A2A', '#FFD9C9', { extras: [X.Crest, X.Spikes], scale: 2 }), { target: T.AllEnemies, effects: [magic(160)] }),
+  part(U.SaltHead, { ...LIMB, hp: 2400, range: 3 }, look(B.Serpent, Hd.Shark, Wp.None, St.Cast, '#E9EEF2', '#B9C7D6', { extras: [X.Spikes], scale: 1.5 }), { target: T.CurrentTarget, effects: [phys(160, 0.5), poison(50, 4)] }),
+  part(U.SweetHead, { ...LIMB, hp: 2400, range: 3 }, look(B.Serpent, Hd.Jelly, Wp.None, St.Cast, '#8A2A3E', '#FFD9C9', { scale: 1.5 }), { target: T.RandomEnemy, effects: [magic(180), healBlock(3)] }),
+  part(U.BrineCoil, { ...LIMB, hp: 2000 }, look(B.Serpent, Hd.Eel, Wp.None, St.Melee, '#5A1A2A', '#E9EEF2', { extras: [X.Spikes], scale: 1.5 }), { target: T.CurrentTarget, effects: [phys(160, 0.6), knockback(1)] }),
 ];
 
 export const OTHER_UNITS: readonly UnitDef[] = [...SUMMONS, ...ENEMIES, ...BOSS_PARTS];

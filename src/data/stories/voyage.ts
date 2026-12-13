@@ -42,6 +42,7 @@ export const VOYAGE_STORIES: readonly StoryDef[] = [
       beat(2, [
         choice('duel', [fight(SW.Boarding, [{ kind: O.CompletedItems, amount: 1 }, gold(10)], [hull(-8)])], { requires: { picked: 'wager' } }),
         choice('forfeit', [gold(2)]),
+        choice('breakOff', [{ kind: O.Components, amount: 1 }, hull(-2)]),
       ]),
     ],
   },
@@ -77,7 +78,7 @@ export const VOYAGE_STORIES: readonly StoryDef[] = [
       beat(0, [
         choice('partsCrate', [gold(-4), { kind: O.Components, amount: 2 }], { requires: { minGold: 4 } }),
         choice('itemCrate', [gold(-10), { kind: O.CompletedItems, amount: 1 }], { requires: { minGold: 10 } }),
-        choice('decline', [gold(2)]),
+        choice('decline', [gold(2)], { ends: true }),
       ]),
       beat(2, [
         choice('fightPatrol', [fight(SW.Boarding, [gold(8)], [hull(-6)])]),
@@ -102,6 +103,7 @@ export const VOYAGE_STORIES: readonly StoryDef[] = [
       beat(2, [
         choice('hymn', [{ kind: O.Components, amount: 2 }], { requires: { picked: 'carry' } }),
         choice('hush', [hull(3)], { requires: { picked: 'refuse' } }),
+        choice('answerDebt', [hull(5), gold(3)], { requires: { flag: RunFlag.SongOwed } }),
         choice('mute', [gold(2)]),
       ]),
     ],
@@ -124,6 +126,7 @@ export const VOYAGE_STORIES: readonly StoryDef[] = [
           requires: { picked: 'buyParts' },
         }),
         choice('cheer', [gold(4)]),
+        choice('strip', [{ kind: O.Components, amount: 2 }]),
       ]),
     ],
   },

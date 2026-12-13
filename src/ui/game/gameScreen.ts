@@ -27,7 +27,7 @@ import { Forge } from './forge';
 import { Hud } from './hud';
 import { ItemRail } from './itemRail';
 import { bossAchievement, finishRun, reactToCombat, resultText } from './outcome';
-import { TeamPlanner } from './planner';
+import { PlannerTab, TeamPlanner } from './planner';
 import { UnitProfile } from './profile';
 import { GameDrops } from './gameDrops';
 import { CombatControls } from './combatControls';
@@ -82,7 +82,7 @@ export class GameScreen implements Screen, GameCommands {
     this.drops = new GameDrops(run, this.dock, this.cells, this.forge, this.shop, () => this.sync());
     this.profile = new UnitProfile(ctx, run, this.drag, (uid) => this.sellUnit(uid));
     this.planner = new TeamPlanner(ctx, run);
-    this.voyage = new VoyageView({ ctx, run, hud: this.hud, root: this.root, sync: () => this.sync() });
+    this.voyage = new VoyageView({ ctx, run, hud: this.hud, root: this.root, sync: () => this.sync(), openCodex: () => this.planner.show(PlannerTab.Codex) });
     this.root.append(...this.voyage.elements, this.cells.el, ...this.hud.elements, this.planner.bar, this.rail.el, this.dock.el, this.profile.scrim, this.profile.el, this.rail.preview, this.planner.el);
     ctx.root.append(this.root);
     ctx.battle.setVisible(true);

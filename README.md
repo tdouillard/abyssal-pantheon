@@ -6,7 +6,7 @@ Live build: https://autobattler.tdouillard.fr
 
 ## How a round plays
 
-1. **Cabin.** After every fight the camera pulls back into the captain's cabin. Through the window you see your crew standing on the ship's deck. The next fight site is still unknown.
+1. **Cabin.** After every fight the camera pulls back into Tidehaven, the harbour town on a titan turtle's back. Your crew stand on its quay, and the moored ship (B) takes you to the deck. The next fight site is still unknown.
 2. **Captain's log.** The book on the desk holds an entry about the last fight and a hand-drawn chart. At the start of each 2-round leg it offers up to three headings: a direction toward a world, described only by crew rumours (quiet water, something with teeth, a story waiting, or a blank part of the chart). A Spirit unit on your board acts as lookout and turns rumours into clear hints.
 3. **On deck.** Look through the window to manage your crew: shop, reroll, buy XP, merge 3 copies into stars, equip items and place units on the hex grid chalked on the deck.
 4. **Landfall and fight.** Fight swaps the deck for the real world, with its board rule, palette and enemies, then a deterministic auto-battle plays out. Losing costs Hull. Hull at 0 ends the run.
@@ -18,7 +18,7 @@ Augments, Treasure Drift, story beats and three zone bosses (Kraken, Jormungandr
 | | |
 |---|---|
 | ![The cabin, with the crew on deck seen through the window](docs/screenshots/voyage-cabin.png) | ![The captain's log, with a heading picked on the sketch chart](docs/screenshots/voyage-log.png) |
-| The cabin lobby: the crew on deck through the window, the log on the desk, the heading pinned to the frame. | The captain's log: last entry, headings as rumours, the chosen course inked in red. |
+| The hub lobby: the crew on the quay, the ship, the captain's hall and the statues. The heading is pinned to the frame. | The captain's log: last entry, headings as rumours, the chosen course inked in red. |
 | ![Managing the board on the ship deck](docs/screenshots/voyage-deck.png) | ![Landfall reveals the world before the fight](docs/screenshots/voyage-landfall.png) |
 | On deck: same board, units and HUD as in battle, only the ground changes. | Landfall: the world, its rule and the enemies are revealed. |
 | ![Live combat](docs/screenshots/battle-mid.png) | ![Jormungandr boss fight](docs/screenshots/boss-jormungandr-fight.png) |
@@ -54,7 +54,7 @@ The web build is static and uses relative paths (`base: './'`). Serve `dist/` ov
 | Space | Fight (landfall) |
 | Tab, Enter | Move focus, press the focused button |
 | Esc | Close a modal, clear the selection, or open the menu |
-| Gamepad (Steam Deck) | Stick or D-pad moves focus, A selects, B cancels, X rerolls, Y buys XP, LB locks, RB changes speed, Start fights, Select uses Tide Power. The cabin window, log and back button are focusable. |
+| Gamepad (Steam Deck) | Stick or D-pad moves focus, A selects, B cancels, X rerolls, Y buys XP, LB locks, RB changes speed, Start fights, Select uses Tide Power. The hub's hotspots, log and back button are focusable. |
 
 Settings hold the plan timer, visual quality (Low / Medium / High), separate toggles for post-processing, particles and impact flashes, four audio volumes, and skip-text-animation. Combat feel (shake, hit-stop) is tuned in `src/config/feel.ts`.
 
@@ -128,11 +128,11 @@ Before release: replace the placeholder App ID `480` in `desktop/main.cjs`, crea
 
 ## Known issues
 
-- **Screenshot script predates the cabin.** `capture.mjs` presses Continue and shoots, which now lands in the cabin; it needs a step through the window (B) and landfall to reproduce the battle shots.
+- **Screenshot script predates the cabin.** `capture.mjs` presses Continue and shoots, which now lands in the cabin; it needs a step through the ship (B) and landfall to reproduce the battle shots.
 - **Similar headings in zone 1.** Single-world pools can offer two courses to the same world with the same wave kind; their labels then differ only by direction.
 - **Log date after a reload.** Without the last round's report (after reloading a save) the log's date line reads "Departure".
 - **Story beats before the heading.** A story beat on the first round of a leg still plays before the player chooses where to sail.
-- **Cabin art.** The cabin is CSS and SVG, not yet pixel art. The bottom board row sits behind the desk in the cabin view (the deck view shows it all).
+- **Hub art.** The hub (`src/render/hub/`, Tidehaven) is painted in layers that are still being finished. Preview it with `npx tsx scripts/export-hub.ts`.
 - Window resize was not checked in browser QA. Saves are written at each plan or choice start, so a reload mid-fight resumes at that plan.
 - The ambience has not been signed off by ear (`AMBIENT` in `src/audio/sounds.ts`). Units are generated pixel rigs without dedicated hit, death or cast animations.
 - The main bundle is about 700 kB minified (225 kB gzipped); the chunk warning limit is raised to 900 kB in `vite.config.ts`.
@@ -140,7 +140,7 @@ Before release: replace the placeholder App ID `480` in `desktop/main.cjs`, crea
 ## Next steps (priority order)
 
 1. **Listening pass on the music and ambience.** The orchestral engine (`src/audio/music/`, tracks in `src/data/musicTracks.ts`) and the biome soundscape were written without a listening check: tune levels, envelopes and reverb by ear.
-2. **Hand-drawn crew sprites for the cabin.** The cabin crew (`src/render/cabin/`) are primitive-built placeholders; replace them with sprite art at the same size (about 68 px).
+2. **Hand-drawn crew sprites for the cabin.** The hub's crew actors (`src/render/hub/actors/`) are primitive-built placeholders; replace them with sprite art at the same size (about 68 px).
 3. **Make headings matter.** Let the bot try other headings in the balance simulator, then tune elite and uncharted courses.
 4. **Balance after the story pass.** Six side stories per run lifted the bot win rate to 47.5% (top of the 30 to 50% band); trim the most generous outcomes.
 5. **Rare side stories.** Letters in the Ice, the Coral Witch and Captain Hollow trigger in 5 to 13% of runs because their worlds are rare picks; add a rumour or heading that steers toward them.

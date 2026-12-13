@@ -77,4 +77,7 @@ export const BOSS_AUDIO: readonly BossAudio[] = [
   { bossId: BossId.Quetzalcoatl, entrance: entranceSwell(55), phase: phaseSwell(73), duck: DUCK },
   { bossId: BossId.Kraken, entrance: entranceSwell(36), phase: phaseSwell(49), duck: { ...DUCK, holdSeconds: 3 } },
   { bossId: BossId.Sleeper, entrance: entranceSwell(32), phase: phaseSwell(43), duck: { ...DUCK, holdSeconds: 3.5 } },
+  { bossId: BossId.Scylla, entrance: entranceSwell(38), phase: phaseSwell(52), duck: { ...DUCK, holdSeconds: 3 } },
+  { bossId: BossId.Leviathan, entrance: entranceSwell(39), phase: phaseSwell(52), duck: DUCK },
+  { bossId: BossId.Tiamat, entrance: entranceSwell(58), phase: phaseSwell(77), duck: DUCK },
 ];

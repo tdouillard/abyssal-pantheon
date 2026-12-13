@@ -1,7 +1,7 @@
 // Payoff checks for the story path walk: what each story's text promises, as checks on the final run state.
 import { RunFlag } from '../../src/core/content/story';
 import type { RunState } from '../../src/core/run/state';
-import { SpecialWaveId, StoryId, TraitId, UnlockId } from '../../src/data/ids';
+import { SpecialItemId, SpecialWaveId, StoryId, TraitId, UnlockId } from '../../src/data/ids';
 import { WaveId } from '../../src/data/waves';
 
 export type Payoff = readonly [label: string, test: (state: RunState) => boolean];
@@ -10,6 +10,25 @@ export const hasFlag = (state: RunState, flag: RunFlag, ref?: string): boolean =
   Boolean(state.flags[flag]) && (ref === undefined || state.flags[flag]?.ref === ref);
 export const hasOverride = (state: RunState, waveId: string): boolean => state.overrides.some((entry) => entry.waveId === waveId);
 export const picked = (state: RunState, id: string): boolean => Boolean(state.stories[0]?.picks[id]);
+
+/** Payoffs of the boss branches: each swap happens, and the memory flags they leave behind are set. */
+export function branchPayoffs(): Record<string, readonly Payoff[]> {
+  return {
+    [StoryId.StraitOfTeeth]: [
+      ['run the teeth: Scylla replaces the Kraken', (s) => hasOverride(s, SpecialWaveId.BossScylla)],
+      ['paid the tithe: oath recorded', (s) => hasFlag(s, RunFlag.TideOath)],
+      ['charmed Scylla with sirens', (s) => s.inventory.includes(SpecialItemId.SirenEmblem)],
+    ],
+    [StoryId.LongSong]: [
+      ['follow the song: Leviathan replaces Jormungandr', (s) => hasOverride(s, SpecialWaveId.BossLeviathan)],
+      ['sing back: Leviathankin bonus', (s) => hasFlag(s, RunFlag.TraitBonus, TraitId.Leviathankin)],
+    ],
+    [StoryId.BrineMother]: [
+      ['answer: Tiamat replaces the storm guardian', (s) => hasOverride(s, SpecialWaveId.BossTiamat)],
+      ['shell hide: no swap', (s) => !hasOverride(s, SpecialWaveId.BossTiamat) && !hasOverride(s, SpecialWaveId.BossSleeper)],
+    ],
+  };
+}
 
 /** Payoffs of the voyage side stories; merged into the story path table. */
 export function voyagePayoffs(): Record<string, readonly Payoff[]> {

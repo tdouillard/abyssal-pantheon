@@ -203,7 +203,7 @@ function visible(choice: StoryChoice, progress: number, picked: ReadonlySet<stri
 
 const isFree = (choice: StoryChoice): boolean => {
   const need = choice.requires;
-  return need?.minGold === undefined && need?.trait === undefined && need?.flag === undefined && need?.unlock === undefined;
+  return need?.minGold === undefined && need?.trait === undefined && need?.flag === undefined && need?.unlock === undefined && need?.notFlag === undefined;
 };
 
 interface AbstractState {

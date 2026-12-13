@@ -43,6 +43,11 @@ export const blind = (seconds: number): Effect => ({
   status: StatusKind.Blind,
   durationTicks: sec(seconds),
 });
+export const healBlock = (seconds: number): Effect => ({
+  kind: EffectKind.Status,
+  status: StatusKind.HealBlock,
+  durationTicks: sec(seconds),
+});
 export const buff = (mods: StatMod[], seconds: number): Effect => ({
   kind: EffectKind.Buff,
   mods,

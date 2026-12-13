@@ -6,7 +6,7 @@ export const VOYAGE_STORY_TEXT: Record<string, StoryText> = {
   [S.PearlMerchant]: {
     title: "Madame Nacre's Pearls",
     zone: 'Shallows',
-    length: '2 rounds',
+    length: '2 visits, 3 rounds apart',
     hook: 'A pearl merchant rows out of the kelp with a tray of milky globes and a price already written on her palm.',
     payoff: 'Trade fairly and she comes back with a better deal. Haggle or sell, and the deal stays one-off.',
     beats: [
@@ -39,6 +39,7 @@ export const VOYAGE_STORY_TEXT: Record<string, StoryText> = {
       sail: ['Sail past', 'No wager. The story ends.'],
       duel: ['Fight the ghost crew', 'Boarding fight. Win: 1 completed item, +10 gold. Lose: −8 Hull. Needs the wager.'],
       forfeit: ['Forfeit the duel', '+2 gold. The ghost laughs and lets you go.'],
+      breakOff: ['Break off the duel', '+1 component, −2 Hull. The ghost crew sinks back.'],
     },
   },
   [S.CoralWitch]: {
@@ -74,7 +75,7 @@ export const VOYAGE_STORY_TEXT: Record<string, StoryText> = {
     choices: {
       partsCrate: ['Buy the parts crate', '−4 gold, +2 components.'],
       itemCrate: ['Buy the sealed crate', '−10 gold, +1 completed item.'],
-      decline: ['Decline with a shrug', '+2 gold. Rook pockets your silence.'],
+      decline: ['Decline with a shrug', '+2 gold. Rook pockets your silence. The patrol never comes.'],
       fightPatrol: ['Fight the patrol', 'Boarding fight. Win: +8 gold. Lose: −6 Hull.'],
       pay: ['Pay off the patrol', '−5 gold. Needs the parts crate.'],
       dump: ['Throw the cargo overboard', '−2 Hull. The patrol loses interest.'],
@@ -96,6 +97,7 @@ export const VOYAGE_STORY_TEXT: Record<string, StoryText> = {
       refuse: ['Refuse the song', 'Choir fight. Win: +6 gold. Lose: −4 Hull.'],
       hymn: ['Learn the second verse', '+2 components. Needs the song.'],
       hush: ['Let the choir fall silent', '+3 Hull. Needs the refusal.'],
+      answerDebt: ['Collect the sirens\' debt', '+5 Hull, +3 gold. The choir waives its fee. Needs a debt from the sirens.'],
       mute: ['Stay quiet', '+2 gold.'],
     },
   },
@@ -115,6 +117,7 @@ export const VOYAGE_STORY_TEXT: Record<string, StoryText> = {
       pass: ['Take the scrap', '+2 gold. The heart stays broken.'],
       wind: ['Wind the heart', 'Needs the parts. A 1-star Brass Diver joins and Mechanical Divers count +1 for the run.'],
       cheer: ['Cheer her on', '+4 gold.'],
+      strip: ['Strip the heart for parts', '+2 components. The heart stops for good.'],
     },
   },
 };

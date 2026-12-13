@@ -8,6 +8,8 @@ const BAYER_LEVELS = 16;
 const ALPHA_CUT = 128;
 const CHANNELS = 4;
 const HAZE_STEPS = 4;
+/** Edges whose outward normal points at least this much toward the light get the rim colour. */
+const RIM_FACING = 0.2;
 
 /** Bayer 4x4 threshold in [0, 1) at (x, y). */
 export function bayer(x: number, y: number): number {
@@ -126,6 +128,89 @@ export function shadeMask(ctx: CanvasRenderingContext2D, mask: Mask, style: Shad
     ctx.fillStyle = style.ramp[index] ?? style.ramp[0] ?? '#000000';
     ctx.fillRect(x, y, 1, 1);
   });
+}
+
+/** Chamfer distance (in pixels) from every mask pixel to the nearest outside pixel; 0 outside. */
+export function distanceField(mask: Mask): Float32Array {
+  const { width: w, height: h } = mask;
+  const far = w + h;
+  const dist = new Float32Array(w * h);
+  for (let i = 0; i < dist.length; i++) dist[i] = mask.bits[i] === 1 ? far : 0;
+  const at = (x: number, y: number): number => (x < 0 || y < 0 || x >= w || y >= h ? 0 : (dist[y * w + x] ?? 0));
+  const relax = (x: number, y: number, sx: number, sy: number): void => {
+    const i = y * w + x;
+    const cur = dist[i] ?? 0;
+    if (cur === 0) return;
+    const best = Math.min(cur, at(x - sx, y) + 1, at(x, y - sy) + 1, at(x - sx, y - sy) + Math.SQRT2, at(x + sx, y - sy) + Math.SQRT2);
+    dist[i] = best;
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) relax(x, y, 1, 1);
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) relax(x, y, -1, -1);
+  return dist;
+}
+
+/** How a large organic mass is lit: ramp dark to light, key light direction (x right, y down, z toward viewer) and a back rim. */
+export interface VolumeStyle {
+  readonly ramp: readonly string[];
+  /** Key light direction, e.g. { x: -0.5, y: -0.7, z: 0.5 } for upper-left front light. */
+  readonly light: { readonly x: number; readonly y: number; readonly z: number };
+  /** Pixels over which the surface rounds off from the edge (bigger = rounder, flatter centre). Default 10. */
+  readonly roundness?: number;
+  /** Ambient floor 0..1 (default 0.15). */
+  readonly ambient?: number;
+  /** Optional backlight rim colour, drawn on edge pixels (distance < rimWidth) whose normal faces away from the viewer's key light. */
+  readonly rim?: string;
+  readonly rimWidth?: number;
+  /** Grain 0..1 (default 0.12) and seed. */
+  readonly grain?: number;
+  readonly seed?: number;
+}
+
+/**
+ * Volumetric shading for big organic shapes (tentacles, coils, bodies, cliffs): the mask's distance field is treated as a
+ * height map (a rounded pillow), normals come from its gradient, and Lambert light picks a ramp tone with ordered dither.
+ */
+export function shadeVolume(ctx: CanvasRenderingContext2D, mask: Mask, style: VolumeStyle): void {
+  const dist = distanceField(mask);
+  const { width: w, height: h } = mask;
+  const round = style.roundness ?? 10;
+  const ambient = style.ambient ?? 0.15;
+  const grain = style.grain ?? 0.12;
+  const len = Math.hypot(style.light.x, style.light.y, style.light.z) || 1;
+  const lx = style.light.x / len;
+  const ly = style.light.y / len;
+  const lz = style.light.z / len;
+  const height = (x: number, y: number): number => {
+    const d = x < 0 || y < 0 || x >= w || y >= h ? 0 : (dist[y * w + x] ?? 0);
+    const t = Math.min(1, d / round);
+    return Math.sqrt(1 - (1 - t) * (1 - t)) * round;
+  };
+  const last = style.ramp.length - 1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (mask.bits[y * w + x] !== 1) continue;
+      const nx = height(x - 1, y) - height(x + 1, y);
+      const ny = height(x, y - 1) - height(x, y + 1);
+      const nz = 2;
+      const nl = Math.hypot(nx, ny, nz);
+      const lambert = Math.max(0, (nx * lx + ny * ly + nz * lz) / nl);
+      const ax = mask.x + x;
+      const ay = mask.y + y;
+      const edge = dist[y * w + x] ?? 0;
+      const flat = Math.hypot(nx, ny) || 1;
+      const facing = (nx * lx + ny * ly) / (flat * (Math.hypot(lx, ly) || 1));
+      if (style.rim && edge <= (style.rimWidth ?? 1.5) && facing > RIM_FACING && ditherPick(ax, ay, Math.min(1, (facing - RIM_FACING) * 3), false, true)) {
+        ctx.fillStyle = style.rim;
+        ctx.fillRect(ax, ay, 1, 1);
+        continue;
+      }
+      const tone = (ambient + (1 - ambient) * lambert) * last + (noise(ax, ay, style.seed ?? 0) - 0.5) * grain * 2;
+      const lo = Math.max(0, Math.min(last, Math.floor(tone)));
+      const index = Math.min(last, ditherPick(ax, ay, tone - Math.floor(tone), lo, lo + 1));
+      ctx.fillStyle = style.ramp[index] ?? style.ramp[0] ?? '#000000';
+      ctx.fillRect(ax, ay, 1, 1);
+    }
+  }
 }
 
 /** 1 px outline just outside the mask in a dark local colour (pass the darkest ramp tone, not black). */

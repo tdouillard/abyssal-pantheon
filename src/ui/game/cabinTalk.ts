@@ -1,4 +1,4 @@
-// What each cabin hotspot says: crew and cat lines from the data, with names and portraits; object labels from i18n.
+// What each hub hotspot says: crew and cat lines from the data, lore from the set pieces, object labels from i18n.
 import type { Content } from '../../core/content';
 import type { SpeakerDef } from '../../core/content/story';
 import { CrewMemory, hasNews, pickCrewLine, type CrewContext, type CrewLine } from '../../core/run/crewTalk';
@@ -6,7 +6,8 @@ import { CAT_LINES, CREW_LINES, CrewVoice, type CrewSpeaker } from '../../data/c
 import { SpeakerId } from '../../data/ids';
 import { text } from '../../i18n';
 import type { CrewUiKey } from '../../i18n/en/crew';
-import { CabinHotspot } from '../../render/cabin/types';
+import { CabinHotspot } from '../../render/hub/types';
+import { loreKeysFor, pickLore } from './cabinLore';
 
 /** A hotspot's line in the cabin: who speaks, how they are named, and the words. */
 export interface Talker {
@@ -51,6 +52,11 @@ const LABEL: Record<CabinHotspot, CrewUiKey | null> = {
   [CabinHotspot.Compass]: 'label.compass',
   [CabinHotspot.Lantern]: 'label.lantern',
   [CabinHotspot.Bottle]: 'label.bottle',
+  [CabinHotspot.StatueKing]: 'label.statueKing',
+  [CabinHotspot.StatueSiren]: 'label.statueSiren',
+  [CabinHotspot.Serpent]: 'label.serpent',
+  [CabinHotspot.Titan]: 'label.titan',
+  [CabinHotspot.Bestiary]: 'label.bestiary',
 };
 
 function seatOf(id: CabinHotspot): Seat | null {
@@ -85,13 +91,30 @@ export class CabinTalk {
     return SEATS.filter((seat) => seat.crew).map((seat) => ({ hotspot: seat.hotspot, news: this.ctx !== null && hasNews(seat.lines, this.ctx, this.memory) }));
   }
 
-  /** The next line a crew member or the cat says, or null when no line is eligible. */
+  /** The next line a hotspot says: crew or cat from the data, lore from the set pieces; null when nothing is eligible. */
   talk(id: CabinHotspot): Talker | null {
     const seat = seatOf(id);
-    if (!seat || this.ctx === null) return null;
+    if (seat) return this.crewTalk(seat);
+    return this.lore(id);
+  }
+
+  /** A line from an object (the bottle, the lantern, the statues) with no speaker portrait. */
+  objectLine(id: CabinHotspot, key: CrewUiKey): Talker {
+    return { name: this.nameOf(id), speaker: null, line: text.crewUi(key) };
+  }
+
+  private crewTalk(seat: Seat): Talker | null {
+    if (this.ctx === null) return null;
     const line = pickCrewLine(seat.lines, this.ctx, this.memory, this.random);
     if (!line) return null;
-    return { name: this.nameOf(id), speaker: this.speakerOf(seat), line: text.crew(line.id) };
+    return { name: this.nameOf(seat.hotspot), speaker: this.speakerOf(seat), line: text.crew(line.id) };
+  }
+
+  private lore(id: CabinHotspot): Talker | null {
+    if (this.ctx === null) return null;
+    const keys = loreKeysFor(id, this.ctx);
+    if (!keys) return null;
+    return this.objectLine(id, pickLore(keys, this.random()));
   }
 
   private speakerOf(seat: Seat): SpeakerDef | null {

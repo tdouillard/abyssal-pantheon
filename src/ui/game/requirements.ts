@@ -21,7 +21,8 @@ export function requirementTexts(content: Content, need: ChoiceRequirement | und
   if (need.trait) lines.push(t('modal.requiresTrait', { n: need.trait.count, trait: text.trait(need.trait.traitId) }));
   if (need.flag) {
     const label = FLAG_LABEL[need.flag];
-    lines.push(label ? t('modal.requiresFlag', { name: t(label) }) : t('modal.locked'));
+    const name = label ? t(label) : text.flagName(need.flag);
+    lines.push(name ? t('modal.requiresFlag', { name }) : t('modal.locked'));
   }
   if (need.unlock) lines.push(t('modal.requiresUnlock', { name: unlockTargetName(content, content.unlocks.get(need.unlock).targetId) }));
   return lines;

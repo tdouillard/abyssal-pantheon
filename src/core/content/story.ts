@@ -40,6 +40,14 @@ export const RunFlag = {
   StormCurse: 'stormCurse',
   CarrierHaste: 'carrierHaste',
   WickLamp: 'wickLamp',
+  /** Story memory: the sirens owe the captain a debt (no effect of its own; echo choices read it). */
+  SongOwed: 'songOwed',
+  /** Story memory: the Ys bell has rung in this run. */
+  BellRung: 'bellRung',
+  /** Story memory: the strait's tithe was paid (Scylla's oath). */
+  TideOath: 'tideOath',
+  /** Set when a story replaces the final boss; the two replacements exclude each other. */
+  FinalBossSwapped: 'finalBossSwapped',
 } as const;
 export type RunFlag = (typeof RunFlag)[keyof typeof RunFlag];
 
@@ -84,6 +92,8 @@ export interface ChoiceRequirement {
   readonly unlock?: string;
   /** Run flag that must be active (for example Wick's lamp). */
   readonly flag?: RunFlag;
+  /** Run flag that must NOT be active (keeps two boss replacements from both happening). */
+  readonly notFlag?: RunFlag;
 }
 
 /** Text lives at `story.<id>.choice.<choiceId>.label|outcome`. */

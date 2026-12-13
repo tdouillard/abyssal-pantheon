@@ -85,7 +85,7 @@ export const HUB_PIECES = {
   shrine: { x: 366, y: 150, width: 52, height: 64 },
   crane: { x: 430, y: 120, width: 40, height: 94 },
   ship: { x: 466, y: 52, width: 170, height: 186 },
-  bottle: { x: 176, y: 228, width: 10, height: 12 },
+  bottle: { x: 175, y: 224, width: 10, height: 18 },
   titanEye: { x: 488, y: 312, width: 56, height: 30 },
 } as const;
 
