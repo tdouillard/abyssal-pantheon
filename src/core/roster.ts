@@ -119,12 +119,3 @@ export function mergeAll(state: RunState, incoming?: UnitInstance): UnitInstance
   for (const unit of loose) addToBench(state, unit);
   return upgraded;
 }
-
-/** Sends board units beyond the cap back to the bench (used after story changes). */
-export function enforceCap(state: RunState, content: Content): void {
-  while (state.board.length > unitCap(state, content)) {
-    const slot = state.board[state.board.length - 1];
-    if (!slot || !addToBench(state, slot.unit)) return;
-    state.board.pop();
-  }
-}

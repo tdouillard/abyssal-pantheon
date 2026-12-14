@@ -1,7 +1,7 @@
 // Story scene: a full-screen vignette with a pixel scene plate, typed dialogue, and choice rows that list their consequences.
 import { STORY_SCENE } from '../../config/settings';
 import type { WorldDef } from '../../core/content/world';
-import { AnchorKind, beatSpeaker, type StoryChoice, type StoryDef } from '../../core/content/story';
+import { AnchorKind, beatSpeaker, type StoryDef } from '../../core/content/story';
 import { worldFor } from '../../core/run/route';
 import type { Run } from '../../core/run/run';
 import type { Pending, PendingKind } from '../../core/run/state';
@@ -46,6 +46,14 @@ function sceneWorld(ctx: AppContext, run: Run, story: StoryDef): WorldDef {
   return anchored !== undefined && ctx.content.worlds.has(anchored) ? ctx.content.worlds.get(anchored) : worldFor(run.state, ctx.content);
 }
 
+/** A choice pick: logs its consequences in the backlog, then forwards the choice to the run. */
+function pickFor(seed: number, answer: (value: Answer) => void): RowEnv['pick'] {
+  return (choice, label, outcome) => {
+    recordLine(seed, { speaker: SpeakerId.Captain, text: `▶ ${label}: ${outcome}` });
+    answer(choice.id);
+  };
+}
+
 /** Opens the story beat as a scene. `answer` forwards the pick to the run. */
 export function openStoryScene(ctx: AppContext, run: Run, pending: StoryPending, answer: (value: Answer) => void): ModalHandle {
   const story = ctx.content.stories.get(pending.storyId);
@@ -53,10 +61,7 @@ export function openStoryScene(ctx: AppContext, run: Run, pending: StoryPending,
   const seed = run.state.seed;
   const speakerId = beatSpeaker(story, pending.beat);
   const beatText = words?.beats[pending.beat] ?? '';
-  const pick = (choice: StoryChoice, label: string, outcome: string): void => {
-    recordLine(seed, { speaker: SpeakerId.Captain, text: `▶ ${label}: ${outcome}` });
-    answer(choice.id);
-  };
+  const pick = pickFor(seed, answer);
   const env: RowEnv = { ctx, run, story, words, progress: run.state.stories.find((entry) => entry.storyId === story.id), auto: pending.auto, pick };
 
   recordLine(seed, { speaker: speakerId, text: beatText });
@@ -103,15 +108,20 @@ export function openStoryScene(ctx: AppContext, run: Run, pending: StoryPending,
   lineEl.focus({ preventScroll: true });
   typed.begin();
 
-  const onKey = (event: KeyboardEvent): void => sceneKey(event, { typed, drawer, lineEl, choose, stop: () => stopEvent(event) });
+  bindSceneKeys(modal, { typed, drawer, lineEl, choose });
+  return modal;
+}
+
+/** Listens for scene keys in the capture phase and cancels the typing when the scene closes. */
+function bindSceneKeys(modal: ModalHandle, env: Omit<KeyEnv, 'stop'>): void {
+  const onKey = (event: KeyboardEvent): void => sceneKey(event, { ...env, stop: () => stopEvent(event) });
   window.addEventListener('keydown', onKey, true);
   const baseClose = modal.close.bind(modal);
   modal.close = (): void => {
-    typed.cancel();
+    env.typed.cancel();
     window.removeEventListener('keydown', onKey, true);
     baseClose();
   };
-  return modal;
 }
 
 function stopEvent(event: Event): void {

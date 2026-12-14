@@ -2,7 +2,6 @@
 import { hexToRgb, mixHex } from '../utils/color';
 
 const HEX_BASE = 16;
-const CHANNEL_MAX = 255;
 
 export const rgbOf = hexToRgb;
 export const mix = mixHex;
@@ -21,11 +20,6 @@ export function tokenColor(token: string, fallback: number): number {
   if (typeof document === 'undefined') return fallback;
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
   return /^#[0-9a-f]{6}$/i.test(value) ? toNumber(value) : fallback;
-}
-
-/** #rrggbb to [r, g, b] in 0..1 for shader uniforms. */
-export function toUnit(hex: string): [number, number, number] {
-  return rgbOf(hex).map((v) => v / CHANNEL_MAX) as [number, number, number];
 }
 
 /** Small deterministic hash so procedural art is stable per id. */

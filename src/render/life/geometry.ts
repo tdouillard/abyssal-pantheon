@@ -47,10 +47,7 @@ export function wrap(value: number, min: number, max: number): number {
   return (offset < 0 ? offset + span : offset) + min;
 }
 
-/** Keeps a value inside [min, max]. */
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
+export { clamp } from '../../utils/math';
 
 /** A value in [min, max) from a random source in [0, 1). */
 export function range(rand: () => number, min: number, max: number): number {

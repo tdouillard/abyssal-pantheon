@@ -182,11 +182,6 @@ export function scaleRows(ctx: Ctx2D, mask: Mask, cell: number, dark: string, li
   });
 }
 
-/** Diagonal barb lines: one pixel every `period` along a slanted line family (feathers, fibres). */
-export function barbLines(ctx: Ctx2D, mask: Mask, period: number, slope: number, colour: string): void {
-  paintMask(ctx, mask, (x, y) => (mod(x + y * slope, period) === 0 ? colour : null));
-}
-
 /** Ring suckers along one side of a tube: a 3x3 dark ring around a light centre, every `every` samples. */
 export function suckers(ctx: Ctx2D, samples: readonly TubeSample[], side: 1 | -1, every: number, dark: string, light: string): void {
   for (let i = 1; i < samples.length - 1; i += every) {
@@ -206,19 +201,6 @@ export function suckers(ctx: Ctx2D, samples: readonly TubeSample[], side: 1 | -1
         ctx.fillStyle = ox === 0 && oy === 0 ? light : dark;
         ctx.fillRect(cx + ox, cy + oy, 1, 1);
       }
-    }
-  }
-}
-
-/** Emissive eye with a pupil of any shape (a horizontal goat bar or a vertical slit): the pupil is left unlit. */
-export function eyeGlowAt(ctx: Ctx2D, cx: number, cy: number, rx: number, ry: number, ramp: readonly string[], pupil: { rx: number; ry: number }): void {
-  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
-    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
-      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-      const inPupil = ((x - cx) / pupil.rx) ** 2 + ((y - cy) / pupil.ry) ** 2 <= 1;
-      if (d > 1 || inPupil) continue;
-      ctx.fillStyle = (d < 0.25 ? ramp[2] : d < 0.6 ? ramp[1] : ramp[0]) ?? '#000000';
-      ctx.fillRect(x, y, 1, 1);
     }
   }
 }

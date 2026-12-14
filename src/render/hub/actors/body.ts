@@ -78,9 +78,7 @@ export function hand(c: CanvasRenderingContext2D, x: number, y: number): void {
 }
 
 /** A ramp tone by index, clamped to the ramp's ends. */
-export function tone(ramp: readonly string[], i: number): string {
-  return ramp[Math.max(0, Math.min(ramp.length - 1, i))] ?? '#000000';
-}
+export { tone } from '../near/paint';
 
 /** Breath cycle: 1 while the chest is raised, else 0. */
 export function breathing(time: number): number {

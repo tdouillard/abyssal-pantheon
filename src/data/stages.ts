@@ -65,7 +65,7 @@ export const STAGES: readonly StageDef[] = [
       round([V.S3Cult, V.S3Hawks], 2.35, 1.75),
       round([V.E3Abyss, V.E3Storm], 2.45, 1.8),
       round([V.E3Temple, V.E3Abyss, V.E3Storm], 2.55, 1.85),
-      round([SW.BossQuetzalcoatl], 3.6, 2.5),
+      round([SW.BossQuetzalcoatl], 3.6, 2.8),
     ],
   },
 ];

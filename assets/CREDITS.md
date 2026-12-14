@@ -2,7 +2,7 @@
 
 ## Visuals
 
-All backgrounds, units, bosses, FX, particles and UI ornaments are generated at runtime by code in `src/render/pixel/`, `src/render/paint/bossArt.ts` and `src/render/textures.ts`. No image files are bundled. The pixel-art look comes from a small software rasteriser (ellipsoid rigs, hue-shifted colour ramps, outlines) and a paint-then-quantise backdrop generator, all written in this repository.
+All backgrounds, units, bosses, FX, particles and UI ornaments are generated at runtime by code in `src/render/pixel/`, `src/render/boss/` and `src/render/bossLayer.ts` and `src/render/textures.ts`. No image files are bundled. The pixel-art look comes from a small software rasteriser (ellipsoid rigs, hue-shifted colour ramps, outlines) and a paint-then-quantise backdrop generator, all written in this repository.
 
 Provenance per asset family lives in `src/assets/manifest.ts` (`ASSET_ENTRIES`: `source.kind` is `generated`, `handmade` or `licensed`, plus licence and `aiGenerated`). Current entries, all `generated` by code in this repository:
 
@@ -11,9 +11,11 @@ Provenance per asset family lives in `src/assets/manifest.ts` (`ASSET_ENTRIES`: 
 | `backgrounds/*-far`, `backgrounds/*-near` | `src/render/pixel/backdrop/` | no |
 | `backgrounds/deck@*` (ship deck, sea and chalk grid) | `src/render/pixel/deckTiles.ts` and `deck*.ts` | no |
 | `units/*` | `src/render/pixel/` (ellipsoid rig) | no |
-| `bosses/*` | `src/render/paint/bossArt.ts` | no |
+| `bosses/*` (arena back, body and glow layers) | `src/render/boss/` painters, `src/render/bossLayer.ts` | no |
 | `fx/*` | `src/render/textures.ts` | no |
 | `ui/portrait-*` (24x24 story speakers) | `src/render/pixel/portrait.ts`, `src/render/pixel/portraits/` (shape ops painted through the colour ramps) | no |
+| `backgrounds/hub*` (Tidehaven panorama and near layers) | `src/render/hub/` | no |
+| `ui/story-plate*` (story vignette scene plates) | `src/render/pixel/storyPlate*.ts` | no |
 | `ui/*` | `src/render/pixel/itemIcon.ts`, `pixelText.ts` | no |
 
 Steam AI-content survey: no image, audio or text asset is produced by a machine-learning model; every pixel comes from deterministic procedural code. The source code itself was written with AI coding assistants, which the developer must decide how to declare on the Steam page. This is not legal advice. Budget status per asset is in `docs/ART-REPORT.md`.

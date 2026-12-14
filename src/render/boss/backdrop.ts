@@ -50,16 +50,6 @@ export function backlight(ctx: Ctx2D, cx: number, cy: number, r: number, halo: T
   ditherGlow(ctx, cx, cy, r, halo, strength);
 }
 
-/** Pushes everything below `fromY` toward the fog colour, deeper toward the bottom (depth haze). */
-export function depthHaze(ctx: Ctx2D, width: number, height: number, colour: string, fromY: number, strength: number): void {
-  hazeBox(ctx, 0, 0, width, height, colour, (_x, y) => (y <= fromY ? 0 : strength * ((y - fromY) / Math.max(1, height - fromY))));
-}
-
-/** Haze over the whole arena at a constant strength (for mid-distance layers). */
-export function hazeAll(ctx: Ctx2D, width: number, height: number, colour: string, strength: number): void {
-  hazeBox(ctx, 0, 0, width, height, colour, () => strength);
-}
-
 /** Darkens the board zone with a soft edge, so tiny units read against the calm area. */
 export function calmZone(ctx: Ctx2D, width: number, height: number, colour: string): void {
   const { x0, x1, y0, y1, edge, strength } = BOSS_ZONE;

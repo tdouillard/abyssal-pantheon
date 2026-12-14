@@ -2,14 +2,14 @@
 // with nearest-neighbour filtering. Layers: far backdrop, lamps, boss art, board, units, FX, particles, near frame.
 import { Application, Container, Graphics, Rectangle, RenderTexture, Sprite } from 'pixi.js';
 import { AssetFolder, AssetVariant, assetKey } from '../assets/manifest';
-import { BOSS_MOTION, PARALLAX } from '../config/art';
+import { PARALLAX } from '../config/art';
 import { BLOOM, PostFxEffect, resolveEffects } from '../config/postfx';
 import { QUALITY_PRESETS, type QualityPreset, type Settings } from '../config/settings';
 import type { BossDef } from '../core/content/wave';
 import type { WorldDef } from '../core/content/world';
 import { toNumber } from './color';
 import { computeLayout, scaleLayout, type BoardLayout } from './layout';
-import { paintBossArena, type BossArena } from './boss';
+import { BossLayer } from './bossLayer';
 import { LifeLayer } from './life/layer';
 import { Particles } from './particles';
 import { DESIGN, paintBackdrop, type Backdrop } from './pixel/backdrop/paintBackdrop';
@@ -46,11 +46,7 @@ export class Scene {
   private readonly far = new Sprite();
   private readonly near = new Sprite();
   private readonly lamps = new Graphics();
-  /** Boss arena layers: the back replaces the world layers, the body bobs, the glow pulses additively. */
-  private readonly bossBack = new Sprite();
-  private readonly bossBody = new Sprite();
-  private readonly bossGlow = new Sprite();
-  private readonly arenas = new Map<string, BossArena>();
+  private readonly bossLayer = new BossLayer(this.textures);
   private readonly deckMode: DeckMode;
   readonly postfx = new PostFx(DESIGN.width, DESIGN.height);
   private readonly particles = new Particles();
@@ -59,9 +55,7 @@ export class Scene {
   private readonly backdrops = new Map<string, Backdrop>();
   private resizeTimer = 0;
   private tickers: Array<(dt: number) => void> = [];
-  private boss: BossDef | null = null;
   private pointer = { x: 0, y: 0 };
-  private bossPulse = 0;
   private shake = 0;
   private time = 0;
 
@@ -72,9 +66,9 @@ export class Scene {
     this.preset = QUALITY_PRESETS[settings.quality];
     this.units.sortableChildren = true;
     this.lamps.blendMode = 'add';
-    this.bossGlow.blendMode = 'add';
-    this.deckMode = new DeckMode([this.far, this.near, this.lamps, this.bossBack, this.bossBody, this.bossGlow, this.particles.container, this.postfx.fog.graphics, this.life.container]);
-    this.root.addChild(this.deckMode.root, this.far, this.postfx.fog.graphics, this.life.container, this.lamps, this.bossBack, this.bossBody, this.bossGlow, this.board, this.units, this.fx, this.particles.container, this.near);
+    const boss = this.bossLayer;
+    this.deckMode = new DeckMode([this.far, this.near, this.lamps, boss.back, boss.body, boss.glow, this.particles.container, this.postfx.fog.graphics, this.life.container]);
+    this.root.addChild(this.deckMode.root, this.far, this.postfx.fog.graphics, this.life.container, this.lamps, boss.back, boss.body, boss.glow, this.board, this.units, this.fx, this.particles.container, this.near);
     app.stage.addChild(this.display);
     this.layout = computeLayout(DESIGN.width, DESIGN.height);
     this.screenLayout = this.layout;
@@ -140,12 +134,12 @@ export class Scene {
 
   /** True while a boss arena is shown. */
   get hasBoss(): boolean {
-    return this.boss !== null;
+    return this.bossLayer.active;
   }
 
   setBoss(boss: BossDef | null): void {
-    if (this.boss?.id === boss?.id) return;
-    this.boss = boss;
+    if (this.bossLayer.boss?.id === boss?.id) return;
+    this.bossLayer.setBoss(boss);
     this.applyLayout();
     this.paintBoss();
     this.refreshDeck();
@@ -164,13 +158,13 @@ export class Scene {
 
   /** Recomputes the board geometry (boss rounds leave room for the nameplate band). */
   private applyLayout(): void {
-    this.layout = computeLayout(this.native.width, this.native.height, this.boss !== null);
+    this.layout = computeLayout(this.native.width, this.native.height, this.bossLayer.active);
     this.screenLayout = scaleLayout(this.layout, this.native.cssScale);
   }
 
   /** Brightens the boss backlight briefly (phase changes, telegraphs). */
   pulseBoss(): void {
-    this.bossPulse = 1;
+    this.bossLayer.pulse();
   }
 
   /** Current settings, for render-only juice that must follow the toggles. */
@@ -216,39 +210,9 @@ export class Scene {
 
   /** Shows the boss arena in place of the world layers; hidden again when no boss is set. */
   private paintBoss(): void {
-    const boss = this.boss;
-    const fighting = boss !== null;
-    this.far.visible = !fighting;
-    this.near.visible = !fighting;
-    this.bossBack.visible = fighting;
-    this.bossBody.visible = fighting;
-    this.bossGlow.visible = fighting;
-    if (!boss) return;
-    const { width, height } = this.native;
-    const arena = this.bossArena(boss, width, height);
-    const size = `${width}x${height}`;
-    this.bossBack.texture = this.textures.get(assetKey(AssetFolder.Bosses, `${boss.id}-back@${size}`), () => arena.back);
-    this.bossBody.texture = this.textures.get(assetKey(AssetFolder.Bosses, `${boss.id}-body@${size}`), () => arena.body);
-    this.bossGlow.texture = this.textures.get(assetKey(AssetFolder.Bosses, `${boss.id}-glow@${size}`), () => arena.glow);
-  }
-
-  /** Paints a boss arena once per size and keeps it, so the three layers share one painting pass. */
-  private bossArena(boss: BossDef, width: number, height: number): BossArena {
-    const key = `${boss.id}@${width}x${height}`;
-    let arena = this.arenas.get(key);
-    if (!arena) {
-      arena = paintBossArena(boss, width, height);
-      this.arenas.set(key, arena);
-    }
-    return arena;
-  }
-
-  /** Bobs the boss body in whole pixels and pulses the glow (the pulse is off on Low quality). */
-  private animateBoss(): void {
-    if (!this.boss) return;
-    this.bossBody.position.set(0, Math.round(Math.sin(this.time * Math.PI * 2 * BOSS_MOTION.bobHz) * BOSS_MOTION.bobPx));
-    const wave = this.preset.glows ? Math.sin(this.time * Math.PI * 2 * BOSS_MOTION.glowHz) * BOSS_MOTION.glowPulse : 0;
-    this.bossGlow.alpha = Math.min(1, Math.max(0, BOSS_MOTION.glowBase + wave + this.bossPulse * BOSS_MOTION.glowFlash));
+    this.bossLayer.paint(this.native.width, this.native.height);
+    this.far.visible = !this.bossLayer.active;
+    this.near.visible = !this.bossLayer.active;
   }
 
   private resize(): void {
@@ -263,7 +227,7 @@ export class Scene {
     if (width !== this.native.width || height !== this.native.height) {
       this.textures.evict(AssetFolder.Backgrounds);
       this.textures.evict(AssetFolder.Bosses);
-      this.arenas.clear();
+      this.bossLayer.clearArenas();
       this.backdrops.clear();
       const old = this.target;
       this.target = RenderTexture.create({ width, height, scaleMode: 'nearest' });
@@ -282,7 +246,7 @@ export class Scene {
 
   /** Repaints the deck (when on) for the current native size and layout. */
   private refreshDeck(): void {
-    this.deckMode.refresh(this.textures, this.layout, this.native.width, this.native.height, this.boss !== null);
+    this.deckMode.refresh(this.textures, this.layout, this.native.width, this.native.height, this.bossLayer.active);
   }
 
   private drawLamps(): void {
@@ -291,7 +255,7 @@ export class Scene {
     const marks = this.postfx.bloom.lamps;
     marks.clear();
     const b = this.backdrop;
-    if (!b || this.deck || this.boss) return;
+    if (!b || this.deck || this.bossLayer.active) return;
     const bloom = this.hasEffect(PostFxEffect.Bloom);
     const ox = this.far.x;
     const oy = this.far.y;
@@ -317,8 +281,7 @@ export class Scene {
     const margin = PARALLAX.near;
     this.far.position.set(Math.round(-margin - nx * PARALLAX.far), Math.round(-margin - ny * PARALLAX.far));
     this.near.position.set(Math.round(-margin - nx * PARALLAX.near), Math.round(-margin - ny * PARALLAX.near * 0.5));
-    this.bossPulse = Math.max(0, this.bossPulse - dt * 1.5);
-    this.animateBoss();
+    this.bossLayer.update(dt, this.time, this.preset.glows);
     this.shake = Math.max(0, this.shake - dt * SHAKE_DECAY);
     const jolt = Math.round(this.shake * SHAKE_PIXELS);
     this.display.position.set(((Math.random() - 0.5) * 2 * jolt * this.native.cssScale) | 0, ((Math.random() - 0.5) * 2 * jolt * this.native.cssScale) | 0);
@@ -326,7 +289,7 @@ export class Scene {
     this.particles.update(dt, this.native.width, this.native.height);
     this.life.update(dt);
     // The world's fish and jellies belong to the world backdrop, which a boss arena replaces.
-    this.life.container.alpha = this.boss ? 0 : 1;
+    this.life.container.alpha = this.bossLayer.active ? 0 : 1;
     for (const tick of [...this.tickers]) tick(dt);
     this.postfx.syncUnits(this.units);
     this.postfx.renderEmissive(this.app.renderer);

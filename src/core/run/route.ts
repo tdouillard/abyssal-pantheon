@@ -71,14 +71,3 @@ export function isBossRound(state: RunState, content: Content, index = state.rou
   return waveFor(state, content, index).kind === WaveKind.Boss;
 }
 
-/** Global index of the first round whose authored wave list contains this wave. */
-export function roundOfWave(content: Content, waveId: string): number {
-  let index = 0;
-  for (const stage of content.stages) {
-    for (const round of stage.rounds) {
-      if (round.waveIds.includes(waveId)) return index;
-      index += 1;
-    }
-  }
-  return -1;
-}

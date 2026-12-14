@@ -1,9 +1,7 @@
 // Half-lidded glowing eyes and their dark sockets, shared by the boss painters (the lid cuts off the top of the eye).
-import type { Mask } from '../hub/kit';
-import { ellipseMask, fillMask, type Frame } from './shapes';
+import type { Frame } from './shapes';
 import type { Ctx2D, Tones3 } from './types';
 
-const SOCKET_LIFT = 7;
 const LID_CUT = 0.25;
 const CORE = 0.2;
 const MID = 0.65;
@@ -34,16 +32,4 @@ export function eyeGlow(ctx: Ctx2D, F: Frame, eye: Eye, ramp: Tones3): void {
       ctx.fillRect(x, y, 1, 1);
     }
   }
-}
-
-/** The dark socket behind an eye, so the glow sits in a hollow rather than on the hide. */
-export function eyeSocket(ctx: Ctx2D, width: number, height: number, F: Frame, eye: Eye, colour: string): void {
-  const c = F.p(eye.x, eye.y);
-  fillMask(ctx, ellipseMask(width, height, c.x, c.y, F.r(eye.rx + SOCKET_LIFT * 0.5), F.r(eye.ry + SOCKET_LIFT * 0.5)), colour);
-}
-
-/** The mask of an eye's outline (used by painters that shade the socket as a volume). */
-export function eyeMask(width: number, height: number, F: Frame, eye: Eye): Mask {
-  const c = F.p(eye.x, eye.y);
-  return ellipseMask(width, height, c.x, c.y, F.r(eye.rx + SOCKET_LIFT), F.r(eye.ry + SOCKET_LIFT));
 }

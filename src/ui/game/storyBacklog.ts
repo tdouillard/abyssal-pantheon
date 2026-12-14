@@ -28,10 +28,6 @@ export function recordLine(runSeed: number, entry: LogEntry): void {
   log = pushCapped(log, entry, STORY_SCENE.backlogSize, same);
 }
 
-export function backlogLines(): readonly LogEntry[] {
-  return log;
-}
-
 export interface BacklogDrawer {
   readonly el: HTMLElement;
   readonly isOpen: boolean;

@@ -119,10 +119,4 @@ export function flashTexture(frame: UnitFrame): Texture {
   return frame.flash;
 }
 
-/** Drops every cached frame (quality or rim changes). */
-export function clearUnitFrames(): void {
-  frames.forEach(releaseFrame);
-  frames.clear();
-}
-
 export { toCanvas as pixelsToCanvas };
