@@ -44,7 +44,7 @@ export const VIGNETTE = { strength: 0.45, bands: 4, innerRadius: 0.38, outerRadi
  * Bloom: emissive marks are drawn one texel each into a 1/downscale target, blurred with a 3x3 [1 2 1] kernel,
  * boosted (a lone texel blurs to about 1/boost) and stepped into `steps` flat levels above `threshold`.
  */
-export const BLOOM = { downscale: 4, threshold: 0.15, steps: 3, strength: 0.55, boost: 4, blurRadius: 1 } as const;
+export const BLOOM = { downscale: 4, threshold: 0.15, steps: 3, strength: 0.35, boost: 3, blurRadius: 1 } as const;
 
 /** Depth fog: flat bands, thickest at the top (far) and thin behind the board. Zone depth scales the maximum. */
 export const FOG = { bands: 4, maxAlpha: 0.55, depthFloor: 0.5, nearScale: 0.3, nearShare: 0.15 } as const;
