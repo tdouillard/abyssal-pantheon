@@ -4,26 +4,20 @@ import { Rng } from '../../utils/rng';
 import type { Content } from '../content';
 import { AugmentEffectKind } from '../content/augment';
 import { RunFlag, StoryTrigger } from '../content/story';
-import { InterludeKind, WaveKind } from '../content/wave';
+import { InterludeKind, WaveKind, type WaveDef } from '../content/wave';
 import { Team, type CombatResult } from '../combat/types';
-import { addGold, addXp, augmentSum, hullDamage, roundIncome, updateStreak, type IncomeBreakdown } from '../economy';
+import { addGold, addXp, augmentSum, hullDamage, roundIncome, updateStreak } from '../economy';
 import { grantCompleted, grantComponents } from '../items';
 import { rollShop } from '../shop';
+import { discover, Discovery, noteRound } from './journal';
 import { offerHeading } from './headings';
 import { offerAugments, offerDrift } from './offers';
 import { applyOutcomes } from './outcomes';
-import { overrideFor, roundInfo, totalRounds, waveFor } from './route';
-import { Phase, RunOutcome, type RunState } from './state';
+import { overrideFor, roundInfo, totalRounds, waveFor, worldFor } from './route';
+import { Phase, RunOutcome, type RoundReport, type RunState } from './state';
 import { fireStoryTrigger, storyPendings } from './stories';
 
-export interface RoundReport {
-  readonly won: boolean;
-  readonly label: string;
-  readonly hullLost: number;
-  readonly income: IncomeBreakdown;
-  readonly dropGold: number;
-  readonly dropItems: readonly string[];
-}
+export type { RoundReport } from './state';
 
 type RngKey = keyof RunState['rngState'];
 
@@ -77,6 +71,23 @@ function fireTriggers(state: RunState, content: Content, result: CombatResult, w
   }
 }
 
+/** Writes the round, and a boss kill, into the voyage journal. */
+function journalRound(state: RunState, content: Content, report: RoundReport, wave: WaveDef): void {
+  const bossId = wave.bossId ?? null;
+  noteRound(state, {
+    label: report.label,
+    worldId: worldFor(state, content).id,
+    waveKind: wave.kind,
+    bossId,
+    won: report.won,
+    hullLost: report.hullLost,
+    dropGold: report.dropGold,
+    income: report.income.total,
+    items: [...report.dropItems],
+  });
+  if (report.won && bossId !== null) discover(state, Discovery.BossDefeated, bossId);
+}
+
 /** Applies the result of the current round's fight and returns a summary for the UI. */
 export function resolveRound(state: RunState, content: Content, result: CombatResult): RoundReport {
   const info = roundInfo(content, state.roundIndex);
@@ -102,7 +113,10 @@ export function resolveRound(state: RunState, content: Content, result: CombatRe
   addGold(state, income.total);
   addXp(state, ECONOMY.xpPerRound + augmentSum(state, content, AugmentEffectKind.XpPerRound));
   state.phase = Phase.Result;
-  return { won, label: info?.label ?? '', hullLost, income, dropGold: drops.gold, dropItems: drops.items };
+  const report: RoundReport = { won, label: info?.label ?? '', hullLost, income, dropGold: drops.gold, dropItems: drops.items };
+  journalRound(state, content, report, wave);
+  state.lastReport = report;
+  return report;
 }
 
 /** Moves to the next round, or ends the run on Hull 0 or after the final round. */

@@ -8,6 +8,7 @@ import './styles/story.css';
 import './styles/cabin.css';
 import './styles/planner.css';
 import './styles/log.css';
+import './styles/bossIntro.css';
 import { createContent } from './data/content';
 import { App } from './ui/app';
 import { installFrames } from './ui/frameStyles';

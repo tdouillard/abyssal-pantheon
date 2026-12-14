@@ -8,6 +8,7 @@ import { STORY_FLAG_NAMES } from './en/stories4';
 import { UI, type UiKey } from './en/ui';
 import { UNIT_NAMES } from './en/units';
 import { BOSS_TEXT, HAZARD_TEXT, WORLD_TEXT } from './en/worlds';
+import { BOSS_INTRO_TEXT, type BossIntroText } from './en/bossIntro';
 
 export type { UiKey };
 export type Params = Record<string, string | number>;
@@ -39,6 +40,7 @@ export const text = {
   boss: (id: string): string => BOSS_TEXT[id]?.name ?? MISSING,
   bossLore: (id: string): string => BOSS_TEXT[id]?.lore ?? '',
   bossPhase: (id: string, index: number): string => BOSS_TEXT[id]?.phases[index] ?? MISSING,
+  bossIntro: (id: string): BossIntroText => BOSS_INTRO_TEXT[id] ?? { name: MISSING, title: MISSING, whisper: MISSING },
   hazard: (id: string): string => HAZARD_TEXT[id] ?? MISSING,
   bossPart: (id: string, partId: string): string => BOSS_TEXT[id]?.parts[partId] ?? MISSING,
   story: (id: string): StoryText | undefined => STORY_TEXT[id],

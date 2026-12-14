@@ -1,6 +1,8 @@
 // zod schemas for everything loaded from storage: settings, meta progress and the saved run.
 import { z } from 'zod';
 import { DEFAULT_SETTINGS, ProfileLayout, Quality } from '../config/settings';
+import { WaveKind } from '../core/content/wave';
+import { Discovery, JournalKind } from '../core/run/journal';
 import { Phase, PendingKind, RunOutcome } from '../core/run/state';
 
 const ids = z.array(z.string());
@@ -38,6 +40,28 @@ const pendingSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal(PendingKind.Drift), options: z.array(z.object({ unitId: z.string(), itemId: z.string() })) }),
   z.object({ kind: z.literal(PendingKind.Story), storyId: z.string(), beat: int, choiceIds: ids, auto: z.boolean() }),
   z.object({ kind: z.literal(PendingKind.Carrier), storyId: z.string() }),
+]);
+
+const incomeSchema = z.object({ base: int, win: int, streak: int, interest: int, augments: int, total: int });
+const reportSchema = z.object({ won: z.boolean(), label: z.string(), hullLost: z.number(), income: incomeSchema, dropGold: int, dropItems: ids });
+
+const journalEntrySchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal(JournalKind.Round),
+    roundIndex: int,
+    label: z.string(),
+    worldId: z.string(),
+    waveKind: z.enum(WaveKind),
+    bossId: z.string().nullable(),
+    won: z.boolean(),
+    hullLost: z.number(),
+    dropGold: int,
+    income: int,
+    items: ids,
+  }),
+  z.object({ kind: z.literal(JournalKind.Story), roundIndex: int, storyId: z.string(), beat: int, choiceId: z.string().nullable() }),
+  z.object({ kind: z.literal(JournalKind.Discovery), roundIndex: int, discovery: z.enum(Discovery), id: z.string() }),
+  z.object({ kind: z.literal(JournalKind.Chapter), roundIndex: int, chapter: int }),
 ]);
 
 export const runSchema = z.object({
@@ -81,4 +105,7 @@ export const runSchema = z.object({
   unlocked: ids,
   earnedUnlocks: ids,
   stats: z.object({ roundsWon: int, roundsLost: int, bossesKilled: int, goldEarned: int, storiesSeen: ids, chaptersSeen: ids.default([]) }),
+  // Saves from before the journal load with an empty log and no last report (the log reads "Departure").
+  journal: z.array(journalEntrySchema).default([]),
+  lastReport: reportSchema.nullable().default(null),
 });

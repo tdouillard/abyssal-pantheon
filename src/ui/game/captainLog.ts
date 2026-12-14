@@ -24,7 +24,9 @@ import {
   visitedWorlds,
   worldLine,
 } from './logText';
+import { PageTurner, turnStepFor } from './logBook';
 import { sketchMap, TRAIL_MAX, type SketchMap, type SketchModel } from './sketchMap';
+import { voyagePages } from './voyagePages';
 
 /** What the cabin pins on the window frame after a choice. */
 export interface HeadingPick {
@@ -56,10 +58,11 @@ class CaptainLog {
   private readonly labels: string[];
   private readonly rows: HTMLButtonElement[] = [];
   private readonly note = h('div', { cls: Cls.LogNote });
-  private readonly onKey = (event: KeyboardEvent): void => this.pickByKey(event.key);
+  private readonly onKey = (event: KeyboardEvent): void => this.keyPressed(event);
   private chart: SketchMap | null = null;
   private close: HTMLButtonElement | null = null;
   private handle: ModalHandle | null = null;
+  private book: PageTurner | null = null;
   private picked: number | null = null;
   private hovered: number | null = null;
   private finished = false;
@@ -76,15 +79,34 @@ class CaptainLog {
   }
 
   open(): void {
+    const voyage = voyagePages(this.run.state, this.ctx.content, () => this.finish());
+    this.book = new PageTurner([this.currentSpread(), ...voyage]);
     this.handle = openModal({
       title: t('log.title'),
       untitled: true,
       boxClass: Cls.LogBook,
-      body: h('div', { cls: Cls.LogSpread }, this.leftPage(), this.chartPage()),
+      body: h('div', { cls: Cls.LogBookBody }, this.book.el, this.book.bar),
       onCancel: () => this.finish(),
     });
     window.addEventListener('keydown', this.onKey);
     this.paint();
+  }
+
+  /** The page of the round just fought, with the headings for the next leg (index 0 of the book). */
+  private currentSpread(): HTMLElement {
+    return h('div', { cls: Cls.LogSpread }, this.leftPage(), this.chartPage());
+  }
+
+  /** Arrows, Q/E and PageUp/PageDown turn the pages; digits pick a heading only on the current page. */
+  private keyPressed(event: KeyboardEvent): void {
+    const step = turnStepFor(event.key);
+    if (step === undefined) return this.pickByKey(event.key);
+    event.preventDefault();
+    this.book?.turn(step);
+  }
+
+  private get onCurrentPage(): boolean {
+    return (this.book?.index ?? 0) === 0;
   }
 
   private leftPage(): HTMLElement {
@@ -141,6 +163,8 @@ class CaptainLog {
     return h('section', { cls: Cls.LogPage }, this.chartMap(), h('div', { cls: Cls.LogFoot }, this.closeButton()));
   }
 
+
+
   private chartMap(): SVGSVGElement {
     const handlers = { onHover: (index: number | null) => this.hover(index), onPick: (index: number) => this.pick(index) };
     this.chart = sketchMap(this.mapModel(), handlers);
@@ -165,13 +189,13 @@ class CaptainLog {
 
   /** Hovering shows a course's note; ignored once a course is picked. */
   private hover(index: number | null): void {
-    if (this.picked !== null) return;
+    if (this.picked !== null || !this.onCurrentPage) return;
     this.hovered = index;
     this.paint();
   }
 
   private pick(index: number): void {
-    if (this.picked !== null || !this.offer || !this.run.chooseHeading(index).ok) return;
+    if (this.picked !== null || !this.offer || !this.onCurrentPage || !this.run.chooseHeading(index).ok) return;
     this.picked = index;
     this.hovered = null;
     this.paint();

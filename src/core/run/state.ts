@@ -1,6 +1,7 @@
 // Serializable run state. Every core command reads and mutates this plain object.
 import type { Outcome, RunFlag } from '../content/story';
 import type { PlanSlot } from '../plan';
+import type { JournalEntry } from './journal';
 
 export interface UnitInstance {
   uid: number;
@@ -101,6 +102,26 @@ export interface HeadingOffer {
   options: HeadingOption[];
 }
 
+/** Gold earned in one round, by source. */
+export interface IncomeBreakdown {
+  base: number;
+  win: number;
+  streak: number;
+  interest: number;
+  augments: number;
+  total: number;
+}
+
+/** Summary of the round just fought: what the log, the cabin and the crew talk read. */
+export interface RoundReport {
+  readonly won: boolean;
+  readonly label: string;
+  readonly hullLost: number;
+  readonly income: IncomeBreakdown;
+  readonly dropGold: number;
+  readonly dropItems: readonly string[];
+}
+
 export interface RunState {
   seed: number;
   rngState: { shop: number; loot: number; combat: number; events: number };
@@ -140,6 +161,10 @@ export interface RunState {
   unlocked: string[];
   earnedUnlocks: string[];
   stats: RunStats;
+  /** Every round, story beat, chapter and discovery so far; the captain's log reads it. */
+  journal: JournalEntry[];
+  /** The round just fought, kept so the log and cabin still read it after a reload. */
+  lastReport: RoundReport | null;
 }
 
 export const FailReason = {

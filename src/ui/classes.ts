@@ -2,6 +2,7 @@
 
 import { CABIN_CLASSES } from './cabinClasses';
 import { LOG_CLASSES } from './logClasses';
+import { TITLE_CLASSES } from './titleClasses';
 
 export const Cls = {
   // Generic components
@@ -216,9 +217,7 @@ export const Cls = {
   // Screens
   Screen: 'screen',
   Title: 'title-screen',
-  Logo: 'title-logo',
-  Tagline: 'title-tagline',
-  Menu: 'menu',
+  ...TITLE_CLASSES,
   Codex: 'codex',
   CodexGrid: 'codex-grid',
   CodexEntry: 'codex-entry',

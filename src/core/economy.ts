@@ -2,7 +2,9 @@
 import { ECONOMY, HULL_DAMAGE, STREAK_BONUS, XP_TO_NEXT } from '../config/balance';
 import type { Content } from './content';
 import { AugmentEffectKind } from './content/augment';
-import { canManage, fail, FailReason, OK, type CommandResult, type RunState } from './run/state';
+import { canManage, fail, FailReason, OK, type CommandResult, type IncomeBreakdown, type RunState } from './run/state';
+
+export type { IncomeBreakdown } from './run/state';
 
 /** Sum of a numeric augment effect across every augment the player holds. */
 export function augmentSum(state: RunState, content: Content, kind: AugmentEffectKind): number {
@@ -28,15 +30,6 @@ export function streakBonus(streak: number): number {
   let bonus = 0;
   for (const [minStreak, gold] of STREAK_BONUS) if (length >= minStreak) bonus = gold;
   return bonus;
-}
-
-export interface IncomeBreakdown {
-  base: number;
-  win: number;
-  streak: number;
-  interest: number;
-  augments: number;
-  total: number;
 }
 
 /** Gold earned at the end of a round. Call after the streak has been updated. */

@@ -7,6 +7,7 @@ import { addGold } from '../economy';
 import { components, grantCompleted, grantComponents } from '../items';
 import { addToBench, mergeAll } from '../roster';
 import { shopUnits } from '../shop';
+import { discover, Discovery } from './journal';
 import { PendingKind, type DriftOption, type Pending, type RunState } from './state';
 
 const TIER_ORDER: readonly AugmentTier[] = [AugmentTier.Silver, AugmentTier.Gold, AugmentTier.Prismatic];
@@ -41,6 +42,7 @@ export function offerAugments(state: RunState, content: Content, stageIndex: num
 /** Adds an augment or relic and pays out its one-time effects. */
 export function gainAugment(state: RunState, content: Content, augmentId: string, rng: Rng): void {
   state.augments.push(augmentId);
+  discover(state, Discovery.Relic, augmentId);
   for (const effect of content.augments.get(augmentId).effects) {
     if (effect.kind === AugmentEffectKind.GoldNow) addGold(state, effect.amount);
     if (effect.kind === AugmentEffectKind.HullNow) state.hull = Math.min(state.maxHull, state.hull + effect.amount);

@@ -101,6 +101,11 @@ export const STORY = {
   madnessFull: 3,
 } as const;
 
+/** Voyage journal: the oldest entries drop first past the cap (a 25-round run stays far below it). */
+export const JOURNAL = {
+  maxEntries: 240,
+} as const;
+
 /** Story spine: one Wick beat per zone, plus a final chapter for the hidden ending. */
 export const SPINE = {
   /** Wick beats, one per zone; chapter n lands in stage n - 1. */

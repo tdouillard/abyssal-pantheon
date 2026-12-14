@@ -50,9 +50,13 @@ try {
   await evaluate(`localStorage.setItem(${JSON.stringify(RUN_KEY)}, ${JSON.stringify(readFileSync(stateFile, 'utf8'))})`);
   await cdp('Page.reload');
   await sleep(3000);
-  console.log('continue', await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((b) => /continue/i.test(b.textContent)); b?.click(); return !!b; })()`));
+  // The title screen is still changing, so match the leaf element with the text and retry until it exists.
+  const clickContinue = `(() => { const leaf = [...document.querySelectorAll('*')].find((el) => el.childElementCount === 0 && /^continue run$/i.test(el.textContent.trim())); (leaf?.closest('button, [role=button]') ?? leaf)?.click(); return !!leaf; })()`;
+  let clicked = false;
+  for (let attempt = 0; attempt < 10 && !clicked; attempt++) { clicked = await evaluate(clickContinue); if (!clicked) await sleep(500); }
+  console.log('continue', clicked);
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 5 });
-  await sleep(2000); await shot('1-cabin.png');
+  await sleep(6000); await shot('1-cabin.png');
   await key('j'); await sleep(800); await shot('2-log.png');
   console.log('headings', await evaluate(`document.querySelectorAll('.log-choice').length`));
   await evaluate(`document.querySelectorAll('.log-choice')[1]?.click(); 1`); await sleep(400); await shot('3-log-picked.png');

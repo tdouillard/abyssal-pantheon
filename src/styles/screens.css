@@ -2,12 +2,26 @@
 .screen { position: absolute; inset: 0; z-index: var(--z-modal); overflow: auto; padding: var(--sp-5);
   background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--zone-top) 55%, transparent), transparent 60%),
     linear-gradient(180deg, color-mix(in srgb, var(--zone-mid) 85%, transparent), color-mix(in srgb, var(--zone-base) 95%, transparent)); }
-.title-screen { display: grid; place-items: center; text-align: center; background: radial-gradient(ellipse at 50% 30%, transparent, rgba(5, 7, 13, 0.6) 70%); }
-.title-logo { margin: 0; font-family: var(--font-display); font-size: var(--fs-title); letter-spacing: 0.08em; color: var(--ui-brass-hi);
-  text-shadow: 0 0 calc(var(--pxu) * 8) color-mix(in srgb, var(--zone-accent-a) 60%, transparent), 0 calc(var(--pxu) * 3) 0 #000; }
-.title-tagline { margin: var(--sp-2) 0 var(--sp-5); color: var(--ui-parchment); font-style: italic; text-shadow: 0 2px 6px #000; }
-.menu { display: flex; flex-direction: column; gap: var(--sp-2); align-items: stretch; width: min(320px, 80vw); margin: 0 auto; }
-.menu .btn { min-height: 44px; font-size: var(--fs-l); }
+/* Title: the Tidehaven panorama fills the screen (logo over the sky, menu over the water). The battle scene is paused and hidden beneath it. */
+#app:has(.title-screen) .stage-host { visibility: hidden; }
+.title-screen { --title-fade-ms: 1200ms; --title-slide-ms: 500ms; --title-slide-delay: 400ms; padding: 0; overflow: hidden; background: #05070d; }
+.title-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; pointer-events: none;
+  animation: title-fade var(--title-fade-ms) ease-out both; }
+.title-shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(5, 7, 13, 0.45), rgba(5, 7, 13, 0) 24%),
+    radial-gradient(ellipse 26% 24% at 16% 68%, rgba(5, 7, 13, 0.35), rgba(5, 7, 13, 0)); }
+.title-head { position: absolute; top: 6%; left: 0; right: 0; text-align: center; }
+.title-logo { margin: 0; font-family: var(--font-display); font-size: var(--fs-title); font-weight: normal; letter-spacing: 0.14em; color: var(--ui-brass-hi);
+  text-shadow: var(--pxu) 0 0 #000, calc(var(--pxu) * -1) 0 0 #000, 0 var(--pxu) 0 #000, 0 calc(var(--pxu) * -1) 0 #000,
+    0 calc(var(--pxu) * 4) 0 rgba(0, 0, 0, 0.6), 0 0 calc(var(--pxu) * 10) color-mix(in srgb, var(--zone-accent-a) 60%, transparent); }
+.title-tagline { margin: var(--sp-2) 0 0; font-size: var(--fs-l); color: var(--ui-parchment); font-style: italic; text-shadow: 0 var(--pxu) 0 #000, 0 2px 6px #000; }
+.menu { position: absolute; left: 4%; top: 54%; display: flex; flex-direction: column; gap: var(--sp-1); width: min(300px, 30vw); padding: var(--sp-3);
+  background: rgba(8, 10, 16, 0.8); animation: title-slide var(--title-slide-ms) ease-out var(--title-slide-delay) both; }
+.menu .btn { width: 100%; min-height: 36px; font-size: var(--fs-m); }
+.title-foot { position: absolute; left: 0; right: 0; bottom: 2%; display: flex; justify-content: space-between; padding: 0 var(--sp-5);
+  font-size: var(--fs-s); color: var(--ui-parchment); text-shadow: 0 var(--pxu) 0 #000; }
+@keyframes title-fade { from { filter: brightness(0); } to { filter: brightness(1); } }
+@keyframes title-slide { from { opacity: 0; transform: translateX(calc(var(--pxu) * -12)); } to { opacity: 1; transform: none; } }
 
 .codex, .settings { max-width: 1100px; margin: 0 auto; }
 .codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-2); }

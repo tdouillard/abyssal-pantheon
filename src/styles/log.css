@@ -30,6 +30,9 @@
   --log-sp-2: 8px;
   --log-sp-4: 18px;
   --log-radius: 0;
+  --log-turn-ms: 450ms;
+  --log-fs-journey: 26px;
+  --log-fs-journey-small: 12px;
 }
 
 .modal.log-book {
@@ -136,7 +139,54 @@
 .log-route--on .log-route__line { stroke: var(--log-pick); stroke-width: 3; stroke-dasharray: none; }
 .log-route--faded { opacity: 0.15; }
 
+/* Voyage pages: one spread shows at a time; the turn animation is skipped for reduced motion (see logBook.ts). */
+.log-book-body { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.log-turner { display: flex; flex: 1; min-height: 0; }
+.log-turner > .log-spread { flex: 1; min-width: 0; }
+.log-spread--turn-back { animation: log-turn-back var(--log-turn-ms) ease-out; }
+.log-spread--turn-forward { animation: log-turn-forward var(--log-turn-ms) ease-out; }
+@keyframes log-turn-back {
+  from { opacity: 0.25; transform: perspective(1200px) rotateY(-14deg); transform-origin: left center; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes log-turn-forward {
+  from { opacity: 0.25; transform: perspective(1200px) rotateY(14deg); transform-origin: right center; }
+  to { opacity: 1; transform: none; }
+}
+
+.log-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--log-sp-2);
+  padding: 6px 18px;
+  border-top: 1px solid var(--log-ink-soft);
+  font: var(--log-fs-s) var(--log-font-ui);
+  color: var(--log-ink);
+}
+.log-nav .btn:disabled { opacity: 0.35; cursor: default; }
+.log-nav__page { font-size: var(--log-fs-xs); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+
+.log-entry--past { font-size: var(--log-fs-m); }
+.log-entry--past p + p { margin-top: 0.5em; }
+.log-legend { margin: 0; font: italic var(--log-fs-xs) / 1.4 var(--log-font-hand); opacity: 0.7; }
+.log-chronicle h3 { margin: 8px 0 2px; font: 600 var(--log-fs-m) var(--log-font-ui); }
+.log-chronicle__line { margin: 0 0 2px 10px; font: var(--log-fs-s) / 1.5 var(--log-font-hand); }
+
+.log-journey { flex: 1; width: 100%; min-height: 0; }
+.log-journey path, .log-journey circle { fill: none; }
+.log-journey text { font-family: var(--log-font-hand); fill: var(--log-ink); }
+.log-journey .log-glyph { font: var(--log-fs-journey) var(--log-font-emoji); }
+.log-journey .log-glyph--small { font-size: var(--log-fs-journey-small); }
+
+@media (prefers-reduced-motion: reduce) {
+  .log-spread--turn-back, .log-spread--turn-forward { animation: none; }
+}
+
 @media (max-width: 760px) {
   .log-spread { grid-template-columns: 1fr; }
   .modal.log-book::after { display: none; }
 }
+
+/* Last on purpose: hidden spreads and a one-page nav bar must beat the display rules above. */
+.log-spread--hidden { display: none; }

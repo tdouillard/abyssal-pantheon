@@ -59,6 +59,7 @@ export class PostFx {
   syncUnits(units: Container): void {
     this.bloom.units.position.copyFrom(units.position);
     this.bloom.units.visible = units.visible;
+    this.bloom.units.alpha = units.alpha;
   }
 
   private repaintFog(): void {

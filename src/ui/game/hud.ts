@@ -16,6 +16,7 @@ import { traitTooltip } from '../tooltips';
 import { h, replace, toggle } from '../dom';
 import { BossBand } from './bossBand';
 import type { GameCommands } from './types';
+import { BOSS_INTRO_CLASSES } from '../bossIntroClasses';
 
 const BANNER_MS = 1800;
 const VH = 100;
@@ -35,6 +36,7 @@ export class Hud {
   private readonly speedBtn: HTMLButtonElement;
   private readonly tideBtn: HTMLButtonElement;
   private readonly banner = h('div', { cls: Cls.Banner });
+  private readonly phaseBanner = h('div', { cls: [BOSS_INTRO_CLASSES.PhaseBanner] });
   private readonly hints = h('div', { cls: Cls.KeyHints });
   private bannerTimer = 0;
   /** Cabin and deck views: replaces the stage and wave labels so the next world stays hidden. */
@@ -50,7 +52,7 @@ export class Hud {
     const center = h('div', { cls: Cls.HudCenter }, this.stage, this.hull.el, this.wave, this.timer, this.augments);
     const combat = h('div', { cls: Cls.CombatBar }, this.speedBtn, this.tideBtn, button(t('hud.menu'), () => commands.menu(), { small: true }));
     // The band comes first so CSS sibling rules can move the traits and combat bar below it on boss rounds.
-    this.elements = [this.band.el, this.traits, center, combat, this.banner, this.hints];
+    this.elements = [this.band.el, this.traits, center, combat, this.banner, this.phaseBanner, this.hints];
     document.documentElement.style.setProperty(CssVar.BossBand, `${LAYOUT.bossBand * VH}vh`);
   }
 
@@ -139,6 +141,14 @@ export class Hud {
   /** Live boss readout (core HP and the next ability's cast bar); null outside combat. */
   setBossForecast(forecast: BossForecast | null): void {
     this.band.setForecast(forecast, this.speed);
+  }
+
+  /** A boss phase name slides across the top of the field; a new phase restarts the slide. */
+  showPhaseBanner(title: string): void {
+    this.phaseBanner.textContent = title;
+    this.phaseBanner.classList.remove(BOSS_INTRO_CLASSES.PhaseBannerOn);
+    void this.phaseBanner.offsetWidth;
+    this.phaseBanner.classList.add(BOSS_INTRO_CLASSES.PhaseBannerOn);
   }
 
   showBanner(title: string, sub: string, boss = false, ms = BANNER_MS): void {

@@ -67,6 +67,8 @@ function createState(content: Content, seed: number, unlocked: readonly string[]
     unlocked: [...unlocked],
     earnedUnlocks: [],
     stats: { roundsWon: 0, roundsLost: 0, bossesKilled: 0, goldEarned: 0, storiesSeen: [], chaptersSeen: [] },
+    journal: [],
+    lastReport: null,
   };
 }
 

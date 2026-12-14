@@ -2,6 +2,7 @@
 // Usage: tsx scripts/capture-shots/states.ts <outDir>
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { botPlan } from '../../src/core/bot';
 import { WaveKind } from '../../src/core/content/wave';
 import { beginRound } from '../../src/core/run/rounds';
 import { Run } from '../../src/core/run/run';
@@ -14,6 +15,8 @@ const content = createContent();
 const SEED = 7;
 const WICK_ROUND = 4;
 const LOW_GOLD = 3;
+const VOYAGE_ROUND_FALLBACK = 6;
+const VOYAGE_SEED_TRIES = 20;
 const LEVEL = 7;
 const ROSTER: Array<[string, number, number, number]> = [
   [UnitId.ReefWarden, 2, 3, 0],
@@ -49,6 +52,25 @@ function plan(state: RunState): RunState {
   return state;
 }
 
+/** Plays the bot until `round` is reached (a few seeds, since the bot can lose early), so the journal is real. */
+function voyageAt(round: number): RunState {
+  for (let seed = SEED; seed < SEED + VOYAGE_SEED_TRIES; seed++) {
+    const run = Run.create(content, seed);
+    while (run.state.roundIndex < round && run.state.phase !== Phase.Ended) {
+      botPlan(run);
+      if (run.state.phase !== Phase.Plan) break;
+      const sim = run.startCombat();
+      if (sim) run.finishCombat(sim.run());
+      run.next();
+    }
+    if (run.state.roundIndex >= round && run.state.phase === Phase.Plan) {
+      botPlan(run);
+      return run.state;
+    }
+  }
+  throw new Error(`no seed reached round ${round}`);
+}
+
 const out = process.argv[2] ?? '.';
 mkdirSync(out, { recursive: true });
 const save = (name: string, state: RunState): void => writeFileSync(join(out, `${name}.json`), JSON.stringify(state));
@@ -68,4 +90,5 @@ recap.stats = {
   chaptersSeen: recap.stats.chaptersSeen,
 };
 save('recap', recap);
+save('voyage', voyageAt((bossRounds()[0] ?? VOYAGE_ROUND_FALLBACK - 1) + 1));
 console.log('boss rounds', bossRounds(), 'total', totalRounds(content));

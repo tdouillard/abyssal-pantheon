@@ -5,6 +5,7 @@ import { CARRIER_REF, OutcomeKind, chapterKey, type Outcome, type RunFlag } from
 import { WaveKind } from '../content/wave';
 import { addGold } from '../economy';
 import { grantCompleted, grantComponents, takeBestItem } from '../items';
+import { discover, Discovery, noteChapter } from './journal';
 import { gainAugment, gainUnit, offerOfTier, rerollAugment, upgradeAugment } from './offers';
 import { roundInfo } from './route';
 import type { RunState, StoryProgress } from './state';
@@ -54,9 +55,7 @@ function applyOutcome(state: RunState, content: Content, outcome: Outcome, rng: 
       if (story) story.progress += outcome.amount;
       return;
     case OutcomeKind.Chapter:
-      state.chapter = Math.max(state.chapter, outcome.amount);
-      if (!state.stats.chaptersSeen.includes(chapterKey(outcome.amount))) state.stats.chaptersSeen.push(chapterKey(outcome.amount));
-      return;
+      return reachChapter(state, outcome.amount);
     case OutcomeKind.Item:
       state.inventory.push(outcome.itemId);
       return;
@@ -76,19 +75,34 @@ function applyOutcome(state: RunState, content: Content, outcome: Outcome, rng: 
       takeBestItem(state, content);
       return;
     case OutcomeKind.Unlock:
-      if (!state.earnedUnlocks.includes(outcome.unlockId)) state.earnedUnlocks.push(outcome.unlockId);
-      return;
+      return earnUnlock(state, outcome.unlockId);
     case OutcomeKind.Flag:
       return setFlag(state, outcome, story);
     case OutcomeKind.Fight:
       state.overrides.push({ roundIndex: state.roundIndex, waveId: outcome.waveId, win: [...outcome.win], lose: [...outcome.lose] });
       return;
     case OutcomeKind.Realm:
+      discover(state, Discovery.Realm, outcome.worldId);
       state.overrides.push({ roundIndex: state.roundIndex, waveId: outcome.waveId, worldId: outcome.worldId, win: [], lose: [] });
       return;
     case OutcomeKind.ReplaceBoss:
+      discover(state, Discovery.BossReplaced, content.waves.get(outcome.waveId).bossId ?? outcome.waveId);
       state.overrides.push({ roundIndex: stageBossRound(state, content), waveId: outcome.waveId, win: [...outcome.win], lose: [] });
   }
+}
+
+/** Raises the spine chapter (never lowers it) and notes it in the codex and the journal. */
+function reachChapter(state: RunState, chapter: number): void {
+  if (chapter > state.chapter) noteChapter(state, chapter);
+  state.chapter = Math.max(state.chapter, chapter);
+  const key = chapterKey(chapter);
+  if (!state.stats.chaptersSeen.includes(key)) state.stats.chaptersSeen.push(key);
+}
+
+function earnUnlock(state: RunState, unlockId: string): void {
+  if (state.earnedUnlocks.includes(unlockId)) return;
+  state.earnedUnlocks.push(unlockId);
+  discover(state, Discovery.Unlock, unlockId);
 }
 
 export function applyOutcomes(

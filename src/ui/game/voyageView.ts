@@ -5,7 +5,7 @@ import { waveFor, worldFor } from '../../core/run/route';
 import type { RoundReport } from '../../core/run/rounds';
 import type { Run } from '../../core/run/run';
 import { Phase } from '../../core/run/state';
-import { PACING } from '../../config/settings';
+import { PACING, Quality } from '../../config/settings';
 import { MusicCueKind } from '../../data/music';
 import type { Sfx } from '../../audio/sounds';
 import { t, text } from '../../i18n';
@@ -19,12 +19,16 @@ import { prefersReducedMotion } from '../../utils/motion';
 import { shouldAnimateText } from '../../utils/typewriter';
 import { Cabin, type CabinView } from './cabin';
 import { openCaptainLog, type HeadingPick } from './captainLog';
+import { BossIntro } from './bossIntro';
+import { claimEntrance, entranceKey } from './bossIntroTiming';
 import type { Hud } from './hud';
 
 const MS_PER_SECOND = 1000;
 /** The day shown on deck is the round number, counted from 1. */
 const FIRST_DAY = 1;
 const CSS_VAR = { landfallMs: '--landfall-ms' } as const;
+/** Boss entrances already played in this session, keyed by run seed, round and boss. */
+const seenEntrances = new Set<string>();
 
 export const GameView = { Cabin: 'cabin', Deck: 'deck', Field: 'field' } as const;
 export type GameView = (typeof GameView)[keyof typeof GameView];
@@ -47,15 +51,19 @@ export class VoyageView {
   /** DOM the voyage owns. The game screen mounts it first, under the HUD. */
   readonly elements: HTMLElement[];
   private readonly cabin: Cabin;
+  private readonly intro: BossIntro;
   private readonly veil = h('div', { cls: Cls.Landfall, vars: { [CSS_VAR.landfallMs]: `${PACING.landfallSeconds * MS_PER_SECOND}ms` } });
   private view: GameView = GameView.Field;
-  private report: RoundReport | null = null;
+  /** The round just fought: restored from the save, so the log dates itself after a reload. */
+  private report: RoundReport | null;
   private pick: HeadingPick | null = null;
   private landIn = 0;
   private onLanded: (() => void) | null = null;
 
   constructor(private readonly host: VoyageHost) {
     const { ctx } = host;
+    this.report = host.run.state.lastReport;
+    this.intro = new BossIntro(ctx.scene, host.root);
     const handlers = {
       onWindow: () => this.showDeck(),
       onLog: () => this.openLog(),
@@ -72,7 +80,7 @@ export class VoyageView {
     this.cabin = new Cabin(handlers, cabinDeps);
     const back = button(t('cabin.back'), () => this.showCabin(), { small: true });
     back.classList.add(Cls.DeckBack);
-    this.elements = [this.cabin.el, back, this.veil];
+    this.elements = [this.cabin.el, back, this.veil, this.intro.el];
     this.apply();
   }
 
@@ -118,15 +126,18 @@ export class VoyageView {
     }
     if (this.host.run.state.heading) this.host.run.chooseHeading(0);
     this.onLanded = onLanded;
-    this.landIn = PACING.landfallSeconds;
     this.setView(GameView.Field);
     this.host.sync();
-    this.showLandfall();
+    this.beginLanding();
   }
 
-  /** Counts down the landfall fade; starts the fight when it ends. Call every frame. */
+  /** Counts down the landfall fade (or the boss entrance); starts the fight when it ends. Call every frame. */
   tick(dt: number): void {
     if (this.onLanded === null) return;
+    if (this.intro.running) {
+      this.intro.tick(dt);
+      return;
+    }
     this.landIn -= dt;
     if (this.landIn > 0) return;
     const done = this.onLanded;
@@ -136,6 +147,7 @@ export class VoyageView {
   }
 
   dispose(): void {
+    this.intro.cancel();
     this.host.ctx.battle.setDeck(false);
   }
 
@@ -200,18 +212,41 @@ export class VoyageView {
     return t('cabin.status', { label: this.report.label, outcome, hull: shownHull, max: maxHull, gold });
   }
 
+  /** A boss round seen for the first time plays its entrance; every other landing fades in from the veil. */
+  private beginLanding(): void {
+    const { run } = this.host;
+    const wave = waveFor(run.state, run.content);
+    const boss = wave.kind === WaveKind.Boss && wave.bossId ? run.content.bosses.get(wave.bossId) : null;
+    if (boss && claimEntrance(seenEntrances, entranceKey(run.state.seed, run.state.roundIndex, boss.id))) {
+      this.cueBoss(boss.id);
+      this.intro.start(boss, this.cinematic());
+      return;
+    }
+    this.landIn = PACING.landfallSeconds;
+    this.showLandfall();
+  }
+
   private showLandfall(): void {
-    const { ctx, run, hud } = this.host;
+    const { run, hud } = this.host;
     const world = worldFor(run.state, run.content);
     const wave = waveFor(run.state, run.content);
     // A world without a board rule shows its mood instead of a "None." rule line.
     const sub = world.rule.kind === RuleKind.None ? text.worldMood(world.id) : text.worldRule(world.id);
     hud.showBanner(t('landfall.title', { world: text.worldName(world.id) }), sub, false, PACING.landfallSeconds * MS_PER_SECOND);
-    if (wave.kind === WaveKind.Boss && wave.bossId) {
-      ctx.audio.bossEntrance(wave.bossId);
-      ctx.audio.setMusic({ kind: MusicCueKind.Boss, bossId: wave.bossId });
-    } else ctx.audio.setMusic({ kind: MusicCueKind.Battle, worldId: world.id });
+    if (wave.kind === WaveKind.Boss && wave.bossId) this.cueBoss(wave.bossId);
+    else this.host.ctx.audio.setMusic({ kind: MusicCueKind.Battle, worldId: world.id });
     toggle(this.veil, Cls.LandfallOn, true);
+  }
+
+  private cueBoss(bossId: string): void {
+    const { audio } = this.host.ctx;
+    audio.bossEntrance(bossId);
+    audio.setMusic({ kind: MusicCueKind.Boss, bossId });
+  }
+
+  /** The push-in runs unless motion is reduced or the quality is Low; those get the name card alone. */
+  private cinematic(): boolean {
+    return !prefersReducedMotion() && this.host.ctx.settings.quality !== Quality.Low;
   }
 
   private logClosed(pick: HeadingPick | null): void {

@@ -60,7 +60,7 @@ export function reactToCombat(ctx: AppContext, hud: Hud, events: readonly Combat
       const boss = sim.sim.boss.def;
       ctx.audio.bossPhase(boss.id);
       hud.setBossPhase(event.index);
-      if (event.index > 0) hud.showBanner(text.bossPhase(boss.id, event.index), t('tip.phase', { n: event.index + 1, name: text.boss(boss.id) }), true);
+      if (event.index > 0) hud.showPhaseBanner(t('boss.phaseBanner', { n: event.index + 1, name: text.bossPhase(boss.id, event.index) }));
     }
   }
   if (sim.sim.boss) hud.setBossForecast(bossForecast(sim.sim));

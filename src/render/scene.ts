@@ -325,6 +325,8 @@ export class Scene {
     this.drawLamps();
     this.particles.update(dt, this.native.width, this.native.height);
     this.life.update(dt);
+    // The world's fish and jellies belong to the world backdrop, which a boss arena replaces.
+    this.life.container.alpha = this.boss ? 0 : 1;
     for (const tick of [...this.tickers]) tick(dt);
     this.postfx.syncUnits(this.units);
     this.postfx.renderEmissive(this.app.renderer);

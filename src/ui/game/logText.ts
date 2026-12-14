@@ -1,7 +1,9 @@
 // Plain text for the captain's log: entry lines, compass labels, rumours and chart labels. No DOM, so it is unit-tested.
 import type { Content } from '../../core/content';
+import { chapterKey } from '../../core/content/story';
 import { RuleKind } from '../../core/content/world';
 import { WaveKind } from '../../core/content/wave';
+import { Discovery, JournalKind, type DiscoveryEntry, type JournalEntry, type RoundEntry, type StoryEntry } from '../../core/run/journal';
 import { roundInfo, waveFor, worldFor } from '../../core/run/route';
 import type { RoundReport } from '../../core/run/rounds';
 import type { HeadingOffer, HeadingOption, RunState } from '../../core/run/state';
@@ -91,8 +93,8 @@ export function entryBody(state: RunState, report: RoundReport | null): string {
   return t('log.lost', { label: report.label, lost: report.hullLost, hull: state.hull });
 }
 
-/** Loot found in the round just fought, or null when there was none. */
-export function lootLine(report: RoundReport | null): string | null {
+/** Loot found in a round, or null when there was none. Takes the report or a journal round's drops. */
+export function lootLine(report: Pick<RoundReport, 'dropItems' | 'dropGold'> | null): string | null {
   if (!report) return null;
   const parts: string[] = [];
   if (report.dropItems.length > 0) {
@@ -100,6 +102,70 @@ export function lootLine(report: RoundReport | null): string | null {
   }
   if (report.dropGold > 0) parts.push(t('log.gold', { gold: report.dropGold }));
   return parts.length > 0 ? parts.join(' ') : null;
+}
+
+/** Day number of a round, counted from 1 (the same count the cabin and deck show). */
+export function dayNumber(roundIndex: number): number {
+  return roundIndex + 1;
+}
+
+/** Heading of a past page: the day and the world the ship was in. */
+export function pastDayText(entry: RoundEntry): string {
+  return t('log.past.day', { day: dayNumber(entry.roundIndex), world: text.worldName(entry.worldId) });
+}
+
+const WAVE_RESULT: Readonly<Record<WaveKind, { won: UiKey; lost: UiKey }>> = {
+  [WaveKind.Wave]: { won: 'log.past.wonWave', lost: 'log.past.lostWave' },
+  [WaveKind.Elite]: { won: 'log.past.wonElite', lost: 'log.past.lostElite' },
+  [WaveKind.Boss]: { won: 'log.past.wonBoss', lost: 'log.past.lostBoss' },
+};
+
+/** How a past round went, in the crew's words. A lost round also says what the hull took. */
+export function pastRoundText(entry: RoundEntry): string {
+  const keys = WAVE_RESULT[entry.waveKind];
+  return entry.won ? t(keys.won) : `${t(keys.lost)} ${t('log.past.hull', { lost: entry.hullLost })}`;
+}
+
+/** A story beat that was resolved: the choice picked, or a plain "heard them out" for beats without one. */
+export function pastStoryText(entry: StoryEntry): string {
+  const story = text.story(entry.storyId);
+  const title = story?.title ?? entry.storyId;
+  if (entry.choiceId === null) return t('log.past.heard', { story: title });
+  return t('log.past.choice', { story: title, choice: story?.choices[entry.choiceId]?.[0] ?? entry.choiceId });
+}
+
+function discoveryText(entry: DiscoveryEntry): string {
+  switch (entry.discovery) {
+    case Discovery.Realm:
+      return t('log.past.realm', { realm: text.worldName(entry.id) });
+    case Discovery.Relic:
+      return t('log.past.relic', { relic: text.augment(entry.id) });
+    case Discovery.Unlock:
+      return t('log.past.unlock');
+    case Discovery.BossDefeated:
+      return t('log.past.bossDefeated', { boss: text.boss(entry.id) });
+    case Discovery.BossReplaced:
+      return t('log.past.bossReplaced', { boss: text.boss(entry.id) });
+  }
+}
+
+/** The lines one journal entry adds to a past page (a round adds its loot line too). */
+function linesOf(entry: JournalEntry): string[] {
+  switch (entry.kind) {
+    case JournalKind.Round:
+      return [pastRoundText(entry), lootLine({ dropItems: entry.items, dropGold: entry.dropGold })].filter((line): line is string => line !== null);
+    case JournalKind.Story:
+      return [pastStoryText(entry)];
+    case JournalKind.Discovery:
+      return [discoveryText(entry)];
+    case JournalKind.Chapter:
+      return [t('log.past.chapter', { title: text.chapterTitle(chapterKey(entry.chapter)) })];
+  }
+}
+
+/** The handwritten lines for a past page, in the order they happened on that round. */
+export function pastLines(entries: readonly JournalEntry[]): string[] {
+  return entries.flatMap(linesOf);
 }
 
 /** A hook sentence when any open course carries a story beat. */

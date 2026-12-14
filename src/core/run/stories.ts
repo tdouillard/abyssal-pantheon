@@ -4,6 +4,7 @@ import type { Rng } from '../../utils/rng';
 import type { Content } from '../content';
 import { AnchorKind, chapterKey, type StoryChoice, type StoryDef, type StoryTrigger } from '../content/story';
 import { traitStatuses } from '../traits';
+import { noteStory } from './journal';
 import { applyOutcomes } from './outcomes';
 import { roundInfo, totalRounds } from './route';
 import { PendingKind, type Pending, type RunState, type StoryProgress } from './state';
@@ -124,11 +125,13 @@ export function resolveStoryBeat(
   const isLast = pending.beat === story.beats.length - 1;
   if (pending.choiceIds.length === 0) {
     progress.done = isLast;
+    noteStory(state, pending.storyId, pending.beat, null);
     return true;
   }
   const choice = beat.choices.find((entry) => entry.id === choiceId && pending.choiceIds.includes(entry.id));
   if (!choice || !choiceAvailable(state, content, progress, choice)) return false;
   progress.picks[choice.id] = (progress.picks[choice.id] ?? 0) + 1;
+  noteStory(state, pending.storyId, pending.beat, choice.id);
   applyOutcomes(state, content, choice.outcomes, rng, progress);
   progress.done = isLast || Boolean(choice.ends);
   return true;
