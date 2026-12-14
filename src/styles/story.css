@@ -77,7 +77,7 @@
   .story-marker--on, .story-line--typing::after { animation: none; }
 }
 
-/* Portraits, backlog and recap (shared with the drawer and the end-of-run screen). */
+/* Portraits and backlog (shared with the drawer). */
 .story-portrait { --portrait-frame: var(--zone-accent-a); flex: none; width: 96px; height: 96px; display: grid; place-items: center; background: var(--ui-ink); border: var(--pxu) solid var(--portrait-frame); box-sizing: content-box;
   box-shadow: 0 0 0 var(--pxu) var(--ui-ink), 0 0 0 calc(var(--pxu) * 2) color-mix(in srgb, var(--portrait-frame) 45%, transparent); }
 .story-portrait img { width: 100%; height: 100%; image-rendering: pixelated; }
@@ -91,11 +91,4 @@
 .story-log b { color: var(--ui-brass-hi); }
 @keyframes story-slide { from { transform: translateX(100%); } }
 
-.modal:has(.voyage) { background: var(--ui-ink-2); }
-.voyage { text-align: left; }
-.voyage h3 { margin: var(--sp-3) 0 var(--sp-1); color: var(--ui-brass-hi); }
-.voyage__list { margin: 0; padding: 0; list-style: none; }
-.voyage__list li { margin-bottom: var(--sp-2); }
-.voyage__got { color: var(--good); }
-.voyage__miss { opacity: 0.5; }
-.voyage__body { font-size: var(--fs-s); color: var(--ui-parchment); }
+

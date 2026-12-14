@@ -1,0 +1,32 @@
+/* End of run: the epilogue is the captain's log book (parchment pages from log.css) on the dark end screen. */
+
+.epilogue { position: relative; width: min(1100px, 94vw); height: min(640px, 92vh); display: flex; flex-direction: column; overflow: hidden; text-align: left;
+  background: var(--log-page-bg); border: var(--frame-border); border-image: var(--frame-brass); box-shadow: var(--log-shadow); color: var(--log-ink); font-family: var(--log-font-ui);
+  animation: epilogue-in var(--t-med) ease-out; }
+.epilogue::after { content: ''; position: absolute; left: 44.4%; top: 0; bottom: 0; width: 26px; transform: translateX(-50%); pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--log-spine), transparent); }
+.epilogue .log-spread { flex: 1; min-height: 0; }
+.end-screen--victory .epilogue { box-shadow: var(--log-shadow), 0 0 42px color-mix(in srgb, var(--zone-accent-a) 35%, transparent); }
+
+.epilogue__title { margin: 0; font-family: var(--log-font-ui); font-size: 30px; font-weight: 600; letter-spacing: 0.02em; color: var(--log-ink); }
+.epilogue__verdict { margin: 0; font: italic var(--log-fs-l) var(--log-font-ui); color: var(--log-pick); }
+.end-screen--victory .epilogue__verdict { color: #2f6b4f; }
+.epilogue__text { margin: 0; font-size: var(--log-fs-m); color: var(--log-ink); }
+.epilogue__facts { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; margin: var(--log-sp-2) 0 0; padding-top: var(--log-sp-2); border-top: 1px solid var(--log-ink-soft);
+  font: var(--log-fs-s) var(--log-font-ui); }
+.epilogue__facts dt { margin: 0; opacity: 0.8; }
+.epilogue__facts dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.epilogue__unlock { margin: 0; font: var(--log-fs-s) / 1.5 var(--log-font-hand); color: var(--log-pick); }
+.epilogue__left .log-foot { gap: var(--log-sp-2); flex-wrap: wrap; }
+.epilogue__right h2 { margin: 0; padding-bottom: 4px; border-bottom: 1px solid var(--log-ink-soft); font: 600 var(--log-fs-l) var(--log-font-ui); }
+.epilogue__route { flex: none; height: 200px; margin-top: var(--log-sp-2); }
+.epilogue__route > svg { width: 100%; height: 100%; }
+
+@keyframes epilogue-in { from { opacity: 0; transform: translateY(calc(var(--pxu) * 6)); } }
+@media (prefers-reduced-motion: reduce) {
+  .epilogue { animation: none; }
+}
+@media (max-width: 760px) {
+  .epilogue { height: auto; }
+  .epilogue::after { display: none; }
+}

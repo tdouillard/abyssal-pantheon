@@ -147,9 +147,4 @@ export const GAME_CLASSES = {
   StoryDrawer: 'story-drawer',
   StoryDrawerOpen: 'story-drawer--open',
   StoryLog: 'story-log',
-  Voyage: 'voyage',
-  VoyageList: 'voyage__list',
-  VoyageGot: 'voyage__got',
-  VoyageMiss: 'voyage__miss',
-  VoyageBody: 'voyage__body',
 } as const;

@@ -2,6 +2,8 @@
 
 import { CHIP_UI } from './chipsUi';
 import { LOG_UI } from './log';
+import { REWARD_UI } from './reward';
+import { EPILOGUE_UI } from './epilogue';
 
 export const UI = {
   'app.title': 'Abyssal Pantheon',
@@ -97,14 +99,6 @@ export const UI = {
   'result.drops': 'Drops: {list}',
   'result.dropGold': '+{n} gold',
   'result.continue': 'Continue',
-  'end.victory': 'The Pantheon falls silent',
-  'end.victoryText': 'You surface with the storm at your back. The deep remembers your name.',
-  'end.defeat': 'The hull gives way',
-  'end.defeatText': 'The abyss takes your ship. Another captain will try again.',
-  'end.pearls': '+{n} pearls',
-  'end.stats': 'Rounds won {won} · lost {lost} · bosses slain {bosses} · gold earned {gold}',
-  'end.unlocked': 'New discovery: {name}',
-  'end.title': 'Return to the surface',
   'modal.augment': 'Choose an augment',
   'modal.relic': 'Choose a relic',
   'modal.drift': 'Treasure Drift',
@@ -129,14 +123,10 @@ export const UI = {
   'story.backlogEmpty': 'Nothing said yet.',
   'story.backlogClose': 'Close',
   ...CHIP_UI,
+  ...REWARD_UI,
+  ...EPILOGUE_UI,
   'story.remembered': 'Remembered',
   'story.beatPips': 'Beat {n} of {total}',
-  'voyage.title': 'Your voyage',
-  'voyage.stats': 'Rounds won {won} · lost {lost}',
-  'voyage.intro': 'Story payoffs reached this run.',
-  'voyage.chapters': 'Wick chapters',
-  'voyage.stories': 'Stories told',
-  'voyage.none': 'No stories crossed your path this time.',
   'modal.auto': 'Fate decides',
   'modal.empty': 'Nothing remains to choose.',
   'modal.skip': 'Take nothing',

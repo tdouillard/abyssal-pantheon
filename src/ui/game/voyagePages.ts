@@ -1,6 +1,6 @@
 // The voyage pages of the captain's log: one page per past day, then the chronicle, all built from the journal.
 import type { Content } from '../../core/content';
-import { entriesOn, roundEntries, type RoundEntry } from '../../core/run/journal';
+import { entriesOn, roundEntries, type JournalEntry, type RoundEntry } from '../../core/run/journal';
 import type { RunState } from '../../core/run/state';
 import { t } from '../../i18n';
 import { Cls } from '../classes';
@@ -33,10 +33,14 @@ function pastSpread(state: RunState, content: Content, entry: RoundEntry, onClos
 
 /** The whole voyage in the captain's own short sentences, with the full route on the right. */
 function chronicleSpread(state: RunState, content: Content, onClose: () => void): HTMLElement {
-  const sections = chronicleSections(state.journal);
-  const body = sections.length === 0 ? [h('p', { text: t('log.chronicle.none') })] : sections.map(chronicleSection);
-  const left = h('section', { cls: [Cls.LogPage, Cls.LogChronicle] }, h('h2', { text: t('log.chronicle.title') }), ...body);
+  const left = h('section', { cls: [Cls.LogPage, Cls.LogChronicle] }, h('h2', { text: t('log.chronicle.title') }), ...chronicleBody(state.journal));
   return h('div', { cls: Cls.LogSpread }, left, journeyPage(journeyStops(state.journal, content), onClose));
+}
+
+/** The chronicle's sections as page content, or a line saying the log is still empty. */
+export function chronicleBody(journal: readonly JournalEntry[]): HTMLElement[] {
+  const sections = chronicleSections(journal);
+  return sections.length === 0 ? [h('p', { text: t('log.chronicle.none') })] : sections.map(chronicleSection);
 }
 
 function chronicleSection(section: ChronicleSection): HTMLElement {

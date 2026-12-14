@@ -73,6 +73,8 @@ export interface ModalOptions {
   boxClass?: Cls;
   /** Skips the heading and divider so the body draws its own header; `title` stays the accessible name. */
   untitled?: boolean;
+  /** Runs when the modal closes, for listeners it added. */
+  onClose?: () => void;
 }
 
 export interface ModalHandle {
@@ -105,6 +107,7 @@ export function openModal(options: ModalOptions): ModalHandle {
     close() {
       backdrop.remove();
       window.removeEventListener('keydown', onKey);
+      options.onClose?.();
       if (open === handle) open = null;
     },
   };

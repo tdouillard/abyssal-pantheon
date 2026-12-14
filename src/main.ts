@@ -8,6 +8,8 @@ import './styles/story.css';
 import './styles/cabin.css';
 import './styles/planner.css';
 import './styles/log.css';
+import './styles/reward.css';
+import './styles/epilogue.css';
 import './styles/bossIntro.css';
 import { createContent } from './data/content';
 import { App } from './ui/app';

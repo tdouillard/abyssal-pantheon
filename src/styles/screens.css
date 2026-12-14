@@ -40,6 +40,5 @@
 .unlock-row { display: grid; grid-template-columns: 64px 1fr auto; gap: var(--sp-3); align-items: center; padding: var(--sp-2); border-bottom: 1px solid rgba(184, 137, 58, 0.25); }
 .unlock-row img { width: 64px; height: 64px; border-radius: 0; image-rendering: pixelated; }
 
-.end-screen { display: grid; place-items: center; text-align: center; background: radial-gradient(ellipse at center, rgba(40, 6, 12, 0.7), rgba(5, 7, 13, 0.95)); }
+.end-screen { display: grid; place-items: center; padding: var(--sp-3); text-align: center; background: radial-gradient(ellipse at center, rgba(40, 6, 12, 0.7), rgba(5, 7, 13, 0.95)); }
 .end-screen--victory { background: radial-gradient(ellipse at center, color-mix(in srgb, var(--zone-accent-a) 22%, transparent), rgba(5, 7, 13, 0.95)); }
-.end-screen h1 { font-family: var(--font-display); font-size: calc(var(--fs-title) * 0.7); margin: 0; color: var(--ui-brass-hi); text-shadow: 0 4px 12px #000; }

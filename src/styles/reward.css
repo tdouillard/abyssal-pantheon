@@ -1,0 +1,68 @@
+/* Reward vignettes: augment picks and Treasure Drift. A framed header plate over tier-framed cards (or flotsam on a dark band). Tier tints come from the --reward-tint variable. */
+
+.modal.reward-vignette { width: min(1100px, 96vw); max-height: 96vh; padding: var(--sp-3); overflow: auto; border: var(--frame-border); border-image: var(--frame-brass); border-radius: 0;
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--zone-accent-a) 16%, transparent), transparent 62%), var(--ui-ink); box-shadow: var(--frame-shadow); animation: reward-in var(--t-med) ease-out; }
+.reward-body { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); }
+
+/* Header plate: the story's title plate, centred over the cards. */
+.reward-plate { width: 100%; max-width: 640px; padding: var(--sp-2) var(--sp-4); text-align: center; background: var(--panel-bg);
+  border: var(--frame-border); border-image: var(--frame-plate); box-shadow: var(--frame-shadow); }
+.reward-plate__title { margin: 0; font-family: var(--font-display); font-size: var(--fs-l); font-weight: normal; letter-spacing: 0.06em; color: var(--ui-brass-hi); }
+.reward-plate__hint { margin: var(--sp-1) 0 0; font-size: var(--fs-s); color: var(--ui-parchment-shade); }
+
+.reward-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-4); }
+
+/* Augment cards: tall, tier-framed, with a ribbon and a key badge. */
+.reward-card { --reward-tint: var(--ui-brass); position: relative; width: 240px; min-height: 340px; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-5) var(--sp-3) var(--sp-3); text-align: center; color: var(--ui-parchment); cursor: pointer; background: var(--panel-bg);
+  border: var(--frame-border); border-image: var(--frame-brass); box-shadow: 0 0 14px color-mix(in srgb, var(--reward-tint) 40%, transparent), var(--frame-shadow);
+  animation: reward-rise var(--t-med) ease-out both; animation-delay: calc(var(--reward-i, 0) * 90ms); transition: transform var(--t-fast), box-shadow var(--t-fast); }
+.reward-card--silver { --reward-tint: var(--tier-silver); border-image: var(--frame-plate); }
+.reward-card--gold { --reward-tint: var(--tier-gold); border-image: var(--frame-brass-hot); }
+.reward-card--prismatic { --reward-tint: var(--tier-prismatic); border-image: var(--frame-teal); }
+.reward-card:hover, .reward-card:focus-visible { outline: none; transform: translateY(calc(var(--pxu) * -4));
+  box-shadow: 0 0 0 var(--pxu) var(--reward-tint), 0 0 24px color-mix(in srgb, var(--reward-tint) 60%, transparent), var(--frame-shadow); }
+.reward-card__ribbon { position: absolute; top: calc(var(--pxu) * -6); left: 50%; transform: translateX(-50%); padding: 0 var(--sp-3); white-space: nowrap;
+  font-family: var(--font-display); font-size: var(--fs-xs); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-ink); background: var(--reward-tint); box-shadow: 0 0 10px var(--reward-tint); }
+.reward-card__key { position: absolute; top: var(--sp-2); left: var(--sp-2); display: grid; place-items: center; width: 26px; height: 26px; font-family: var(--font-display); font-size: var(--fs-s);
+  color: var(--ui-brass-hi); background: var(--ui-ink); border: var(--frame-border); border-image: var(--frame-socket); }
+.reward-card__icon { margin-top: var(--sp-3); font-family: var(--font-emoji); font-size: 64px; line-height: 1; filter: drop-shadow(0 0 8px var(--reward-tint)); }
+.reward-card__name { font-family: var(--font-display); font-size: var(--fs-l); line-height: 1.2; color: var(--ui-brass-hi); }
+.reward-card__effect { font-size: var(--fs-s); line-height: 1.4; color: var(--ui-parchment); }
+
+/* Treasure Drift: a dark water band with a slow current; the cards bob on it. */
+.drift-band { position: relative; width: 100%; padding: var(--sp-4) var(--sp-3); overflow: hidden;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--zone-accent-b) 14%, var(--ui-ink-2)) 35%, #04161d 75%, transparent); }
+.drift-band::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--pxu) * 18), rgba(95, 242, 224, 0.07) calc(var(--pxu) * 18) calc(var(--pxu) * 20));
+  animation: drift-current 9s linear infinite; }
+@keyframes drift-current { to { background-position: 240px 0; } }
+
+.drift-card { position: relative; width: 220px; display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding: var(--sp-4) var(--sp-3) var(--sp-3);
+  text-align: center; color: var(--ui-parchment); cursor: pointer; background: var(--panel-bg); border: var(--frame-border); border-image: var(--frame-brass);
+  box-shadow: 0 0 12px rgba(95, 242, 224, 0.25), var(--frame-shadow); animation: drift-bob 4.6s ease-in-out infinite; transition: box-shadow var(--t-fast); }
+.drift-card:nth-child(2) { animation-delay: -1.5s; }
+.drift-card:nth-child(3) { animation-delay: -3s; }
+.drift-card:hover, .drift-card:focus-visible { outline: none; animation-play-state: paused; box-shadow: 0 0 0 var(--pxu) var(--ui-rune-glow), 0 0 20px rgba(95, 242, 224, 0.5), var(--frame-shadow); }
+.drift-card .reward-card__key { top: var(--sp-2); left: var(--sp-2); }
+.drift-card .portrait { width: 96px; height: 96px; image-rendering: pixelated; background: var(--ui-ink); border: var(--frame-border); border-image: var(--frame-socket); }
+.drift-card .reward-card__name { font-size: var(--fs-m); }
+.drift-card__cost { font-family: var(--font-display); font-size: var(--fs-s); color: var(--ui-brass-hi); }
+.drift-card__traits { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.drift-card__item { display: flex; align-items: center; gap: var(--sp-1); margin-top: auto; padding: 2px var(--sp-2); font-size: var(--fs-s); color: var(--ui-parchment);
+  background: rgba(5, 7, 13, 0.55); border: var(--frame-border); border-image: var(--frame-teal); }
+.drift-card__item-icon { font-family: var(--font-emoji); font-size: var(--fs-m); }
+
+@keyframes drift-bob { 0%, 100% { transform: translateY(0) rotate(-0.6deg); } 50% { transform: translateY(calc(var(--pxu) * -6)) rotate(0.6deg); } }
+@keyframes reward-rise { from { opacity: 0; transform: translateY(calc(var(--pxu) * 10)); } }
+@keyframes reward-in { from { opacity: 0; } }
+
+@media (max-height: 760px) {
+  .reward-card { min-height: 280px; }
+  .reward-card__icon { font-size: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal.reward-vignette, .reward-card, .drift-card, .drift-band::before { animation: none; }
+  .reward-card, .drift-card { transition: none; }
+  .drift-card:hover, .drift-card:focus-visible { animation-play-state: running; }
+}

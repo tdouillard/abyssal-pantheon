@@ -18,7 +18,8 @@ import { GameScreen } from './game/gameScreen';
 import { Input } from './input';
 import { codexScreen } from './screens/codex';
 import { settingsScreen, unlocksScreen } from './screens/settings';
-import { endScreen, titleScreen } from './screens/title';
+import { endScreen } from './screens/end';
+import { titleScreen } from './screens/title';
 
 export class App implements AppContext {
   readonly audio = new AudioManager();

@@ -5,6 +5,8 @@ import { GAME_CLASSES } from './gameClasses';
 import { PLANNER_CLASSES } from './plannerClasses';
 import { LOG_CLASSES } from './logClasses';
 import { TITLE_CLASSES } from './titleClasses';
+import { REWARD_CLASSES } from './rewardClasses';
+import { EPILOGUE_CLASSES } from './epilogueClasses';
 
 export const Cls = {
   // Generic components
@@ -40,6 +42,8 @@ export const Cls = {
   ModalActions: 'modal__actions',
   // Captain's log (book modal over the battle view)
   ...LOG_CLASSES,
+  ...REWARD_CLASSES,
+  ...EPILOGUE_CLASSES,
   ModalActionsStacked: 'modal__actions--stacked',
   ModalCards: 'modal__cards',
   ModalHero: 'modal__hero',

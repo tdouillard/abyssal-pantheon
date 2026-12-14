@@ -1,16 +1,13 @@
-// Title screen over the Tidehaven panorama, and the end-of-run screen.
+// Title screen over the Tidehaven panorama.
 import { APP_VERSION } from '../../config/app';
 import { Sfx } from '../../audio/sounds';
 import { MusicCueKind } from '../../data/music';
-import { RunOutcome } from '../../core/run/state';
 import { WorldId } from '../../data/ids';
 import { t } from '../../i18n';
 import { Cls } from '../classes';
 import { button } from '../components/basic';
 import { applyZoneTokens, ScreenId, type AppContext, type NavArgs, type Screen } from '../context';
 import { h } from '../dom';
-import { unlockTargetName } from '../game/requirements';
-import { openVoyage } from '../game/voyage';
 import { TitleBackdrop } from './titleBackdrop';
 import { titleMoodOf } from './titleMood';
 
@@ -58,35 +55,4 @@ export function titleScreen(ctx: AppContext): Screen {
       el.remove();
     },
   };
-}
-
-export function endScreen(ctx: AppContext, args: NavArgs): Screen {
-  const ended = args.ended;
-  const victory = ended?.state.outcome === RunOutcome.Victory;
-  const stats = ended?.state.stats;
-  const unlocked = (ended?.state.earnedUnlocks ?? []).map((id) => {
-    const name = unlockTargetName(ctx.content, ctx.content.unlocks.get(id).targetId);
-    return h('p', { text: t('end.unlocked', { name }) });
-  });
-  ctx.audio.play(victory ? Sfx.Victory : Sfx.Defeat);
-  const el = h(
-    'div',
-    { cls: [Cls.Screen, Cls.End, victory && Cls.EndVictory] },
-    h(
-      'div',
-      { cls: Cls.Panel },
-      h('h1', { text: t(victory ? 'end.victory' : 'end.defeat') }),
-      h('p', { text: t(victory ? 'end.victoryText' : 'end.defeatText') }),
-      h('div', { cls: Cls.Divider }),
-      stats ? h('p', { text: t('end.stats', { won: stats.roundsWon, lost: stats.roundsLost, bosses: stats.bossesKilled, gold: stats.goldEarned }) }) : null,
-      h('p', { cls: Cls.Gold, text: t('end.pearls', { n: ended?.pearls ?? 0 }) }),
-      ...unlocked,
-      stats ? button(t('voyage.title'), () => openVoyage(ctx.content, stats)) : null,
-      ' ',
-      button(t('end.title'), () => ctx.navigate(ScreenId.Title), { primary: true }),
-    ),
-  );
-  ctx.root.append(el);
-  el.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
-  return { dispose: () => el.remove() };
 }
