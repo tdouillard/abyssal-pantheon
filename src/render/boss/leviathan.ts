@@ -1,30 +1,75 @@
-// Leviathan arena: a whale-dragon rises from the abyss, its head enters top-left with a gaping baleen mouth, a ridged back crosses the top and a huge fin sweeps right.
-import { mixHex } from '../../utils/color';
-import { backlight, calmZone, depthHaze, framing, lairGradient, specks } from './backdrop';
+// Leviathan arena: underwater light shafts over the Abyssal Deep; a whale-dragon in profile swims across the top third, its blunt head facing left with a baleen maw, its body trailing right to a fluke, a pectoral fin hanging down the right side.
+import { hazeBox, ditherGradient } from '../hub/kit';
 import { blobsIn, grainLines, polyMaskBox, ribbonMask, ribbonSamples, taper, volumePart, type Hide, type Sample } from './anatomy';
+import { calmZone, specks } from './backdrop';
+import { headEye, headEyeGlow, paintHead, type HeadInk, type HeadSpec } from './head';
 import { rampOf } from './palette';
-import { domePoints, dottedPath, eyeGlowAt, fillMask, frameOf, spotRows, type Frame } from './shapes';
+import { dottedPath, frameOf, spotRows, type Frame } from './shapes';
 import type { ArenaEnv, BossPainter, BossPalette } from './types';
 
-const UPPER_JAW = [[30, 44], [120, 30], [220, 28], [330, 40], [410, 62]] as const;
-const CRANIUM = { x: 120, y: 30, rx: 110, ry: 66 };
-const LOWER_JAW = [[60, 112], [160, 100], [260, 98], [340, 106], [392, 124]] as const;
-const THROAT = [[120, 70], [330, 60], [360, 100], [140, 100]] as const;
-const BODY = [[260, 160], [380, 170], [500, 200], [600, 250], [660, 300]] as const;
-const BELLY = { x: 360, y: 330, rx: 300, ry: 120 };
-const FIN = [[470, 230], [540, 270], [590, 320], [610, 360]] as const;
-const EYE = { x: 176, y: 62, rx: 6, ry: 4 };
-const BALEEN = { from: 80, to: 400, step: 5, minLen: 16, maxLen: 30 };
-const PHOTOPHORE_ROWS = [248, 266, 284, 302] as const;
+type Spine = ReadonlyArray<readonly [number, number]>;
+const SHAFTS: readonly { x: number; width: number; strength: number }[] = [
+  { x: 120, width: 40, strength: 0.5 },
+  { x: 300, width: 60, strength: 0.6 },
+  { x: 480, width: 36, strength: 0.4 },
+];
+const SHAFT_FADE = 260;
+const HEAD: HeadSpec = {
+  x: 330,
+  y: 82,
+  length: 230,
+  height: 90,
+  facing: -1,
+  tilt: 0.05,
+  open: 0.35,
+  horns: [],
+  scale: 0,
+};
+const BODY: Spine = [[300, 100], [390, 106], [480, 98], [570, 84], [630, 74]];
+const BODY_ROOT = 120;
+const BODY_TIP = 58;
+const FLUKE: Spine = [[612, 72], [648, 40], [640, 72], [648, 104]];
+const FIN: Spine = [[520, 110], [548, 170], [580, 230], [598, 290]];
+const FIN_ROOT = 64;
+const FIN_TIP = 12;
+const SPIKE = { every: 9, height: 14 };
+const GROOVES: readonly Spine[] = [
+  [[120, 118], [180, 124], [240, 128]],
+  [[140, 128], [200, 134], [260, 136]],
+  [[160, 138], [220, 142], [280, 144]],
+];
+const FLANK_ROWS = [84, 100, 116] as const;
+const BARNACLE_COUNT = 110;
 const SNOW_COLOURS = ['#7fe6ff', '#3aa9c9', '#d6f6ff'] as const;
 const SNOW_COUNT = 150;
-const SPIKE = { every: 9, height: 12 };
+const BALEEN_TOOTH = '#e8e2c8';
+const LIGHT = { x: 0.2, y: -0.7, z: 0.45 } as const;
 
-function hide(palette: BossPalette, seed: number): Hide {
-  return { ramp: palette.body, rim: palette.rim, outline: palette.outline, seed };
+function hide(palette: BossPalette, seed: number, ramp: readonly string[] = palette.body): Hide {
+  return { ramp, rim: palette.rim, outline: palette.outline, seed, light: LIGHT };
 }
 
-/** Dorsal spikes on the upper edge of a ribbon: each points away from the body, every few samples. */
+function headInk(palette: BossPalette): HeadInk {
+  const ramp = rampOf('#1c2a4a', '#8fe8ff');
+  return { hide: hide(palette, 60, ramp), horn: hide(palette, 61, ramp), mouth: '#020508', tooth: BALEEN_TOOTH, scaleDark: ramp[0] ?? '#000000', scaleLight: ramp[4] ?? '#ffffff' };
+}
+
+/** Light shafts from the surface: dithered columns of pale light that fade with depth. */
+function paintShafts(env: ArenaEnv, F: Frame): void {
+  const { width, height, back: ctx, palette } = env;
+  const tint = palette.halo[2] ?? '#ffffff';
+  hazeBox(ctx, 0, 0, width, height, tint, (x, y) => {
+    const depth = Math.max(0, 1 - y / F.p(0, SHAFT_FADE).y);
+    let level = 0;
+    for (const s of SHAFTS) {
+      const d = Math.abs(x - F.p(s.x, 0).x) / F.r(s.width);
+      level = Math.max(level, s.strength * Math.max(0, 1 - d) * depth);
+    }
+    return level;
+  });
+}
+
+/** Dorsal spikes on a ribbon's upper edge, every few samples, pointing away from the body. */
 function spikes(ctx: ArenaEnv['body'], samples: readonly Sample[], colour: string): void {
   ctx.fillStyle = colour;
   for (let i = 2; i < samples.length - 2; i += SPIKE.every) {
@@ -37,72 +82,65 @@ function spikes(ctx: ArenaEnv['body'], samples: readonly Sample[], colour: strin
     ctx.beginPath();
     ctx.moveTo(s.x + nx * base * 0.9, s.y + ny * base * 0.9);
     ctx.lineTo(s.x + nx * (base + SPIKE.height), s.y + ny * (base + SPIKE.height));
-    ctx.lineTo(s.x + nx * base * 0.9 + ny * 4, s.y + ny * base * 0.9 - nx * 4);
+    ctx.lineTo(s.x - ny * 4, s.y + nx * 4);
     ctx.fill();
   }
 }
 
-function paintHead(env: ArenaEnv, F: Frame): void {
-  const { width, height, body: ctx, palette } = env;
-  const upper = ribbonMask(ribbonSamples(F.path(UPPER_JAW), taper(F.r(92), F.r(40), 0.2)), width, height);
-  volumePart(ctx, upper, hide(palette, 2));
-  const cranium = polyMaskBox(F.path(domePoints(CRANIUM.x, CRANIUM.y, CRANIUM.rx, CRANIUM.ry, 32)), width, height);
-  volumePart(ctx, cranium, hide(palette, 3));
-  const lower = ribbonMask(ribbonSamples(F.path(LOWER_JAW), taper(F.r(46), F.r(18), 0.2)), width, height);
-  volumePart(ctx, lower, hide(palette, 4));
-  fillMask(ctx, polyMaskBox(F.path(THROAT), width, height), '#020508');
-  for (let x = BALEEN.from; x <= BALEEN.to; x += BALEEN.step) {
-    const len = BALEEN.minLen + Math.floor((((x * 37) % 100) / 100) * (BALEEN.maxLen - BALEEN.minLen));
-    fillMask(ctx, polyMaskBox(F.path([[x, 46], [x + 1, 46], [x + 1, 46 + len], [x, 46 + len]]), width, height), palette.body[4] ?? '#ffffff');
-  }
-  const c = F.p(EYE.x, EYE.y);
-  fillMask(ctx, polyMaskBox([{ x: c.x - F.r(EYE.rx), y: c.y - F.r(EYE.ry) }, { x: c.x + F.r(EYE.rx), y: c.y + F.r(EYE.ry) }], width, height), '#020508');
-}
-
-function paintBody(env: ArenaEnv): void {
+function paintBody(env: ArenaEnv, F: Frame): void {
   const { width, height, body: ctx, palette, rng } = env;
-  const F = frameOf(width, height);
-  const back = ribbonSamples(F.path(BODY), taper(F.r(160), F.r(70), 0.3));
-  const backMask = ribbonMask(back, width, height);
-  volumePart(ctx, backMask, hide(palette, 5));
-  spikes(ctx, back, palette.body[4] ?? '#ffffff');
-  const belly = polyMaskBox(F.path(domePoints(BELLY.x, BELLY.y, BELLY.rx, BELLY.ry, 40)), width, height);
-  volumePart(ctx, belly, hide(palette, 6));
-  blobsIn(ctx, belly, rng, 160, [palette.body[4] ?? '#ffffff', palette.body[3] ?? '#ffffff']);
-  const fin = ribbonSamples(F.path(FIN), taper(F.r(110), F.r(16), 0.2));
+  const samples = ribbonSamples(F.path(BODY), taper(F.r(BODY_ROOT), F.r(BODY_TIP), 0.3));
+  const mask = ribbonMask(samples, width, height);
+  volumePart(ctx, mask, { ...hide(palette, 5), roundness: F.r(30) });
+  spikes(ctx, samples, palette.body[4] ?? '#ffffff');
+  blobsIn(ctx, mask, rng, BARNACLE_COUNT, [palette.body[4] ?? '#ffffff', palette.body[3] ?? '#ffffff']);
+  for (const groove of GROOVES) dottedPath(ctx, F.path(groove), palette.body[0] ?? '#000000', 1);
+  volumePart(ctx, polyMaskBox(F.path(FLUKE), width, height), hide(palette, 7));
+  const fin = ribbonSamples(F.path(FIN), taper(F.r(FIN_ROOT), F.r(FIN_TIP), 0.2));
   const finMask = ribbonMask(fin, width, height);
-  volumePart(ctx, finMask, hide(palette, 7));
+  volumePart(ctx, finMask, { ...hide(palette, 6), roundness: F.r(20) });
   grainLines(ctx, finMask, 4, palette.body[4] ?? '#ffffff');
-  paintHead(env, F);
-  dottedPath(ctx, F.path([[200, 128], [300, 140], [420, 152]]), palette.body[0] ?? '#000000', 1);
 }
 
 function paintGlow(env: ArenaEnv): void {
   const { width, height, glow: ctx, palette } = env;
   const F = frameOf(width, height);
-  const c = F.p(EYE.x, EYE.y);
-  eyeGlowAt(ctx, c.x, c.y, F.r(EYE.rx), F.r(EYE.ry), palette.glow, { rx: 1, ry: 1 });
-  const belly = polyMaskBox(F.path(domePoints(BELLY.x, BELLY.y, BELLY.rx, BELLY.ry, 40)), width, height);
-  spotRows(ctx, belly, PHOTOPHORE_ROWS.map((y) => F.p(0, y).y), 8, palette.glow[2] ?? '#ffffff');
+  headEyeGlow(ctx, F, headEye(HEAD), palette.glow);
+  const flank = ribbonMask(ribbonSamples(F.path(BODY), taper(F.r(BODY_ROOT), F.r(BODY_TIP), 0.3)), width, height);
+  spotRows(ctx, flank, FLANK_ROWS.map((y) => F.p(0, y).y), 8, palette.glow[2] ?? '#ffffff');
 }
 
-function paintBack(env: ArenaEnv): void {
+function paintBackdrop(env: ArenaEnv): void {
   const { width, height, back: ctx, palette, rng } = env;
   const F = frameOf(width, height);
-  const surface = F.p(320, -20);
-  lairGradient(ctx, width, height, palette.lair);
-  backlight(ctx, surface.x, surface.y, F.r(330), palette.halo, 1);
+  ditherGradient(ctx, 0, 0, width, height, [
+    [0, palette.halo[1] ?? '#000000'],
+    [0.35, palette.lair[1] ?? '#000000'],
+    [1, palette.lair[0] ?? '#000000'],
+  ]);
+  paintShafts(env, F);
   specks(ctx, width, height, rng, SNOW_COUNT, SNOW_COLOURS);
-  depthHaze(ctx, width, height, palette.haze, height * 0.4, 0.3);
-  framing(ctx, width, height, F.path([[0, 300], [90, 280], [160, 330], [150, 360], [0, 360]]), palette.lair[2] ?? '#000000');
-  framing(ctx, width, height, F.path([[640, 320], [560, 300], [500, 350], [520, 360], [640, 360]]), palette.lair[2] ?? '#000000');
-  calmZone(ctx, width, height, palette.lair[2] ?? '#000000');
+  calmZone(ctx, width, height, palette.lair[0] ?? '#000000');
 }
 
-/** The Abyssal Deep is near-black blue, lit only from the surface; the pale photophores and maw glow stand out. */
+function paintWhale(env: ArenaEnv, F: Frame): void {
+  paintBody(env, F);
+  paintHead(env.body, F, env.width, env.height, HEAD, headInk(env.palette));
+}
+
+/** Cold indigo hide against a near-black abyss, with pale cyan light from above: the glow rows read at once. */
 function tune(palette: BossPalette): BossPalette {
-  return { ...palette, body: rampOf(mixHex('#1C2A4A', '#000000', 0.1), '#8FE8FF'), lair: ['#0a1828', '#060d18', '#020409'], haze: '#0f2a3c' };
+  return {
+    ...palette,
+    body: rampOf('#1c2a4a', '#8fe8ff'),
+    rim: '#d6f6ff',
+    outline: '#050812',
+    lair: ['#0a1828', '#060d18', '#020409'],
+    haze: '#0f2a3c',
+    halo: ['#0f3a52', '#3fb8d8', '#d6f6ff'],
+    glow: ['#1f7a9a', '#8fe8ff', '#f0ffff'],
+  };
 }
 
 /** Leviathan painter: back, body and glow layers for the Abyssal Deep arena. */
-export const leviathan: BossPainter = { back: paintBack, body: paintBody, glow: paintGlow, tune };
+export const leviathan: BossPainter = { back: paintBackdrop, body: (env) => paintWhale(env, frameOf(env.width, env.height)), glow: paintGlow, tune };

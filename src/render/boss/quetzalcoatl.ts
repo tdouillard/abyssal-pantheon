@@ -1,41 +1,62 @@
-// Quetzalcoatl arena: a storm sky with a sunburst behind a long plumed head, a stepped temple on the horizon, a serpent coiling up from the sea, and layered wings framing the board.
+// Quetzalcoatl arena: a storm sky with a sunburst behind a profile serpent head and its feather crest, a stepped temple on the horizon, one S-neck rising from the sea, and wings whose arm-bones sweep to the screen edges with feathers hanging from them.
 import { mixHex } from '../../utils/color';
 import { ditherGlow, ditherGradient, hazeBox } from '../hub/kit';
-import { fogMask, grainLines, polyMaskBox, ribbonMask, ribbonSamples, scales, taper, volumePart, type Hide } from './anatomy';
+import { fogMask, grainLines, ribbonMask, ribbonSamples, scales, taper, volumePart, type Hide, type Sample } from './anatomy';
 import { billow, calmZone, silhouette, specks } from './backdrop';
-import { eyeGlow, eyeSocket, type Eye } from './eyes';
+import { headEye, headEyeGlow, paintHead, type HeadInk, type HeadSpec } from './head';
 import { rampOf } from './palette';
 import { paintSea } from './sea';
-import { domePoints, dottedPath, frameOf, polyGlow, type Frame } from './shapes';
+import { dottedPath, frameOf, polyGlow, type Frame } from './shapes';
 import type { ArenaEnv, BossPainter, BossPalette } from './types';
 
 type Spine = ReadonlyArray<readonly [number, number]>;
 const HORIZON = 150;
-const SUN = { x: 316, y: 96 };
+const SUN = { x: 400, y: 92 };
 const TEMPLE: ReadonlyArray<Spine> = [
-  [[246, 150], [394, 150], [394, 128], [246, 128]],
-  [[264, 128], [376, 128], [376, 108], [264, 108]],
-  [[290, 108], [350, 108], [350, 88], [290, 88]],
+  [[180, 150], [460, 150], [460, 134], [180, 134]],
+  [[212, 134], [428, 134], [428, 116], [212, 116]],
+  [[244, 116], [396, 116], [396, 98], [244, 98]],
+  [[276, 98], [364, 98], [364, 80], [276, 80]],
 ];
-const DOORWAY: Spine = [[312, 150], [326, 150], [326, 124], [312, 124]];
-const SERPENT_FAR: Spine = [[226, 200], [200, 170], [214, 136], [262, 116], [300, 110]];
-const SERPENT_FAR_R: Spine = [[414, 200], [440, 170], [426, 136], [378, 116], [340, 110]];
-const HEAD = { x: 316, y: 84, rx: 56, ry: 38 };
-const SNOUT: Spine = [[290, 88], [246, 90], [208, 96], [176, 106]];
-const BEAK: Spine = [[284, 110], [240, 116], [204, 124], [186, 136]];
-const EYES: readonly Eye[] = [
-  { x: 296, y: 82, rx: 9, ry: 6, slit: true },
-  { x: 334, y: 80, rx: 9, ry: 6, slit: true },
-];
+const DOORWAY: Spine = [[310, 150], [328, 150], [328, 122], [310, 122]];
+const SUNRAYS = 28;
+const RAY_STEPS = 24;
+const RAY_NEAR = 40;
+const RAY_FAR = 300;
+const CREST = { count: 11, near: 14, long: 130 };
+const FAN_HUES = ['#1f9a7a', '#2fd6d0', '#d9a441'] as const;
+/** One clean S-neck from the sea at centre-right up into the back of the skull. */
+const NECK: Spine = [[372, 250], [342, 205], [378, 165], [372, 128], [396, 104]];
+const NECK_ROOT = 40;
+const NECK_TIP = 50;
+const SUBMERGE = 0.6;
+const HEAD: HeadSpec = {
+  x: 400,
+  y: 92,
+  length: 200,
+  height: 70,
+  facing: -1,
+  tilt: 0.1,
+  open: 0.45,
+  horns: [{ at: 0.3, length: 0.3, lift: 0.3, root: 0.2 }],
+  scale: 0,
+};
+/** Each wing: an arm-bone from the shoulder through the elbow and wrist to the edge, and three feather rows hanging from it. */
+const WING_BONE: Spine = [[350, 150], [280, 116], [196, 80], [112, 52], [28, 26]];
+const WING_BONE_ROOT = 12;
+const WING_BONE_TIP = 4;
+const FEATHER_ROWS = [
+  { from: 0.15, to: 0.45, length: 44, hue: 0 },
+  { from: 0.4, to: 0.75, length: 74, hue: 1 },
+  { from: 0.7, to: 1, length: 104, hue: 2 },
+] as const;
+const FEATHER_ROOT = 17;
+const FEATHER_TIP = 4;
+const FEATHERS_PER_ROW = 10;
+const FEATHER_DIR = { x: -0.45, y: 1 } as const;
 const BOLTS: readonly Spine[] = [
   [[120, 0], [100, 50], [130, 90], [96, 140], [120, 190], [70, 260]],
   [[530, 0], [556, 56], [520, 110], [560, 160], [536, 220], [580, 280]],
-];
-const FAN = { count: 13, near: 24, long: 150 };
-const FAN_HUES = ['#1f9a7a', '#2fd6d0', '#d9a441'] as const;
-const WING_ROWS = [
-  { shoulder: [40, 250] as const, reach: 110, feathers: 7, root: 30, tip: 4, far: true },
-  { shoulder: [40, 250] as const, reach: 140, feathers: 7, root: 26, tip: 3, far: false },
 ];
 const LIGHT = { x: 0.2, y: -0.8, z: 0.35 } as const;
 
@@ -43,97 +64,116 @@ function hide(palette: BossPalette, seed: number, ramp: readonly string[] = pale
   return { ramp, rim: palette.rim, outline: palette.outline, seed, light: LIGHT };
 }
 
-/** The temple on the horizon: stepped tiers in cold haze, with a warm doorway. */
+function jade(palette: BossPalette): readonly string[] {
+  return rampOf('#1f7a62', palette.rim);
+}
+
+/** The head's ink: jade scales, a gold serrated beak, and a dark mouth. */
+function headInk(palette: BossPalette): HeadInk {
+  const ramp = jade(palette);
+  return {
+    hide: hide(palette, 90, ramp),
+    horn: hide(palette, 91, rampOf('#7a5a20', '#ffd27a')),
+    mouth: '#06141a',
+    tooth: '#f0d89a',
+    scaleDark: ramp[0] ?? '#000000',
+    scaleLight: ramp[5] ?? '#ffffff',
+  };
+}
+
+/** Fine dotted sun rays in the back layer, so the sunburst reads as light rather than solid wedges. */
+function paintSunburst(env: ArenaEnv, F: Frame): void {
+  const { back: ctx, palette } = env;
+  for (let i = 0; i < SUNRAYS; i++) {
+    const a = (i / SUNRAYS) * Math.PI * 2;
+    const ray = Array.from({ length: RAY_STEPS }, (_, k) => {
+      const d = RAY_NEAR + ((RAY_FAR - RAY_NEAR) * k) / (RAY_STEPS - 1);
+      return [SUN.x + Math.cos(a) * d, SUN.y + Math.sin(a) * d] as const;
+    });
+    dottedPath(ctx, F.path(ray), palette.halo[0] ?? '#000000', 2);
+  }
+}
+
+/** The temple on the horizon: stepped tiers in near-black, with a warm doorway. */
 function paintTemple(env: ArenaEnv, F: Frame): void {
   const { width, height, back: ctx, palette } = env;
-  const stone = mixHex(palette.haze, '#8fb8e0', 0.3);
+  const stone = mixHex(palette.lair[0] ?? '#000000', '#000000', 0.2);
   for (const tier of TEMPLE) silhouette(ctx, width, height, F.path(tier), stone);
   silhouette(ctx, width, height, F.path(DOORWAY), mixHex(palette.glow[1] ?? '#000000', '#ffd27a', 0.4));
 }
 
-function paintSunburst(env: ArenaEnv, F: Frame): void {
-  const { back: ctx, width, height, palette } = env;
-  const c = F.p(SUN.x, SUN.y);
-  for (let i = 0; i < FAN.count * 2; i++) {
-    const a = (i / (FAN.count * 2)) * Math.PI * 2;
-    const spread = Math.PI / 52;
-    const far = F.r(260);
-    silhouette(ctx, width, height, [c, { x: c.x + Math.cos(a - spread) * far, y: c.y + Math.sin(a - spread) * far }, { x: c.x + Math.cos(a + spread) * far, y: c.y + Math.sin(a + spread) * far }], palette.halo[1] ?? '#000000');
+/** The feather crest: tapered plumes radiating from the back of the skull, drawn before the head so the skull overlaps their roots. */
+function paintCrest(env: ArenaEnv, F: Frame): void {
+  const { width, height, body: ctx, palette } = env;
+  for (let i = 0; i < CREST.count; i++) {
+    const a = Math.PI * (-0.95 + (0.9 * i) / (CREST.count - 1));
+    const len = CREST.long - 14 * Math.abs(Math.cos(a)) + (i % 2) * 10;
+    const root = [SUN.x + Math.cos(a) * CREST.near, SUN.y + Math.sin(a) * CREST.near] as const;
+    const tip = [SUN.x + Math.cos(a) * len, SUN.y + Math.sin(a) * len] as const;
+    const spine = F.path([root, [(root[0] + tip[0]) / 2, (root[1] + tip[1]) / 2], tip]);
+    const ramp = rampOf(FAN_HUES[i % FAN_HUES.length] ?? palette.rim, palette.rim);
+    const mask = ribbonMask(ribbonSamples(spine, taper(F.r(12), F.r(2), 0.3)), width, height);
+    volumePart(ctx, mask, { ...hide(palette, 60 + i, ramp), roundness: F.r(4) });
+    grainLines(ctx, mask, 3, ramp[5] ?? '#ffffff');
+    polyGlow(ctx, spine, ramp[0] ?? '#000000', 1);
   }
 }
 
-/** One feather of the sun-fan: a tapered ribbon with a shaft line and barbs, in a jade, turquoise or gold ramp. */
-function fanFeather(env: ArenaEnv, F: Frame, index: number): void {
+/** The neck: a thick feather-scaled S-ribbon from the sea into the back of the skull. */
+function paintNeck(env: ArenaEnv, F: Frame): void {
   const { width, height, body: ctx, palette } = env;
-  const a = Math.PI * (-0.95 + (0.9 * index) / (FAN.count - 1));
-  const len = FAN.long - 20 * Math.abs(Math.cos(a)) + (index % 2) * 12;
-  const root = [SUN.x + Math.cos(a) * FAN.near, SUN.y + Math.sin(a) * FAN.near] as const;
-  const tip = [SUN.x + Math.cos(a) * len, SUN.y + Math.sin(a) * len] as const;
-  const spine = F.path([root, [(root[0] + tip[0]) / 2, (root[1] + tip[1]) / 2], tip]);
-  const samples = ribbonSamples(spine, taper(F.r(12), F.r(2), 0.3));
-  const mask = ribbonMask(samples, width, height);
-  const ramp = rampOf(FAN_HUES[index % FAN_HUES.length] ?? palette.rim, palette.rim);
-  volumePart(ctx, mask, { ...hide(palette, 60 + index, ramp), roundness: F.r(4) });
-  grainLines(ctx, mask, 3, ramp[5] ?? '#ffffff');
-  polyGlow(ctx, spine, ramp[0] ?? '#000000', 1);
+  const ramp = jade(palette);
+  const mask = ribbonMask(ribbonSamples(F.path(NECK), taper(F.r(NECK_ROOT), F.r(NECK_TIP), 0.3)), width, height);
+  volumePart(ctx, mask, { ...hide(palette, 70, ramp), roundness: F.r(20) });
+  scales(ctx, mask, 5, ramp[0] ?? '#000000', ramp[5] ?? '#ffffff');
 }
 
-/** Wings: rows of tapered feathers from a shoulder fanning up and out, framing the board's left and right edges. */
+/** Where the feathers of one row hang from the arm-bone: a point on the bone, at the row's place along it. */
+function bonePoint(samples: readonly Sample[], u: number): Sample | undefined {
+  return samples[Math.min(samples.length - 1, Math.floor(u * (samples.length - 1)))];
+}
+
+/** One wing: the arm-bone, then three rows of overlapping feathers hanging down and outward from it, long at the wrist and short at the shoulder. */
 function paintWing(env: ArenaEnv, F: Frame, side: 1 | -1): void {
   const { width, height, body: ctx, palette } = env;
-  WING_ROWS.forEach((row, r) => {
-    for (let f = 0; f < row.feathers; f++) {
-      const a = Math.PI * (-0.75 + (0.4 * f) / (row.feathers - 1));
-      const sx = side === 1 ? 640 - row.shoulder[0] : row.shoulder[0];
-      const tip = [sx + side * Math.cos(a) * row.reach, row.shoulder[1] + Math.sin(a) * row.reach] as const;
-      const spine = F.path([[sx, row.shoulder[1]], [(sx + tip[0]) / 2, (row.shoulder[1] + tip[1]) / 2 - 6], tip]);
-      const samples = ribbonSamples(spine, taper(F.r(row.root), F.r(row.tip), 0.2));
-      const mask = ribbonMask(samples, width, height);
-      const ramp = rampOf(FAN_HUES[(f + r) % FAN_HUES.length] ?? palette.rim, palette.rim);
-      volumePart(ctx, mask, hide(palette, 80 + r * 10 + f, ramp));
+  const spine = side === 1 ? WING_BONE.map(([x, y]) => [640 - x, y] as const) : WING_BONE;
+  const bone = ribbonSamples(F.path(spine), taper(F.r(WING_BONE_ROOT), F.r(WING_BONE_TIP), 0.2));
+  volumePart(ctx, ribbonMask(bone, width, height), hide(palette, 100 + side, rampOf('#c8c0a0', palette.rim)));
+  FEATHER_ROWS.forEach((row, r) => {
+    const ramp = rampOf(FAN_HUES[row.hue] ?? palette.rim, palette.rim);
+    for (let f = 0; f < FEATHERS_PER_ROW; f++) {
+      const u = row.from + ((row.to - row.from) * f) / (FEATHERS_PER_ROW - 1);
+      const p = bonePoint(bone, u);
+      if (!p) continue;
+      const dirX = side * FEATHER_DIR.x;
+      const len = F.r(row.length) * (0.85 + 0.15 * Math.sin(f * 1.7));
+      const tipX = p.x + dirX * len * 0.4;
+      const tipY = p.y + FEATHER_DIR.y * len;
+      const feather = [{ x: p.x, y: p.y }, { x: (p.x + tipX) / 2 + dirX * 6, y: (p.y + tipY) / 2 }, { x: tipX, y: tipY }];
+      const mask = ribbonMask(ribbonSamples(feather, taper(F.r(FEATHER_ROOT), F.r(FEATHER_TIP), 0.2)), width, height);
+      volumePart(ctx, mask, hide(palette, 110 + side * 30 + r * 8 + f, ramp));
       grainLines(ctx, mask, 3, ramp[5] ?? '#ffffff');
-      if (row.far) fogMask(ctx, mask, palette.haze, 0.3);
+      if (r === 0) fogMask(ctx, mask, palette.haze, 0.3);
     }
   });
 }
 
-function paintSerpentFar(env: ArenaEnv, F: Frame): void {
-  const { width, height, body: ctx, palette } = env;
-  for (const spine of [SERPENT_FAR, SERPENT_FAR_R]) {
-    const samples = ribbonSamples(F.path(spine), taper(F.r(46), F.r(30), 0.3));
-    const mask = ribbonMask(samples, width, height);
-    const jade = rampOf('#1f7a62', palette.rim);
-    volumePart(ctx, mask, hide(palette, 40, jade));
-    scales(ctx, mask, 5, jade[0] ?? '#000000', jade[4] ?? '#ffffff');
-    fogMask(ctx, mask, palette.haze, 0.35);
-  }
-}
-
-function paintHead(env: ArenaEnv, F: Frame): void {
-  const { width, height, body: ctx, palette } = env;
-  const jade = rampOf('#1f7a62', palette.rim);
-  volumePart(ctx, polyMaskBox(F.path(domePoints(HEAD.x, HEAD.y, HEAD.rx, HEAD.ry, 32)), width, height), hide(palette, 90, jade));
-  volumePart(ctx, ribbonMask(ribbonSamples(F.path(SNOUT), taper(F.r(40), F.r(14), 0.2)), width, height), hide(palette, 91, jade));
-  volumePart(ctx, ribbonMask(ribbonSamples(F.path(BEAK), taper(F.r(18), F.r(4), 0.2)), width, height), hide(palette, 92, jade));
-  for (const eye of EYES) eyeSocket(ctx, width, height, F, eye, '#021418');
-}
-
 function paintBody(env: ArenaEnv): void {
   const F = frameOf(env.width, env.height);
-  paintSunburst(env, F);
-  for (let i = 0; i < FAN.count; i++) fanFeather(env, F, i);
-  paintSerpentFar(env, F);
+  paintCrest(env, F);
   paintWing(env, F, -1);
   paintWing(env, F, 1);
-  paintHead(env, F);
+  paintNeck(env, F);
+  paintHead(env.body, F, env.width, env.height, HEAD, headInk(env.palette));
+  const top = F.p(0, HORIZON).y;
+  hazeBox(env.body, 0, Math.floor(top), env.width, env.height - Math.floor(top), env.palette.haze, (_x, y) => Math.min(SUBMERGE, ((y - top) / F.r(60)) * SUBMERGE));
 }
 
 function paintGlow(env: ArenaEnv): void {
   const { glow: ctx, palette } = env;
   const F = frameOf(env.width, env.height);
-  for (const eye of EYES) eyeGlow(ctx, F, eye, palette.glow);
+  headEyeGlow(ctx, F, headEye(HEAD), palette.glow);
   for (const bolt of BOLTS) polyGlow(ctx, F.path(bolt), palette.glow[2] ?? '#ffffff', 1);
-  dottedPath(ctx, F.path([[SUN.x, SUN.y - 20], [SUN.x, 0]]), palette.glow[1] ?? '#ffffff', 4);
 }
 
 function back(env: ArenaEnv): void {
@@ -148,16 +188,17 @@ function back(env: ArenaEnv): void {
   const sun = F.p(SUN.x, SUN.y);
   ditherGlow(ctx, sun.x, sun.y, F.r(230), palette.halo, 0.9);
   ditherGlow(ctx, sun.x, sun.y, F.r(70), palette.halo, 1);
+  paintSunburst(env, F);
   billow(ctx, width, height, F.p(80, 50).x, F.p(80, 50).y, F.r(120), F.r(40), 9, palette.lair[1] ?? '#000000');
   billow(ctx, width, height, F.p(580, 60).x, F.p(580, 60).y, F.r(110), F.r(36), 10, palette.lair[1] ?? '#000000');
   specks(ctx, width, top, rng, 40, [palette.glow[2] ?? '#ffffff']);
   paintTemple(env, F);
-  paintSea(ctx, width, height, F, { horizon: HORIZON, stops: [palette.haze, palette.lair[1] ?? '#000000', palette.lair[0] ?? '#000000', palette.lair[0] ?? '#000000'], glitter: palette.glow[1] ?? '#ffffff', lightX: SUN.x }, rng);
+  paintSea(ctx, width, height, F, { horizon: HORIZON, stops: [palette.haze, palette.lair[1] ?? '#000000', palette.lair[0] ?? '#000000', palette.lair[0] ?? '#000000'], glitter: palette.glow[1] ?? '#ffffff', lightX: 320 }, rng);
   hazeBox(ctx, 0, 0, width, height, palette.haze, (_x, y) => (y > top ? 0.1 : 0));
   calmZone(ctx, width, height, palette.lair[0] ?? '#000000');
 }
 
-/** The storm sky is deep violet: the turquoise plumage and gold fan stand apart from it. */
+/** The storm sky is deep violet: the turquoise plumage and gold crest stand apart from it. */
 function tune(palette: BossPalette): BossPalette {
   return { ...palette, lair: ['#2a1c5c', '#150c30', '#070413'], haze: '#24406e', halo: ['#2a4a7a', '#5fd8e8', '#fff0b0'], glow: ['#3a8ab0', '#8ff0ff', '#ffffff'] };
 }

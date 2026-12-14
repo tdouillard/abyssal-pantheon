@@ -9,6 +9,8 @@ export const ReactionKind = {
   Spin: 'spin',
   Glint: 'glint',
   Pulse: 'pulse',
+  Ring: 'ring',
+  Burst: 'burst',
 } as const;
 export type ReactionKind = (typeof ReactionKind)[keyof typeof ReactionKind];
 
@@ -21,6 +23,8 @@ export const REACTION_SECONDS: Readonly<Record<ReactionKind, number>> = {
   spin: 1.2,
   glint: 0.9,
   pulse: 0.7,
+  ring: 1.2,
+  burst: 1,
 };
 
 const BY_ID: Partial<Record<CabinHotspot, ReactionKind>> = {
@@ -29,6 +33,7 @@ const BY_ID: Partial<Record<CabinHotspot, ReactionKind>> = {
   [CabinHotspot.Navigator]: ReactionKind.Wave,
   [CabinHotspot.Diver]: ReactionKind.Wave,
   [CabinHotspot.MusicBox]: ReactionKind.Wave,
+  [CabinHotspot.Visitor]: ReactionKind.Wave,
   [CabinHotspot.Cat]: ReactionKind.Stretch,
   [CabinHotspot.Lantern]: ReactionKind.Flare,
   [CabinHotspot.StatueKing]: ReactionKind.Flare,
@@ -37,6 +42,8 @@ const BY_ID: Partial<Record<CabinHotspot, ReactionKind>> = {
   [CabinHotspot.Titan]: ReactionKind.Open,
   [CabinHotspot.Compass]: ReactionKind.Spin,
   [CabinHotspot.Bottle]: ReactionKind.Glint,
+  [CabinHotspot.Bell]: ReactionKind.Ring,
+  [CabinHotspot.Campfire]: ReactionKind.Burst,
 };
 
 /** The reaction a hotspot plays on react(). */

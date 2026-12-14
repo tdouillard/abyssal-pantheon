@@ -1,145 +1,217 @@
-// Scylla arena: sea-cliffs frame the Strait of Teeth, a gaunt sea-hag with kelp hair rises over six eel-hound necks, and a whirlpool turns below.
+// Scylla arena: volumetric sea-cliffs with cracks and ledges frame the strait; a gaunt hag, rim-lit by the sun, rises from the water with bent arms gripping the cliff tops; six finned eel-hound necks rise from the sea, each ending in a profile head.
 import { mixHex } from '../../utils/color';
-import { backlight, calmZone, depthHaze, lairGradient, silhouette } from './backdrop';
-import { polyMaskBox, ribbonMask, ribbonSamples, scales, taper, volumePart, type Hide } from './anatomy';
+import { ditherGlow, ditherGradient, hazeBox } from '../hub/kit';
+import { blobsIn, polyMaskBox, ribbonMask, ribbonSamples, taper, volumePart, type Hide, type Sample } from './anatomy';
+import { calmZone, silhouette } from './backdrop';
+import { eyeGlow, type Eye } from './eyes';
+import { headEye, headEyeGlow, paintHead, type HeadInk, type HeadSpec } from './head';
 import { rampOf } from './palette';
-import { domePoints, dottedPath, eyeGlowAt, frameOf, type Frame } from './shapes';
+import { paintSea } from './sea';
+import { domePoints, dottedPath, frameOf, polyGlow, type Frame } from './shapes';
 import type { ArenaEnv, BossPainter, BossPalette } from './types';
 
+type Spine = ReadonlyArray<readonly [number, number]>;
 const DESIGN_W = 640;
-const CLIFF_LEFT = [[0, 0], [176, 0], [190, 70], [160, 140], [196, 220], [170, 290], [120, 360], [0, 360]] as const;
-const LEDGE_NESTS = [[60, 120], [120, 210], [40, 300], [150, 280]] as const;
-const WHIRL = { x: 320, y: 300, rings: 9, rx: 26, ry: 8, step: 12 };
-const TORSO = { x: 320, y: 108, rx: 52, ry: 62 };
-const HEAD = { x: 320, y: 36, rx: 26, ry: 30 };
-const TORSO_SPINE = [[320, 170], [318, 120], [320, 70]] as const;
-const ARMS = [
-  [[300, 86], [240, 120], [196, 176], [170, 240]],
-  [[340, 86], [400, 120], [444, 176], [470, 240]],
-] as const;
-const HAIR = [
-  [[300, 30], [268, 40], [230, 80], [214, 140]],
-  [[306, 26], [290, 40], [262, 96], [252, 170]],
-  [[314, 24], [316, 60], [300, 120], [298, 190]],
-  [[326, 24], [340, 60], [358, 120], [366, 190]],
-  [[334, 26], [356, 44], [390, 90], [412, 160]],
-  [[340, 30], [374, 40], [410, 80], [436, 140]],
-] as const;
-const SKULLS = [[300, 136], [320, 142], [340, 136], [310, 152], [330, 152]] as const;
-const NECKS = [
-  [[300, 170], [250, 150], [200, 116], [154, 90]],
-  [[296, 180], [232, 196], [170, 214], [96, 186]],
-  [[304, 186], [250, 244], [196, 300], [150, 344]],
-] as const;
-const NECK = { root: 30, tip: 10 } as const;
-const JAW_LENGTH = 22;
-const JAW_SPREAD = 9;
-const CLIFF_LIGHT = { x: 0.3, y: -0.9, z: 0.4 } as const;
-const EYES = [{ x: 310, y: 34 }, { x: 330, y: 34 }] as const;
-const EYE = { rx: 4, ry: 3, pupil: 1 };
+const HORIZON = 150;
+const CLIFF: Spine = [[0, 0], [176, 0], [190, 70], [160, 140], [196, 220], [170, 290], [120, 360], [0, 360]];
+const CRACKS: ReadonlyArray<Spine> = [
+  [[60, 40], [70, 90], [56, 130], [72, 170]],
+  [[110, 200], [120, 250], [104, 290]],
+  [[30, 230], [40, 280]],
+];
+const LEDGES: ReadonlyArray<Spine> = [
+  [[0, 118], [90, 122], [120, 118], [0, 116]],
+  [[0, 262], [80, 266], [60, 262]],
+];
+const NESTS: ReadonlyArray<readonly [number, number]> = [[60, 120], [120, 206], [40, 296], [150, 270]];
+const WHIRL = { x: 320, y: 232, rings: 8, rx: 30, ry: 8, step: 14, squash: 0.3 };
+/** The hag: a dark silhouette, lit only on the edges facing the sun behind her. */
+const HAG_LIGHT = { x: 0, y: -1, z: -0.3 } as const;
+const HAG_RIM = '#ffd27a';
+const LIGHT = { x: 0.3, y: -0.9, z: 0.4 } as const;
+const TORSO: Spine = [[320, 166], [318, 120], [320, 86]];
+const SHOULDERS: Spine = [[268, 90], [320, 80], [372, 90]];
+const RIBS = [112, 126, 140] as const;
+const HEAD = { x: 320, y: 50, rx: 19, ry: 23 };
+/** Hair from a parting at the top centre, falling over the sides of the head. */
+const HAIR: readonly Spine[] = [
+  [[318, 26], [296, 50], [286, 96], [290, 150]],
+  [[322, 26], [344, 50], [354, 96], [350, 150]],
+];
+const ARMS: readonly Spine[] = [
+  [[292, 92], [246, 118], [204, 100], [180, 58]],
+  [[348, 92], [394, 118], [436, 100], [460, 58]],
+];
+const CLAWS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [[180, 58], [168, 46], [176, 44]],
+  [[460, 58], [472, 46], [464, 44]],
+];
+const EYES: readonly Eye[] = [
+  { x: 310, y: 56, rx: 5, ry: 3.5, slit: true },
+  { x: 330, y: 56, rx: 5, ry: 3.5, slit: true },
+];
+const NECK_ROOT = 22;
+const NECK_TIP = 9;
+const NECKS: readonly Spine[] = [
+  [[250, 168], [222, 146], [200, 112], [172, 92], [146, 82]],
+  [[236, 176], [196, 170], [158, 156], [122, 140], [92, 132]],
+  [[200, 190], [162, 208], [124, 222], [96, 232], [70, 238]],
+];
+const FIN = { every: 6, height: 9 };
+const HEAD_ORIGIN = 6;
+const SUBMERGE = 0.6;
 
-function mirrored(points: ReadonlyArray<readonly [number, number]>): Array<readonly [number, number]> {
-  return points.map(([x, y]) => [DESIGN_W - x, y] as const);
+function mirror(spine: Spine): Spine {
+  return spine.map(([x, y]) => [DESIGN_W - x, y] as const);
 }
 
-function hide(palette: BossPalette, seed: number): Hide {
-  return { ramp: palette.body, rim: palette.rim, outline: palette.outline, seed };
+function hide(ramp: readonly string[], palette: BossPalette, seed: number, light: Hide['light'] = LIGHT): Hide {
+  return { ramp, rim: palette.rim, outline: ramp[0] ?? '#000000', seed, light };
 }
 
-/** An eel-hound head continuing a neck's last direction: a tapered snout spine from the tip (design coordinates). */
-function headSpine(path: ReadonlyArray<readonly [number, number]>): Array<readonly [number, number]> {
-  const last = path[path.length - 1] ?? [0, 0];
-  const prev = path[path.length - 2] ?? last;
-  const len = Math.hypot(last[0] - prev[0], last[1] - prev[1]) || 1;
-  const ux = (last[0] - prev[0]) / len;
-  const uy = (last[1] - prev[1]) / len;
-  return [[last[0] - ux * 6, last[1] - uy * 6], [last[0] + ux * JAW_LENGTH, last[1] + uy * JAW_LENGTH]];
-}
-
-/** A fang: a small white triangle on the snout's side, spaced along it. */
-function teeth(path: ReadonlyArray<readonly [number, number]>, i: number): Array<readonly [number, number]> {
-  const last = path[path.length - 1] ?? [0, 0];
-  const prev = path[path.length - 2] ?? last;
-  const len = Math.hypot(last[0] - prev[0], last[1] - prev[1]) || 1;
-  const ux = (last[0] - prev[0]) / len;
-  const uy = (last[1] - prev[1]) / len;
-  const along = last[0] + ux * (4 + i * 6);
-  const across = last[1] + uy * (4 + i * 6);
-  return [[along, across + 4], [along + 3, across + 4], [along + 1.5, across - 1]];
-}
-
+/** Cliffs: volumetric rock with cracks, ledges with nests, and tonal patches so the faces don't read as flat slabs. */
 function paintCliffs(env: ArenaEnv, F: Frame): void {
-  const { width, height, back: ctx, palette } = env;
-  const rock = mixHex(palette.lair[1] ?? '#000000', palette.haze, 0.35);
-  for (const side of [CLIFF_LEFT, mirrored(CLIFF_LEFT)]) {
+  const { width, height, back: ctx, palette, rng } = env;
+  const rock = rampOf(mixHex(palette.haze, '#4a7a80', 0.5), palette.rim);
+  for (const side of [CLIFF, mirror(CLIFF)]) {
     const mask = polyMaskBox(F.path(side), width, height);
-    volumePart(ctx, mask, { ramp: rampOf(rock, palette.rim), rim: palette.rim, outline: palette.lair[2] ?? '#000000', seed: 40, roundness: F.r(30), light: CLIFF_LIGHT });
-    for (let y = 40; y < 360; y += 34) silhouette(ctx, width, height, F.path([[0, y], [200, y + 6], [200, y + 8], [0, y + 2]]), palette.lair[2] ?? '#000000');
+    volumePart(ctx, mask, { ...hide(rock, palette, 40), roundness: F.r(30) });
+    blobsIn(ctx, mask, rng, 260, [rock[0] ?? '#000000', rock[4] ?? '#ffffff']);
   }
-  for (const nest of LEDGE_NESTS) silhouette(ctx, width, height, F.path(domePoints(nest[0], nest[1], 9, 4, 14)), palette.lair[2] ?? '#000000');
+  for (const crack of CRACKS) polyGlow(ctx, F.path(crack), rock[0] ?? '#000000', 2);
+  for (const ledge of LEDGES) silhouette(ctx, width, height, F.path(ledge), rock[3] ?? '#ffffff');
+  for (const nest of NESTS) silhouette(ctx, width, height, F.path(domePoints(nest[0], nest[1], 9, 4, 14)), palette.lair[0] ?? '#000000');
 }
 
-function whirlpool(env: ArenaEnv, F: Frame): void {
+function paintWhirl(env: ArenaEnv, F: Frame): void {
   for (let ring = 1; ring <= WHIRL.rings; ring++) {
     const rx = WHIRL.rx + ring * WHIRL.step;
-    const ry = WHIRL.ry + ring * WHIRL.step * 0.3;
-    const points = Array.from({ length: 80 }, (_, i) => {
-      const a = (i / 80) * Math.PI * 2;
+    const ry = WHIRL.ry + ring * WHIRL.step * WHIRL.squash;
+    const points = Array.from({ length: 96 }, (_, i) => {
+      const a = (i / 96) * Math.PI * 2;
       return [WHIRL.x + Math.cos(a) * rx, WHIRL.y + Math.sin(a) * ry] as const;
     });
-    dottedPath(env.back, F.path(points), env.palette.halo[0] ?? '#000000', 1);
+    dottedPath(env.back, F.path(points), env.palette.halo[0] ?? '#000000', 2);
   }
 }
 
-function paintBackdrop(env: ArenaEnv): void {
-  const { width, height, back: ctx, palette } = env;
-  const F = frameOf(width, height);
-  const top = F.p(320, 40);
-  lairGradient(ctx, width, height, palette.lair);
-  backlight(ctx, top.x, top.y, F.r(220), palette.halo, 1);
-  whirlpool(env, F);
-  paintCliffs(env, F);
-  depthHaze(ctx, width, height, palette.haze, height * 0.5, 0.3);
-  calmZone(ctx, width, height, palette.lair[2] ?? '#000000');
+/** The hag: a rim-lit dark silhouette with bony shoulders, a ribcage, bent arms with claws on the cliff tops, and hair over her head. */
+function paintHag(env: ArenaEnv, F: Frame): void {
+  const { width, height, body: ctx, palette } = env;
+  const dark = ['#010304', '#020608', '#03090b', '#050d10', palette.lair[1] ?? '#000000', HAG_RIM];
+  const shade = hide(dark, palette, 3, HAG_LIGHT);
+  volumePart(ctx, ribbonMask(ribbonSamples(F.path(TORSO), taper(F.r(26), F.r(36), 0.2)), width, height), { ...shade, roundness: F.r(10) });
+  volumePart(ctx, ribbonMask(ribbonSamples(F.path(SHOULDERS), taper(F.r(16), F.r(12), 0.2)), width, height), { ...shade, seed: 4 });
+  for (const y of RIBS) dottedPath(ctx, F.path([[292, y], [320, y + 4], [348, y]]), dark[2] ?? '#000000', 1);
+  volumePart(ctx, polyMaskBox(F.path(domePoints(HEAD.x, HEAD.y, HEAD.rx, HEAD.ry, 22)), width, height), { ...shade, seed: 5, roundness: F.r(8) });
+  for (const arm of ARMS) volumePart(ctx, ribbonMask(ribbonSamples(F.path(arm), taper(F.r(10), F.r(4), 0.2)), width, height), { ...shade, seed: 6 });
+  for (const claw of CLAWS) silhouette(ctx, width, height, F.path(claw), HAG_RIM);
+  for (const strand of HAIR) volumePart(ctx, ribbonMask(ribbonSamples(F.path(strand), taper(F.r(20), F.r(6), 0.2)), width, height), { ...shade, seed: 7 });
+}
+
+/** Fins along a neck's upper edge: small dark triangles every few samples, like eel dorsal fins. */
+function fins(ctx: ArenaEnv['body'], samples: readonly Sample[], colour: string): void {
+  ctx.fillStyle = colour;
+  for (let i = 2; i < samples.length - 2; i += FIN.every) {
+    const s = samples[i];
+    if (!s) continue;
+    const sign = s.ny > 0 ? -1 : 1;
+    const nx = s.nx * sign;
+    const ny = s.ny * sign;
+    const base = s.w / 2;
+    ctx.beginPath();
+    ctx.moveTo(s.x + nx * base * 0.8, s.y + ny * base * 0.8);
+    ctx.lineTo(s.x + nx * (base + FIN.height), s.y + ny * (base + FIN.height));
+    ctx.lineTo(s.x - ny * 3, s.y + nx * 3);
+    ctx.fill();
+  }
+}
+
+/** The six eel-hound necks: thick S-ribbons with dorsal fins, each ending in a profile head facing outward. */
+function paintNecks(env: ArenaEnv, F: Frame): void {
+  const { width, height, body: ctx, palette } = env;
+  const ramp = rampOf('#2a5a52', palette.rim);
+  const ink = hound(palette, ramp);
+  NECKS.forEach((spine, i) => {
+    const spec = neckHead(spine, i);
+    for (const side of [0, 1] as const) {
+      const s = side === 0 ? spine : mirror(spine);
+      const head = side === 0 ? spec : mirrorSpec(spec);
+      const samples = ribbonSamples(F.path(s), taper(F.r(NECK_ROOT), F.r(NECK_TIP), 0.2));
+      volumePart(ctx, ribbonMask(samples, width, height), hide(ramp, palette, 60 + i * 2 + side));
+      fins(ctx, samples, ramp[0] ?? '#000000');
+      paintHead(ctx, F, width, height, head, ink);
+    }
+  });
+}
+
+function hound(palette: BossPalette, ramp: readonly string[]): HeadInk {
+  return { hide: hide(ramp, palette, 80), horn: hide(ramp, palette, 81), mouth: '#1a0508', tooth: '#e8f0d0', scaleDark: ramp[0] ?? '#000000', scaleLight: ramp[4] ?? '#ffffff' };
+}
+
+/** The profile head for one neck: placed at its tip, facing outward, snout tilted up for the top neck and down for the low one. */
+function neckHead(spine: Spine, i: number): HeadSpec {
+  const last = spine[spine.length - 1] ?? [0, 0];
+  const tilts = [-0.35, 0.05, 0.3] as const;
+  return { x: last[0] + HEAD_ORIGIN, y: last[1], length: 50, height: 20, facing: -1, tilt: tilts[i] ?? 0, open: 0.75, horns: [], scale: 0 };
+}
+
+function mirrorSpec(spec: HeadSpec): HeadSpec {
+  return { ...spec, x: DESIGN_W - spec.x, facing: 1 };
+}
+
+function submerge(env: ArenaEnv, F: Frame): void {
+  const { width, height, body: ctx, palette } = env;
+  const top = F.p(0, HORIZON).y;
+  hazeBox(ctx, 0, Math.floor(top), width, height - Math.floor(top), palette.lair[1] ?? '#000000', (_x, y) => Math.min(SUBMERGE, ((y - top) / F.r(60)) * SUBMERGE));
 }
 
 function paintBody(env: ArenaEnv): void {
-  const { width, height, body: ctx, palette } = env;
-  const F = frameOf(width, height);
-  const kelp = rampOf('#2f7a3a', palette.rim);
-  const skin = rampOf(mixHex(palette.body[3] ?? '#000000', '#9fd8c0', 0.2), palette.rim);
-  for (const strand of HAIR) {
-    const mask = ribbonMask(ribbonSamples(F.path(strand), taper(F.r(12), F.r(2), 0.2)), width, height);
-    volumePart(ctx, mask, { ramp: kelp, rim: palette.rim, outline: kelp[0] ?? '#000000', seed: 50 });
-  }
-  volumePart(ctx, polyMaskBox(F.path(domePoints(HEAD.x, HEAD.y, HEAD.rx, HEAD.ry, 24)), width, height), hide(palette, 2));
-  const torso = ribbonMask(ribbonSamples(F.path(TORSO_SPINE), taper(F.r(TORSO.rx), F.r(TORSO.rx * 0.6), 0.3)), width, height);
-  volumePart(ctx, torso, { ramp: skin, rim: palette.rim, outline: skin[0] ?? '#000000', seed: 3 });
-  scales(ctx, torso, 6, skin[0] ?? '#000000', skin[5] ?? '#ffffff');
-  for (const arm of ARMS) volumePart(ctx, ribbonMask(ribbonSamples(F.path(arm), taper(F.r(24), F.r(8), 0.2)), width, height), { ramp: skin, rim: palette.rim, outline: skin[0] ?? '#000000', seed: 4 });
-  for (const s of SKULLS) silhouette(ctx, width, height, F.path(domePoints(s[0], s[1], 5, 6, 10)), skin[5] ?? '#ffffff');
-  for (const neck of [...NECKS, ...NECKS.map(mirrored)]) {
-    const mask = ribbonMask(ribbonSamples(F.path(neck), taper(F.r(NECK.root), F.r(NECK.tip), 0.2)), width, height);
-    volumePart(ctx, mask, hide(palette, 9));
-    const head = ribbonMask(ribbonSamples(F.path(headSpine(neck)), taper(F.r(JAW_SPREAD * 2.4), F.r(4), 0.1)), width, height);
-    volumePart(ctx, head, hide(palette, 10));
-    for (let i = 0; i < 3; i++) silhouette(ctx, width, height, F.path(teeth(neck, i)), skin[5] ?? '#ffffff');
-  }
+  const F = frameOf(env.width, env.height);
+  paintHag(env, F);
+  paintNecks(env, F);
+  submerge(env, F);
 }
 
+/** The hag's two pinpoint eyes through her hair, and the eel-hounds' eyes. */
 function paintGlow(env: ArenaEnv): void {
-  const { width, height, glow: ctx, palette } = env;
-  const F = frameOf(width, height);
-  for (const eye of EYES) {
-    const c = F.p(eye.x, eye.y);
-    eyeGlowAt(ctx, c.x, c.y, F.r(EYE.rx), F.r(EYE.ry), palette.glow, { rx: F.r(EYE.pupil), ry: F.r(EYE.ry) });
-  }
+  const { glow: ctx, palette } = env;
+  const F = frameOf(env.width, env.height);
+  for (const eye of EYES) eyeGlow(ctx, F, eye, palette.glow);
+  NECKS.forEach((spine, i) => {
+    const spec = neckHead(spine, i);
+    headEyeGlow(ctx, F, headEye(spec), palette.glow);
+    headEyeGlow(ctx, F, headEye(mirrorSpec(spec)), palette.glow);
+  });
 }
 
-/** Dark teal water: the hag and her necks stand out by their warm rims and green eyes. */
+function back(env: ArenaEnv): void {
+  const { width, height, back: ctx, palette, rng } = env;
+  const F = frameOf(width, height);
+  const top = F.p(0, HORIZON).y;
+  ditherGradient(ctx, 0, 0, width, top + 1, [
+    [0, palette.lair[0] ?? '#000000'],
+    [0.6, palette.haze],
+    [1, palette.lair[1] ?? '#000000'],
+  ]);
+  const hag = F.p(320, 60);
+  ditherGlow(ctx, hag.x, hag.y, F.r(200), palette.halo, 0.9);
+  paintCliffs(env, F);
+  paintSea(ctx, width, height, F, { horizon: HORIZON, stops: [palette.haze, palette.lair[1] ?? '#000000', palette.lair[0] ?? '#000000', palette.lair[0] ?? '#000000'], glitter: palette.halo[2] ?? '#ffffff', lightX: 320 }, rng);
+  paintWhirl(env, F);
+  calmZone(ctx, width, height, palette.lair[0] ?? '#000000');
+}
+
+/** Warm amber against deep teal: the dark hag is rim-lit by the amber sun, and the eel-hounds glow amber in the glow layer. */
 function tune(palette: BossPalette): BossPalette {
-  return { ...palette, lair: ['#0b2a34', '#071a22', '#02080c'], haze: '#14404a' };
+  return {
+    ...palette,
+    lair: ['#0b2a34', '#071a22', '#02080c'],
+    haze: '#14404a',
+    halo: ['#4a2a10', '#c0702a', '#ffc27a'],
+    glow: ['#7a3a00', '#ffb030', '#fff0b0'],
+  };
 }
 
 /** Scylla painter: back, body and glow layers for the Strait of Teeth arena. */
-export const scylla: BossPainter = { back: paintBackdrop, body: paintBody, glow: paintGlow, tune };
+export const scylla: BossPainter = { back, body: paintBody, glow: paintGlow, tune };

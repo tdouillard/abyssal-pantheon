@@ -6,23 +6,34 @@ export const STORY_PLATE = {
   /** Full native height of the world backdrop; the plate shows the band starting at `bandTop`. */
   backdropHeight: 360,
   bandTop: 70,
-  /** Ground line in plate pixels: the speaker's feet and shadow rest here. */
-  groundY: 210,
-  /** Speaker art: whole-number scale of its 24 px art and its left edge (inside the safe area of the left third). */
-  portraitScale: 5,
-  portraitX: 56,
-  /** Head centre as a fraction of the sprite height, for the accent glow. */
-  headY: 0.3,
-  shadowRx: 52,
-  shadowRy: 8,
-  /** Accent glow behind the head: radius in plate pixels, peak weight, and how far it pulls toward the accent. */
-  glowRadius: 72,
+  /**
+   * Speaker cameo: a framed inset in the lower-left with the 24 px art at x2, the plate's own native grid scaled
+   * like everything else. Its frame is `cameoFrame` pixels wide, the art sits `cameoPad` pixels inside the frame.
+   */
+  cameoScale: 2,
+  cameoPad: 8,
+  cameoFrame: 3,
+  /** Left edge: clear of the widest cover crop (about 72 px a side at 1920x1080). */
+  cameoX: 88,
+  cameoBottomGap: 12,
+  /** Accent glow behind the speaker: radius in plate pixels, peak weight, and how far it pulls toward the accent. */
+  glowRadius: 40,
   glowStrength: 0.75,
   glowMix: 0.5,
   /** Vignette: edges pull toward the world's darkest colour, in ordered-dither steps. */
   vignetteStart: 0.95,
   vignetteRange: 0.55,
   vignetteMix: 0.7,
+} as const;
+
+/** Cameo frame and background colours: the UI's brass, ink and outline tokens, mirrored at native pixels. */
+export const CAMEO_COLOURS = {
+  outline: '#1a1008',
+  brassHi: '#e6b65a',
+  brass: '#b8893a',
+  brassDark: '#6e5424',
+  inkHi: '#18242b',
+  ink: '#0d1418',
 } as const;
 
 /** Levels of the ordered dither (the 4x4 Bayer matrix holds 0 to 15). */

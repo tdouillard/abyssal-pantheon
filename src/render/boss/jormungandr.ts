@@ -3,10 +3,10 @@ import { mixHex } from '../../utils/color';
 import { ditherGlow, ditherGradient, hazeBox } from '../hub/kit';
 import { fogMask, polyMaskBox, ribbonMask, ribbonSamples, scales, taper, volumePart, type Hide, type Sample } from './anatomy';
 import { calmZone, specks } from './backdrop';
-import { eyeGlow, eyeSocket, type Eye } from './eyes';
+import { headEye, headEyeGlow, paintHead, type HeadEye, type HeadInk, type HeadSpec } from './head';
 import { rampOf } from './palette';
 import { paintSea } from './sea';
-import { domePoints, dottedPath, fillMask, frameOf, lineGlow, polyMask, type Frame } from './shapes';
+import { frameOf, lineGlow, polyGlow, type Frame } from './shapes';
 import type { ArenaEnv, BossPainter, BossPalette } from './types';
 
 type Spine = ReadonlyArray<readonly [number, number]>;
@@ -15,22 +15,22 @@ const WALL_LEFT: Spine = [[0, 0], [70, 0], [110, 60], [96, 120], [130, 180], [10
 const VEIN_LEFT: Spine = [[30, 30], [70, 90], [50, 160], [96, 210], [70, 280], [100, 340]];
 const COIL_FAR: Spine = [[-10, 240], [40, 120], [150, 40], [320, 22], [490, 40], [600, 120], [650, 240]];
 const COIL_LEFT: Spine = [[40, 372], [18, 300], [52, 236], [100, 196], [116, 150], [92, 118]];
-const NECK: Spine = [[330, 250], [324, 190], [316, 150], [314, 118]];
-const CRANIUM = { x: 316, y: 96, rx: 74, ry: 44 };
-const SNOUT: Spine = [[300, 102], [246, 88], [196, 84], [150, 94]];
-const MOUTH: Spine = [[300, 100], [150, 92], [160, 128], [298, 124]];
-const LOWER_JAW: Spine = [[298, 118], [246, 132], [196, 138], [160, 134]];
-const FANGS_UP: ReadonlyArray<readonly [number, number]> = [[266, 96], [236, 94], [206, 92], [176, 92]];
-const FANGS_DOWN: ReadonlyArray<readonly [number, number]> = [[250, 130], [220, 134], [190, 134]];
-const HORNS: readonly Spine[] = [
-  [[352, 72], [404, 34], [456, 6]],
-  [[344, 60], [392, 40], [436, 36]],
-];
-const BROW: Spine = [[268, 62], [304, 52], [336, 58]];
-const EYES: readonly Eye[] = [
-  { x: 290, y: 96, rx: 15, ry: 9, slit: true },
-  { x: 342, y: 94, rx: 15, ry: 9, slit: true },
-];
+const NECK: Spine = [[500, 260], [510, 190], [486, 130], [446, 104]];
+/** The head rears over the board's top edge in profile, facing left, jaws wide. */
+const HEAD: HeadSpec = {
+  x: 430,
+  y: 96,
+  length: 230,
+  height: 84,
+  facing: -1,
+  tilt: 0.12,
+  open: 0.75,
+  horns: [
+    { at: 0.2, length: 0.55, lift: 0.45, root: 0.34 },
+    { at: 0.08, length: 0.42, lift: 0.2, root: 0.26 },
+  ],
+  scale: 5,
+};
 const LIGHT = { x: 0.15, y: -0.85, z: 0.3 } as const;
 const COIL_ROOT = 42;
 const COIL_TIP = 34;
@@ -59,22 +59,23 @@ function paintCoil(env: ArenaEnv, F: Frame, spine: Spine, seed: number, far: boo
   if (far) fogMask(ctx, mask, palette.haze, 0.45);
 }
 
-function paintHead(env: ArenaEnv, F: Frame): void {
+function paintNeckAndHead(env: ArenaEnv, F: Frame): HeadEye {
   const { width, height, body: ctx, palette } = env;
-  const neck = ribbonMask(ribbonSamples(F.path(NECK), taper(F.r(66), F.r(52), 0.3)), width, height);
+  const neck = ribbonMask(ribbonSamples(F.path(NECK), taper(F.r(76), F.r(62), 0.3)), width, height);
   volumePart(ctx, neck, hide(palette, 7));
   scales(ctx, neck, 5, palette.body[0] ?? '#000000', palette.body[4] ?? '#000000');
-  const cranium = polyMaskBox(F.path(domePoints(CRANIUM.x, CRANIUM.y, CRANIUM.rx, CRANIUM.ry, 32)), width, height);
-  volumePart(ctx, cranium, { ...hide(palette, 8), roundness: F.r(24) });
-  for (const horn of HORNS) volumePart(ctx, ribbonMask(ribbonSamples(F.path(horn), taper(F.r(24), F.r(2), 0.2)), width, height), hide(palette, 9));
-  volumePart(ctx, ribbonMask(ribbonSamples(F.path(BROW), taper(F.r(18), F.r(8), 0.3)), width, height), hide(palette, 10));
-  const snout = ribbonMask(ribbonSamples(F.path(SNOUT), taper(F.r(44), F.r(16), 0.2)), width, height);
-  volumePart(ctx, snout, hide(palette, 11));
-  fillMask(ctx, polyMask(width, height, F.path(MOUTH)), '#030504');
-  volumePart(ctx, ribbonMask(ribbonSamples(F.path(LOWER_JAW), taper(F.r(24), F.r(8), 0.2)), width, height), hide(palette, 12));
-  for (const fang of FANGS_UP) fillMask(ctx, polyMask(width, height, F.path([[fang[0] - 3, fang[1]], [fang[0] + 3, fang[1]], [fang[0], fang[1] + 9]])), palette.body[5] ?? '#ffffff');
-  for (const fang of FANGS_DOWN) fillMask(ctx, polyMask(width, height, F.path([[fang[0] - 3, fang[1]], [fang[0] + 3, fang[1]], [fang[0], fang[1] - 8]])), palette.body[5] ?? '#ffffff');
-  for (const eye of EYES) eyeSocket(ctx, width, height, F, eye, '#020704');
+  return paintHead(ctx, F, width, height, HEAD, headInk(palette));
+}
+
+function headInk(palette: BossPalette): HeadInk {
+  return {
+    hide: hide(palette, 8),
+    horn: hide(palette, 9, rampOf('#3a3a2a', '#e8f0c0')),
+    mouth: '#1a0508',
+    tooth: '#e8f0d0',
+    scaleDark: palette.body[1] ?? '#000000',
+    scaleLight: palette.body[4] ?? '#000000',
+  };
 }
 
 function paintBody(env: ArenaEnv): void {
@@ -82,7 +83,7 @@ function paintBody(env: ArenaEnv): void {
   paintCoil(env, F, COIL_FAR, 20, true);
   paintCoil(env, F, COIL_LEFT, 21, false);
   paintCoil(env, F, mirror(COIL_LEFT), 22, false);
-  paintHead(env, F);
+  paintNeckAndHead(env, F);
   submerge(env, F);
 }
 
@@ -90,7 +91,7 @@ function paintBody(env: ArenaEnv): void {
 function submerge(env: ArenaEnv, F: Frame): void {
   const { width, height, body: ctx, palette } = env;
   const top = F.p(0, HORIZON).y;
-  hazeBox(ctx, 0, Math.floor(top), width, height - Math.floor(top), palette.lair[1] ?? '#000000', () => SUBMERGE);
+  hazeBox(ctx, 0, Math.floor(top), width, height - Math.floor(top), palette.lair[1] ?? '#000000', (_x, y) => Math.min(SUBMERGE, ((y - top) / F.r(60)) * SUBMERGE));
 }
 
 function mirror(spine: Spine): Spine {
@@ -110,9 +111,8 @@ function paintWalls(env: ArenaEnv, F: Frame): void {
 function paintGlow(env: ArenaEnv): void {
   const { glow: ctx, palette } = env;
   const F = frameOf(env.width, env.height);
-  for (const eye of EYES) eyeGlow(ctx, F, eye, palette.glow);
-  for (const vein of [VEIN_LEFT, mirror(VEIN_LEFT)]) dottedPath(ctx, F.path(vein), palette.glow[1] ?? '#000000', 3);
-  for (const fang of FANGS_DOWN) dottedPath(ctx, F.path([[fang[0], fang[1] - 8], [fang[0] - 1, fang[1] + 16], [fang[0] - 3, fang[1] + 30]]), palette.glow[1] ?? '#000000', 2);
+  headEyeGlow(ctx, F, headEye(HEAD), palette.glow);
+  for (const vein of [VEIN_LEFT, mirror(VEIN_LEFT)]) polyGlow(ctx, F.path(vein), palette.glow[1] ?? '#000000', 1);
 }
 
 function back(env: ArenaEnv): void {

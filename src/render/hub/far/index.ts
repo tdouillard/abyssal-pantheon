@@ -3,3 +3,4 @@ export { paintSky } from './sky';
 export { paintClouds } from './clouds';
 export { paintColossi } from './colossi';
 export { drawFarLife } from './life';
+export { drawFarEvents, drawGhostShip } from './ambient';

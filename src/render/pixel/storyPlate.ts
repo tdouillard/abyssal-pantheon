@@ -1,4 +1,4 @@
-// Story scene plate: the world backdrop graded and fogged as in battle, with the speaker standing on the ground line. Cached per world, speaker and accent.
+// Story scene plate: the world backdrop graded and fogged as in battle, with the speaker in a framed cameo. Cached per world, speaker and accent.
 import { LIGHT } from '../../config/backdrop';
 import { STORY_PLATE } from '../../config/storyVignette';
 import type { WorldDef } from '../../core/content/world';
@@ -6,7 +6,7 @@ import { makeCanvas } from '../color';
 import { paintBackdrop } from './backdrop/paintBackdrop';
 import { PORTRAIT_ART } from './portraits';
 import { PORTRAIT_SIZE, paintPortrait, type PortraitArt } from './portraits/paint';
-import { applyFog, applyGrade, glowBehind, groundShadow, rimLight, vignette } from './storyPlatePass';
+import { applyFog, applyGrade, cameoBackground, cameoFrame, glowBehind, rimLight, vignette } from './storyPlatePass';
 
 const cache = new Map<string, string>();
 const ORIGIN = 0;
@@ -40,22 +40,24 @@ function paintPlate(world: WorldDef, speakerId: string, accent: string): HTMLCan
   const { canvas, ctx } = makeCanvas(width, height);
   ctx.drawImage(full, ORIGIN, bandTop, width, height, ORIGIN, ORIGIN, width, height);
   const art = PORTRAIT_ART[speakerId];
-  if (art) standSpeaker(ctx, art, accent, world.palette.base);
+  if (art) drawCameo(ctx, art, accent);
   vignette(ctx, world.palette.base);
   return canvas;
 }
 
-/** The speaker's art on the ground line: accent glow behind the head, a ground shadow, then the sprite with its rim light. */
-function standSpeaker(ctx: CanvasRenderingContext2D, art: PortraitArt, accent: string, shadowColour: string): void {
-  const { portraitScale, portraitX, groundY, headY, glowRadius, shadowRx, shadowRy } = STORY_PLATE;
-  const size = PORTRAIT_SIZE * portraitScale;
-  const cx = portraitX + size / HALF;
-  const top = groundY - size;
-  glowBehind(ctx, cx, top + size * headY, glowRadius, accent);
-  groundShadow(ctx, cx, groundY - 1, shadowRx, shadowRy, shadowColour);
-  const sprite = scaledSprite(art, size);
-  rimLight(sprite.ctx, accent, LIGHT.x > cx);
-  ctx.drawImage(sprite.canvas, portraitX, top);
+/** The speaker in a framed inset in the lower-left: dark dithered ground, accent glow, the art at x2, then the frame. */
+function drawCameo(ctx: CanvasRenderingContext2D, art: PortraitArt, accent: string): void {
+  const { cameoScale, cameoPad, cameoFrame: thickness, cameoX, cameoBottomGap, glowRadius, height } = STORY_PLATE;
+  const art2 = PORTRAIT_SIZE * cameoScale;
+  const size = art2 + cameoPad * HALF;
+  const x = cameoX;
+  const y = height - cameoBottomGap - size;
+  cameoBackground(ctx, x, y, size);
+  glowBehind(ctx, x + size / HALF, y + size / HALF, glowRadius, accent);
+  const sprite = scaledSprite(art, art2);
+  rimLight(sprite.ctx, accent, LIGHT.x > x + size / HALF);
+  ctx.drawImage(sprite.canvas, x + cameoPad, y + cameoPad);
+  cameoFrame(ctx, x, y, size, thickness);
 }
 
 /** The 24 px art scaled by a whole number, nearest-neighbour, on its own canvas. */

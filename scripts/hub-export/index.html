@@ -7,31 +7,93 @@
     <script type="module">
       import { createHubArt } from '../../src/render/hub/hubArt';
       import { HUB_PALETTES } from '../../src/render/hub/palette';
+      import { AMBIENT_POOL, AmbientScheduler } from '../../src/render/hub/ambient';
+      import { hashSeed } from '../../src/utils/rng';
 
       const FRAME_DT = 1 / 60;
+      const STEP = 0.25;
       const SETTLE_FRAMES = 90;
+      const EVENT_LIMIT = 600;
+      const SCHEDULE_STEP = 1 / 30;
       const MOODS = [
         { id: 'dusk', beacons: 1, relics: 2, hull: 1 },
         { id: 'abyss', beacons: 2, relics: 4, hull: 0.6 },
         { id: 'storm', beacons: 3, relics: 6, hull: 0.3 },
       ];
-      const art = createHubArt();
       const out = {};
-      for (const m of MOODS) {
-        art.setMood({ ...m, palette: HUB_PALETTES[m.id] });
-        for (let i = 0; i < SETTLE_FRAMES; i++) art.update(FRAME_DT);
-        out[m.id] = art.canvas.toDataURL('image/png');
+
+      function advance(art, seconds) {
+        for (let left = seconds; left > 1e-9; left -= STEP) art.update(Math.min(STEP, left));
       }
-      art.setMood({ ...MOODS[0], palette: HUB_PALETTES.dusk });
-      art.setHover('cook');
-      art.setAlert('firstMate', true);
-      art.react('titan');
-      art.react('lantern');
-      for (let i = 0; i < 40; i++) art.update(FRAME_DT);
-      out.states = art.canvas.toDataURL('image/png');
-      art.setHover('log');
-      art.update(FRAME_DT);
-      out.hoverLog = art.canvas.toDataURL('image/png');
+      function snap(art) {
+        return art.canvas.toDataURL('image/png');
+      }
+      function moodNamed(id) {
+        const m = MOODS.find((entry) => entry.id === id);
+        return { ...m, palette: HUB_PALETTES[m.id] };
+      }
+      /** Seconds at which the first event of `kind` is half done, from the same seeded schedule the hub uses. */
+      function halfwayOf(mood, kind) {
+        const schedule = new AmbientScheduler(hashSeed(mood.id), AMBIENT_POOL[mood.id], false, 0);
+        for (let t = 0; t < EVENT_LIMIT; t += SCHEDULE_STEP) {
+          if (schedule.update(t).some((event) => event.kind === kind && event.progress >= 0.5)) return t;
+        }
+        return null;
+      }
+
+      // Each ambient kind once, shown at its halfway point in the first mood whose pool holds it.
+      for (const mood of MOODS) {
+        for (const kind of AMBIENT_POOL[mood.id]) {
+          const name = `event-${kind}`;
+          if (out[name]) continue;
+          const at = halfwayOf(mood, kind);
+          if (at === null) continue;
+          const art = createHubArt();
+          art.setMood(moodNamed(mood.id));
+          advance(art, at);
+          out[name] = snap(art);
+        }
+      }
+
+      const art = createHubArt();
+      art.setMood(moodNamed('dusk'));
+      for (let i = 0; i < SETTLE_FRAMES; i++) art.update(FRAME_DT);
+      out.dusk = snap(art);
+
+      const control = createHubArt();
+      control.setMood(moodNamed('dusk'));
+      for (let i = 0; i < SETTLE_FRAMES; i++) control.update(FRAME_DT);
+      advance(control, 0.2);
+      out.lampsBase = snap(control);
+
+      art.react('lamp1');
+      art.react('lamp3');
+      advance(art, 0.2);
+      out.lampsOff = snap(art);
+
+      art.react('campfire');
+      advance(art, 0.3);
+      out.campfireBurst = snap(art);
+
+      art.react('bell');
+      advance(art, 0.3);
+      out.bellRing = snap(art);
+
+      art.react('gull0');
+      advance(art, 1.2);
+      out.gullAway = snap(art);
+
+      art.poke(300, 270);
+      advance(art, 0.35);
+      out.waterPoke = snap(art);
+
+      art.setVisitor({ tint: 'coral' });
+      art.setAlert('visitor', true);
+      advance(art, 0.5);
+      out.visitor = snap(art);
+
+      art.setHover('water');
+      art.setHover(null);
       document.getElementById('result').textContent = JSON.stringify(out);
     </script>
   </body>

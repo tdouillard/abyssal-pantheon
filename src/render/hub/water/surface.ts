@@ -61,6 +61,7 @@ function paintLampStreaks(frame: WaterFrame, lamps: readonly LampSpot[]): void {
   const { ctx, palette, time } = frame;
   const slot = Math.floor(time * LAMP.flicker);
   for (const lamp of lamps) {
+    if (frame.darkLamps.some((x) => Math.abs(x - lamp.x) <= LAMP.darkReach)) continue;
     for (let row = 1; row <= LAMP.reach; row++) {
       const y = WATER_TOP + row;
       if (noise(lamp.x, y, slot + LAMP.seed) < LAMP.gap) continue;

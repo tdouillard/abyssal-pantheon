@@ -37,6 +37,8 @@ export const UI = {
   'hud.ready': 'Ready ▶',
   'cabin.logTitle': "Captain's Log",
   'cabin.logNew': 'new entry',
+  'cabin.hint': 'Ship — deck (B) · Hall — log (J) · Click around',
+  'cabin.hintClose': 'Dismiss hint',
   'cabin.windowTip': 'Look out at the deck (B)',
   'cabin.pinNone': '⚓ No heading set.\nOpen the log to choose where we steer.',
   'cabin.pinHolding': '⚓ Holding course.\nThe chart is settled for this leg.',

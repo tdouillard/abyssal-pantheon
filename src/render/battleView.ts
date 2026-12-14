@@ -1,4 +1,5 @@
 // Draws the board's units: the plan-phase formation, or a live combat stepped in real time.
+import { BOSS_TILE_ALPHA } from '../config/art';
 import { COMBAT } from '../config/combat';
 import { FEEL } from '../config/feel';
 import type { Content } from '../core/content';
@@ -248,6 +249,7 @@ export class BattleView {
   }
 
   private frame(realDt: number): void {
+    this.board.setTileAlpha(this.scene.hasBoss ? BOSS_TILE_ALPHA : 1);
     const sim = this.sim;
     this.feel.setEnabled(feelEnabled(this.scene.currentSettings));
     this.board.setCalm(prefersReducedMotion() || this.scene.currentSettings.quality === Quality.Low);

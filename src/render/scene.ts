@@ -138,6 +138,11 @@ export class Scene {
     this.refresh();
   }
 
+  /** True while a boss arena is shown. */
+  get hasBoss(): boolean {
+    return this.boss !== null;
+  }
+
   setBoss(boss: BossDef | null): void {
     if (this.boss?.id === boss?.id) return;
     this.boss = boss;

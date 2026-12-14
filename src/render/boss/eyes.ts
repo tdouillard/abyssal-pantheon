@@ -1,5 +1,5 @@
 // Half-lidded glowing eyes and their dark sockets, shared by the boss painters (the lid cuts off the top of the eye).
-import { Mask } from '../hub/kit';
+import type { Mask } from '../hub/kit';
 import { ellipseMask, fillMask, type Frame } from './shapes';
 import type { Ctx2D, Tones3 } from './types';
 

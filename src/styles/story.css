@@ -69,7 +69,8 @@
 @media (max-height: 760px) {
   .story-choice { min-height: 40px; }
   .story-line { font-size: var(--fs-m); }
-  .story-title { font-size: var(--fs-m); }
+  .story-title { font-size: var(--fs-s); }
+  .story-title-plate { padding: 2px var(--sp-2); }
 }
 @media (prefers-reduced-motion: reduce) {
   .story-choice { transition: none; }

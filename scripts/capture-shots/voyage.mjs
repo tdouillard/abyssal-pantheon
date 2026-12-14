@@ -15,7 +15,8 @@ const RUN_KEY = 'abyssal.run.v1';
 const WIDTH = 1280;
 const HEIGHT = 720;
 mkdirSync(outDir, { recursive: true });
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const SLOW = Number(process.env.SLOW ?? 1);
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms * SLOW));
 
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--window-size=${WIDTH},${HEIGHT}`, `--user-data-dir=${join(tmpdir(), `voyage-profile-${PORT}`)}`,
   '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });

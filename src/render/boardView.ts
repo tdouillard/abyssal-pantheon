@@ -53,6 +53,11 @@ export class BoardView {
     old?.destroy(true);
   }
 
+  /** Tile opacity: lowered in boss rounds so the arena shows through the board. */
+  setTileAlpha(alpha: number): void {
+    this.tiles.alpha = alpha;
+  }
+
   /** Deck mode hides the stone tiles and world features; marks (highlights, telegraphs) stay. */
   setGroundVisible(visible: boolean): void {
     this.tiles.visible = visible;

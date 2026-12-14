@@ -1,10 +1,12 @@
-// Per-frame life of the harbour: flickering windows, chimney smoke, gulls, waving cloth, and the fire, lamp, relic and vane layers.
+// Per-frame life of the harbour: flickering windows, chimney smoke, flying gulls, waving cloth, the fire, lamps, bell, visitor, relics and vane.
 import { bayer } from '../kit';
-import type { HubMood, HubPalette, ReactionView } from '../types';
+import { CabinHotspot, type GullPose, type HubLive, type HubMood, type HubPalette } from '../types';
 import { drawCloths } from './banners';
-import { drawCampfire, drawLampGlows, drawRelics, drawWeathervane } from './fire';
-import { CHIMNEYS, GULLS, WINDOWS } from './layout';
+import { drawBell } from './bell';
+import { drawCampfire, drawLampGlows, drawLampsDim, drawRelics, drawWeathervane } from './fire';
+import { CHIMNEYS, WINDOWS } from './layout';
 import { boneRamp, pixel, tone, type Ctx } from './paint';
+import { drawVisitor } from './visitor';
 
 const FLICKER_RATE = 3.1;
 const FLICKER_PHASE = 2.3;
@@ -18,17 +20,21 @@ const GULL_RATE = 0.9;
 const GULL_PHASE = 2.7;
 const GULL_FLAP = 0.96;
 
-/** Per-frame harbour life: window flicker, chimney smoke, waving cloth, campfire, lamp halos, relics, weathervane and gulls. */
-export function drawHarbourLife(ctx: Ctx, mood: HubMood, time: number, react: ReactionView): void {
+/** Per-frame harbour life: window flicker, chimney smoke, waving cloth, campfire, lamps, bell, visitor, relics, weathervane and gulls. */
+export function drawHarbourLife(ctx: Ctx, mood: HubMood, live: HubLive): void {
   const p = mood.palette;
-  flicker(ctx, p, time);
-  smoke(ctx, p, time);
-  drawCloths(ctx, p, mood.id, time);
-  drawCampfire(ctx, p, time);
-  drawLampGlows(ctx, p, time);
-  drawRelics(ctx, p, mood, time, react);
-  drawWeathervane(ctx, p, time, react);
-  gulls(ctx, p, time);
+  const react = live.react;
+  flicker(ctx, p, live.time);
+  smoke(ctx, p, live.time);
+  drawCloths(ctx, p, mood.id, live.time);
+  drawCampfire(ctx, p, live.time, react(CabinHotspot.Campfire));
+  drawLampsDim(ctx, p, live.lampLit);
+  drawLampGlows(ctx, p, live.time, live.lampLit);
+  drawBell(ctx, p, react(CabinHotspot.Bell));
+  if (live.visitor) drawVisitor(ctx, p, live.visitor);
+  drawRelics(ctx, p, mood, live.time, react);
+  drawWeathervane(ctx, p, live.time, react);
+  gulls(ctx, p, live.time, live.gulls);
 }
 
 /** A few lit windows dim by a pixel now and then, out of step with each other. */
@@ -56,11 +62,11 @@ function smoke(ctx: Ctx, p: HubPalette, time: number): void {
   });
 }
 
-/** Seagulls perched on yards, lamp heads and battlements; each now and then lifts its wings. */
-function gulls(ctx: Ctx, p: HubPalette, time: number): void {
+/** Seagulls on their perches, or in the air when one has been startled; each perched gull now and then lifts its wings. */
+function gulls(ctx: Ctx, p: HubPalette, time: number, poses: readonly GullPose[]): void {
   const body = boneRamp(p)[2] ?? p.haze;
-  GULLS.forEach((g, i) => {
-    const flapping = Math.sin(time * GULL_RATE + i * GULL_PHASE) > GULL_FLAP;
+  for (const g of poses) {
+    const flapping = g.airborne || Math.sin(time * GULL_RATE + g.index * GULL_PHASE) > GULL_FLAP;
     pixel(ctx, g.x - 1, g.y - 1, body);
     pixel(ctx, g.x, g.y - 1, body);
     pixel(ctx, g.x + 1, g.y - 2, body);
@@ -71,5 +77,5 @@ function gulls(ctx: Ctx, p: HubPalette, time: number): void {
       pixel(ctx, g.x, g.y - 3, body);
       pixel(ctx, g.x - 2, g.y - 4, body);
     }
-  });
+  }
 }

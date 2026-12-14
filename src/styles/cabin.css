@@ -37,6 +37,12 @@
 .cabin__pin--warn { outline: 2px solid var(--cabin-lamp); animation: cabin-pulse var(--cabin-pulse-ms) infinite; }
 @keyframes cabin-pulse { 50% { box-shadow: 0 0 14px var(--cabin-lamp); } }
 
+/* Once-per-run hint chip, bottom-left of the hub, to the right of the pinned note. */
+.cabin__hint { display: none; position: absolute; left: 25%; bottom: 1.5%; align-items: center; gap: 10px; padding: 4px 10px; font: var(--fs-s) var(--font-ui);
+  color: var(--ui-brass-hi); background: #0a1a22cc; border: 1px solid var(--ui-brass-hi); border-radius: 3px; text-shadow: 0 1px 1px #000; }
+.cabin__hint--on { display: flex; }
+.cabin__hint-close { font: var(--fs-s) var(--font-ui); color: var(--ui-brass-hi); background: none; border: 0; cursor: pointer; padding: 0 2px; }
+
 /* The captain's log hit on the desk: the art draws the book, so the button only carries the "new entry" tag. */
 .cabin__log:focus-visible { outline: 2px solid var(--ui-rune-glow); outline-offset: 4px; }
 .cabin__seal { display: none; position: absolute; right: -4%; top: -10%; padding: 2px 8px; font: var(--fs-xs) var(--font-hand); color: var(--ui-ink);

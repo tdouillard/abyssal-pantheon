@@ -7,7 +7,8 @@ import { SpeakerId } from '../../data/ids';
 import { text } from '../../i18n';
 import type { CrewUiKey } from '../../i18n/en/crew';
 import { CabinHotspot } from '../../render/hub/types';
-import { loreKeysFor, pickLore } from './cabinLore';
+import { loreKeysFor, pickLore, type LoreKeys } from './cabinLore';
+import type { StoryVisitor } from '../../core/run/visitors';
 
 /** A hotspot's line in the cabin: who speaks, how they are named, and the words. */
 export interface Talker {
@@ -37,6 +38,22 @@ const SEATS: readonly Seat[] = [
   { hotspot: CabinHotspot.Cat, voice: CrewVoice.Cat, lines: CAT_LINES, crew: false },
 ];
 
+const OBJECT_LINE: Partial<Record<CabinHotspot, CrewUiKey>> = {
+  [CabinHotspot.Bottle]: 'object.bottle',
+  [CabinHotspot.Bell]: 'object.bell',
+  [CabinHotspot.Lamp0]: 'object.lamp',
+  [CabinHotspot.Lamp1]: 'object.lamp',
+  [CabinHotspot.Lamp2]: 'object.lamp',
+  [CabinHotspot.Lamp3]: 'object.lamp',
+};
+const GULL_LINES: LoreKeys = ['object.gull.1', 'object.gull.2'];
+const OBJECT_POOL: Partial<Record<CabinHotspot, LoreKeys>> = {
+  [CabinHotspot.Water]: ['object.water.1', 'object.water.2'],
+  [CabinHotspot.Gull0]: GULL_LINES,
+  [CabinHotspot.Gull1]: GULL_LINES,
+  [CabinHotspot.Gull2]: GULL_LINES,
+};
+
 /** Label for each hotspot that is not a crew member (crew are named after their speaker). */
 const LABEL: Record<CabinHotspot, CrewUiKey | null> = {
   [CabinHotspot.Window]: 'label.window',
@@ -57,6 +74,17 @@ const LABEL: Record<CabinHotspot, CrewUiKey | null> = {
   [CabinHotspot.Serpent]: 'label.serpent',
   [CabinHotspot.Titan]: 'label.titan',
   [CabinHotspot.Bestiary]: 'label.bestiary',
+  [CabinHotspot.Water]: 'label.water',
+  [CabinHotspot.Campfire]: 'label.campfire',
+  [CabinHotspot.Bell]: 'label.bell',
+  [CabinHotspot.Lamp0]: 'label.lamp',
+  [CabinHotspot.Lamp1]: 'label.lamp',
+  [CabinHotspot.Lamp2]: 'label.lamp',
+  [CabinHotspot.Lamp3]: 'label.lamp',
+  [CabinHotspot.Gull0]: 'label.gull',
+  [CabinHotspot.Gull1]: 'label.gull',
+  [CabinHotspot.Gull2]: 'label.gull',
+  [CabinHotspot.Visitor]: 'label.visitor',
 };
 
 function seatOf(id: CabinHotspot): Seat | null {
@@ -98,6 +126,30 @@ export class CabinTalk {
     return this.lore(id);
   }
 
+  /** The line of an object, the gulls or the water, or the cook at the fire; null when the hotspot has none of these. */
+  objectTalk(id: CabinHotspot): Talker | null {
+    if (id === CabinHotspot.Campfire) return this.speakerLine(SpeakerId.Cook, 'object.campfire');
+    const pool = OBJECT_POOL[id];
+    if (pool) return this.pooledLine(id, pool);
+    const key = OBJECT_LINE[id];
+    return key ? this.objectLine(id, key) : null;
+  }
+
+  /** A line picked at random from a few lines of one object (the water, the gulls). */
+  pooledLine(id: CabinHotspot, keys: LoreKeys): Talker {
+    return this.objectLine(id, pickLore(keys, this.random()));
+  }
+
+  /** A line said by someone other than the hotspot's own seat, with their portrait (the cook at the campfire). */
+  speakerLine(speakerId: string, key: CrewUiKey): Talker {
+    return { name: text.speaker(speakerId) ?? speakerId, speaker: this.speakerDef(speakerId), line: text.crewUi(key) };
+  }
+
+  /** The story visitor's hook: who they are and the line that says why they came. */
+  visitorLine(visitor: StoryVisitor): Talker {
+    return { name: text.speaker(visitor.speakerId) ?? visitor.speakerId, speaker: this.speakerDef(visitor.speakerId), line: text.story(visitor.storyId)?.hook ?? '' };
+  }
+
   /** A line from an object (the bottle, the lantern, the statues) with no speaker portrait. */
   objectLine(id: CabinHotspot, key: CrewUiKey): Talker {
     return { name: this.nameOf(id), speaker: null, line: text.crewUi(key) };
@@ -118,7 +170,10 @@ export class CabinTalk {
   }
 
   private speakerOf(seat: Seat): SpeakerDef | null {
-    if (!seat.crew || !this.content.speakers.has(seat.voice)) return null;
-    return this.content.speakers.get(seat.voice);
+    return seat.crew ? this.speakerDef(seat.voice) : null;
+  }
+
+  private speakerDef(id: string): SpeakerDef | null {
+    return this.content.speakers.has(id) ? this.content.speakers.get(id) : null;
   }
 }

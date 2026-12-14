@@ -7,12 +7,14 @@ import type { Run } from '../../core/run/run';
 import { Phase } from '../../core/run/state';
 import { PACING } from '../../config/settings';
 import { MusicCueKind } from '../../data/music';
+import type { Sfx } from '../../audio/sounds';
 import { t, text } from '../../i18n';
 import { Cls } from '../classes';
 import { button } from '../components/basic';
 import type { AppContext } from '../context';
 import { h, toggle } from '../dom';
 import { buildCrewContext } from '../../core/run/crewTalk';
+import { pendingVisitor } from '../../core/run/visitors';
 import { prefersReducedMotion } from '../../utils/motion';
 import { shouldAnimateText } from '../../utils/typewriter';
 import { Cabin, type CabinView } from './cabin';
@@ -61,7 +63,13 @@ export class VoyageView {
       onCodex: () => this.host.openCodex(),
       onMusicBox: () => text.music(ctx.audio.nextHubTrack()),
     };
-    this.cabin = new Cabin(handlers, { content: ctx.content, animate: () => shouldAnimateText(ctx.settings.skipTextAnimation, prefersReducedMotion()) });
+    const cabinDeps = {
+      content: ctx.content,
+      animate: () => shouldAnimateText(ctx.settings.skipTextAnimation, prefersReducedMotion()),
+      calm: prefersReducedMotion(),
+      sfx: (id: Sfx) => ctx.audio.play(id),
+    };
+    this.cabin = new Cabin(handlers, cabinDeps);
     const back = button(t('cabin.back'), () => this.showCabin(), { small: true });
     back.classList.add(Cls.DeckBack);
     this.elements = [this.cabin.el, back, this.veil];
@@ -157,7 +165,7 @@ export class VoyageView {
   /** The run snapshot the cabin's crew and shelf read when it opens. */
   private cabinView(): CabinView {
     const { run, ctx } = this.host;
-    return { crew: buildCrewContext(run.state, ctx.content, this.report), augments: run.state.augments };
+    return { crew: buildCrewContext(run.state, ctx.content, this.report), augments: run.state.augments, visitor: pendingVisitor(run.state, ctx.content) };
   }
 
   /** Cabin: hub music and the hull-muffled cabin bed. Deck: the voyage theme of the last world heard. */

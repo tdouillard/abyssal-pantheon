@@ -1,5 +1,5 @@
 // Pixel passes for the story plate: the battle grade and fog on the backdrop, the accent glow, the ground shadow, the portrait's rim light, and a dithered vignette.
-import { BAYER_4, BAYER_MASK, DITHER_LEVELS, STORY_PLATE } from '../../config/storyVignette';
+import { BAYER_4, BAYER_MASK, CAMEO_COLOURS, DITHER_LEVELS, STORY_PLATE } from '../../config/storyVignette';
 import type { WorldDef } from '../../core/content/world';
 import { hexToRgb } from '../../utils/color';
 import { fogBands } from '../filters/fogMath';
@@ -10,9 +10,10 @@ const CHANNEL = 255;
 const RGBA = 4;
 const HALF = 2;
 const UNIT = 1;
-/** Shadow ring reaches this far past the ellipse, drawn at a quarter density. */
-const SHADOW_RING = 1.6;
-const SHADOW_RING_LEVEL = 4;
+/** Share of the Bayer levels that take the lighter ink in the cameo background (out of 16). */
+const CAMEO_DITHER_LEVEL = 6;
+/** Rivets sit one native pixel in from each frame corner. */
+const RIVET_INSET = 1;
 
 type Rgb = readonly [number, number, number];
 
@@ -78,17 +79,34 @@ export function glowBehind(ctx: CanvasRenderingContext2D, cx: number, cy: number
   ctx.putImageData(image, ORIGIN, ORIGIN);
 }
 
-/** A checkerboard ellipse on the ground, with a sparse dithered ring around it. */
-export function groundShadow(ctx: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, colour: string): void {
-  ctx.fillStyle = colour;
-  for (let y = cy - ry * SHADOW_RING; y <= cy + ry * SHADOW_RING; y++) {
-    for (let x = cx - rx * SHADOW_RING; x <= cx + rx * SHADOW_RING; x++) {
-      const norm = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-      const inside = norm <= UNIT;
-      const ring = norm <= SHADOW_RING * SHADOW_RING && ditherAt(x, y) < SHADOW_RING_LEVEL;
-      if ((inside && (x + y) % HALF === ORIGIN) || (!inside && ring)) ctx.fillRect(x, y, UNIT, UNIT);
+/** Dark dithered background inside the cameo: two ink tones in a Bayer pattern. */
+export function cameoBackground(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      ctx.fillStyle = ditherAt(x + px, y + py) < CAMEO_DITHER_LEVEL ? CAMEO_COLOURS.inkHi : CAMEO_COLOURS.ink;
+      ctx.fillRect(x + px, y + py, UNIT, UNIT);
     }
   }
+}
+
+/** Ornate pixel frame: a dark outline, a lit brass band top-left and a shaded one bottom-right, and bright rivets at the corners. */
+export function cameoFrame(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, thickness: number): void {
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const depth = Math.min(px, py, size - UNIT - px, size - UNIT - py);
+      if (depth >= thickness) continue;
+      const corner = (px === RIVET_INSET || px === size - UNIT - RIVET_INSET) && (py === RIVET_INSET || py === size - UNIT - RIVET_INSET);
+      ctx.fillStyle = frameColour(depth, corner, px + py < size - UNIT);
+      ctx.fillRect(x + px, y + py, UNIT, UNIT);
+    }
+  }
+}
+
+function frameColour(depth: number, corner: boolean, lit: boolean): string {
+  if (depth === ORIGIN) return CAMEO_COLOURS.outline;
+  if (corner && depth === RIVET_INSET) return CAMEO_COLOURS.brassHi;
+  if (depth === RIVET_INSET) return lit ? CAMEO_COLOURS.brassHi : CAMEO_COLOURS.brassDark;
+  return lit ? CAMEO_COLOURS.brass : CAMEO_COLOURS.brassDark;
 }
 
 /** One-pixel rim light on the side of the sprite that faces the scene's light, in the accent. */

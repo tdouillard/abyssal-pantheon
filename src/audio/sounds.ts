@@ -19,6 +19,7 @@ export const Sfx = {
   Victory: 'victory',
   Defeat: 'defeat',
   Story: 'story',
+  Bell: 'bell',
 } as const;
 export type Sfx = (typeof Sfx)[keyof typeof Sfx];
 
@@ -65,6 +66,11 @@ const brass = (hz: number, delay: number, seconds: number): Layer => ({
 const shuffle = (delay: number): Layer => ({ voice: Voice.Noise, from: 3000, to: 1200, seconds: 0.05, gain: 0.12, cutoff: 3500, delay });
 
 export const SOUND_BANK: Record<Sfx, Layer[]> = {
+  [Sfx.Bell]: [
+    note(1320, 0, 1.2, 0.12, Voice.Sine, 6000),
+    note(2640, 0, 0.5, 0.05, Voice.Sine, 7000),
+    note(880, 0.01, 0.8, 0.06, Voice.Triangle, 3000),
+  ],
   [Sfx.Click]: [
     { voice: Voice.Triangle, from: 1400, to: 1100, seconds: 0.035, gain: 0.14, cutoff: 2600 },
     { voice: Voice.Sine, from: 2800, to: 2400, seconds: 0.02, gain: 0.04, cutoff: 4000 },

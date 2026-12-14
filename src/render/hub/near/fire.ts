@@ -1,8 +1,8 @@
 // Per-frame light of the harbour: the campfire's flicker and sparks, dithered lamp halos, relic gems in the shrine and the turning weathervane.
-import { ditherGlow } from '../kit';
+import { bayer, ditherGlow } from '../kit';
 import { CabinHotspot, type HubMood, type HubPalette, type ReactionView } from '../types';
 import { CAMPFIRE, LAMP_POSTS, LANTERNS, RELIC_NICHES, WEATHERVANE } from './layout';
-import { pixel, tone, type Ctx } from './paint';
+import { ironRamp, pixel, rect, tone, type Ctx } from './paint';
 
 const FLAME_RATE = 8;
 const FLAME_FRAMES = 6;
@@ -31,9 +31,17 @@ const VANE_TAIL = 3;
 const VANE_FIN = 1.5;
 const VANE_RATE = 0.4;
 const VANE_SPIN = 9;
+const BURST_SPARKS = 10;
+const BURST_REACH = 22;
+const BURST_NEAR = 4;
+const BURST_FLARE = 0.9;
+const DIM_HALF_W = 2;
+const DIM_TOP = 5;
+const DIM_H = 7;
 
-/** The campfire: a six-frame flame loop of tongues in the lamp ramp, plus sparks rising and fading. */
-export function drawCampfire(ctx: Ctx, p: HubPalette, time: number): void {
+/** The campfire: a six-frame flame loop of tongues in the lamp ramp, plus sparks rising and fading. A click (burst 0..1) throws a ring of sparks. */
+export function drawCampfire(ctx: Ctx, p: HubPalette, time: number, burst: number | null): void {
+  if (burst !== null) drawBurst(ctx, p, burst);
   const frame = Math.floor(time * FLAME_RATE) % FLAME_FRAMES;
   for (let x = -EMBER_HALF; x <= EMBER_HALF; x++) pixel(ctx, CAMPFIRE.x + x, CAMPFIRE.y - 1, tone(p.lamp, 1));
   TONGUES.forEach((dx, k) => {
@@ -52,10 +60,23 @@ export function drawCampfire(ctx: Ctx, p: HubPalette, time: number): void {
   }
 }
 
-/** Dithered halos around every lamp head, lantern and the fire, each breathing slightly. */
-export function drawLampGlows(ctx: Ctx, p: HubPalette, time: number): void {
+/** Sparks flung out in a ring from the fire, fading as they go, with a short flare of light. */
+function drawBurst(ctx: Ctx, p: HubPalette, burst: number): void {
+  const fade = 1 - burst;
+  ditherGlow(ctx, CAMPFIRE.x, CAMPFIRE.y - 4, FIRE_HALO_R, p.lamp, BURST_FLARE * fade);
+  for (let s = 0; s < BURST_SPARKS; s++) {
+    const angle = (s / BURST_SPARKS) * Math.PI * 2;
+    const reach = BURST_NEAR + Math.sqrt(burst) * BURST_REACH;
+    const x = CAMPFIRE.x + Math.cos(angle) * reach;
+    const y = CAMPFIRE.y - 4 - Math.abs(Math.sin(angle)) * reach;
+    if (bayer(s, Math.round(burst * 10)) < fade) pixel(ctx, x, y, tone(p.lamp, 2));
+  }
+}
+
+/** Dithered halos around every lit lamp head, lantern and the fire, each breathing slightly. */
+export function drawLampGlows(ctx: Ctx, p: HubPalette, time: number, lit: (index: number) => boolean): void {
   LAMP_POSTS.forEach((s, i) => {
-    ditherGlow(ctx, s.x, s.y, LAMP_HALO_R, p.lamp, HALO_BASE + HALO_PULSE * Math.sin(time * HALO_RATE + i));
+    if (lit(i)) ditherGlow(ctx, s.x, s.y, LAMP_HALO_R, p.lamp, HALO_BASE + HALO_PULSE * Math.sin(time * HALO_RATE + i));
   });
   for (const s of LANTERNS) ditherGlow(ctx, s.x, s.y, LANTERN_HALO_R, p.lamp, HALO_BASE);
   ditherGlow(ctx, CAMPFIRE.x, CAMPFIRE.y - 4, FIRE_HALO_R, p.lamp, HALO_BASE + HALO_PULSE * Math.sin(time * HALO_RATE));
@@ -88,4 +109,14 @@ export function drawWeathervane(ctx: Ctx, p: HubPalette, time: number, react: Re
   pixel(ctx, x - dx * VANE_TAIL - dy * VANE_FIN, y - dy * VANE_TAIL + dx * VANE_FIN, tone(p.brass, 2));
   pixel(ctx, x - dx * VANE_TAIL + dy * VANE_FIN, y - dy * VANE_TAIL - dx * VANE_FIN, tone(p.brass, 2));
   pixel(ctx, x, y, tone(p.brass, 2));
+}
+
+/** Switched-off lamps: the glass goes dark iron, so the head reads as unlit. */
+export function drawLampsDim(ctx: Ctx, p: HubPalette, lit: (index: number) => boolean): void {
+  const iron = ironRamp(p);
+  LAMP_POSTS.forEach((s, i) => {
+    if (lit(i)) return;
+    rect(ctx, s.x - DIM_HALF_W, s.y - DIM_TOP, DIM_HALF_W * 2 + 1, DIM_H, tone(iron, 1));
+    rect(ctx, s.x - 1, s.y - 4, 3, 4, tone(iron, 0));
+  });
 }

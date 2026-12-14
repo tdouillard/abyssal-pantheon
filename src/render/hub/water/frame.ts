@@ -1,7 +1,7 @@
 // Shared inputs and pixel helpers for the water layers: depth, the ordered-dither fade every layer uses, and deep colours.
 import { hexToRgb, mixHex, type Rgb } from '../../../utils/color';
 import { bayer } from '../kit';
-import type { HubMoodId, HubPalette, ReactionView } from '../types';
+import type { AmbientEvent, HubMoodId, HubPalette, ReactionView } from '../types';
 import { WATER_ROWS, WATER_TOP } from './tuning';
 
 /** What one water layer needs for this frame. */
@@ -13,6 +13,10 @@ export interface WaterFrame {
   readonly storm: boolean;
   readonly time: number;
   readonly react: ReactionView;
+  /** Running ambient events (flying fish, jellies). */
+  readonly events: readonly AmbientEvent[];
+  /** Quay x positions of the lamps that are switched off: no streak under them. */
+  readonly darkLamps: readonly number[];
 }
 
 /** Clamps a number to 0..1. */

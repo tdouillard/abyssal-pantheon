@@ -1,7 +1,7 @@
 // Screenshots the story vignette at 1280x720 and 1920x1080: typing, typed out, and a hovered choice. No dependencies (headless Chrome over CDP).
 // Usage: [URL=http://localhost:5173/] [CHROME=<path>] node scripts/capture-shots/storyVignette.mjs <state.json from states.ts> <outDir>
 import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -16,7 +16,7 @@ mkdirSync(outDir, { recursive: true });
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /* The profile lives outside the project: the dev server reloads the page when files under out/ change. */
-const PROFILE = process.env.PROFILE_DIR ?? resolve(tmpdir(), 'abyssal-story-profile');
+const PROFILE = process.env.PROFILE_DIR ?? mkdtempSync(join(tmpdir(), 'abyssal-story-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, '--window-size=1920,1080', `--user-data-dir=${PROFILE}`,
   '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
 let targets;
@@ -87,8 +87,12 @@ try {
     await cdp('Page.reload');
     const booted = await waitFor(`[...document.querySelectorAll('button')].some((b) => /continue/i.test(b.textContent))`, 20000);
     console.log(width, 'booted', booted);
-    await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((b) => /continue/i.test(b.textContent)); b?.click(); return !!b; })()`);
-    console.log(width, 'story open', await waitFor(`!!document.querySelector('.story-vignette')`, 15000));
+    let opened = false;
+    for (let attempt = 0; attempt < 3 && !opened; attempt++) {
+      await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((b) => /continue/i.test(b.textContent)); b?.click(); return !!b; })()`);
+      opened = await waitFor(`!!document.querySelector('.story-vignette')`, 8000);
+    }
+    console.log(width, 'story open', opened);
     await sleep(700);
     await shot(`${width}-typing.png`);
     console.log(width, 'typed', await waitTyped(15000));

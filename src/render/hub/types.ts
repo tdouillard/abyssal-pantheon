@@ -49,8 +49,30 @@ export const CabinHotspot = {
   Titan: 'titan',
   /** The bestiary hut with specimen jars: opens the codex. */
   Bestiary: 'bestiary',
+  /** Open sea under the quay: rings spread from the click, sometimes a fish leaps. */
+  Water: 'water',
+  /** The campfire on the quay: the cook throws sparks. */
+  Campfire: 'campfire',
+  /** The brass bell on the stern castle. */
+  Bell: 'bell',
+  /** The four quay lamp posts: each click switches one lamp off or on. */
+  Lamp0: 'lamp0',
+  Lamp1: 'lamp1',
+  Lamp2: 'lamp2',
+  Lamp3: 'lamp3',
+  /** Seagulls on the yards: a click makes one fly off and come back later. */
+  Gull0: 'gull0',
+  Gull1: 'gull1',
+  Gull2: 'gull2',
+  /** The story visitor waiting at the stone stair. */
+  Visitor: 'visitor',
 } as const;
 export type CabinHotspot = (typeof CabinHotspot)[keyof typeof CabinHotspot];
+
+/** Lamp hotspots in the order of HUB_LAMP_POSTS. */
+export const LAMP_HOTSPOTS: readonly CabinHotspot[] = [CabinHotspot.Lamp0, CabinHotspot.Lamp1, CabinHotspot.Lamp2, CabinHotspot.Lamp3];
+/** Gull hotspots in the order of the gulls on the harbour. */
+export const GULL_HOTSPOTS: readonly CabinHotspot[] = [CabinHotspot.Gull0, CabinHotspot.Gull1, CabinHotspot.Gull2];
 
 /** A clickable rectangle in native pixels. */
 export interface HotspotRect {
@@ -87,6 +109,8 @@ export const HUB_PIECES = {
   ship: { x: 466, y: 52, width: 170, height: 186 },
   bottle: { x: 175, y: 224, width: 10, height: 18 },
   titanEye: { x: 488, y: 312, width: 56, height: 30 },
+  bell: { x: 492, y: 158, width: 12, height: 16 },
+  visitor: { x: 191, y: 199, width: 10, height: 16 },
 } as const;
 
 /** Where each crew actor stands: x is the centre of the feet; feet rest on HUB_LINES.quayTop unless y is given. */
@@ -168,6 +192,62 @@ export interface ActorFrame {
   readonly sprite: HTMLCanvasElement;
 }
 
+/** Colour family of the visitor's cloak; the hub maps it to a palette ramp. */
+export const VisitorTint = { Brass: 'brass', Glow: 'glow', Coral: 'coral', Cloth: 'cloth' } as const;
+export type VisitorTint = (typeof VisitorTint)[keyof typeof VisitorTint];
+
+/** A story speaker waiting at the stone stair. */
+export interface HubVisitor {
+  readonly tint: VisitorTint;
+}
+
+/** Ambient events of the sky, the far sea and the water. Big ones (whale, ghost ship, giant, serpent) never overlap. */
+export const AmbientKind = {
+  Whale: 'whale',
+  GhostShip: 'ghostShip',
+  ShootingStar: 'shootingStar',
+  JellyBurst: 'jellyBurst',
+  StormGiant: 'stormGiant',
+  Serpent: 'serpent',
+  FlyingFish: 'flyingFish',
+} as const;
+export type AmbientKind = (typeof AmbientKind)[keyof typeof AmbientKind];
+
+/** A running ambient event: how far through it we are, and a 0..1 seed that places it. */
+export interface AmbientEvent {
+  readonly kind: AmbientKind;
+  readonly progress: number;
+  readonly seed: number;
+}
+
+/** A gull that is visible this frame: its feet position and whether it is in the air. */
+export interface GullPose {
+  readonly index: number;
+  readonly x: number;
+  readonly y: number;
+  readonly airborne: boolean;
+}
+
+/** A click on the open sea: rings from (x, y) at `start`, and a leaping fish when `jump` is set. */
+export interface WaterSplash {
+  readonly x: number;
+  readonly y: number;
+  readonly start: number;
+  readonly jump: boolean;
+}
+
+/** Everything the layers read each frame besides the mood. Built by the composer from its live state. */
+export interface HubLive {
+  readonly time: number;
+  readonly react: ReactionView;
+  /** Whether the quay lamp at this index (HUB_LAMP_POSTS order) is lit. */
+  readonly lampLit: (index: number) => boolean;
+  readonly gulls: readonly GullPose[];
+  readonly splashes: readonly WaterSplash[];
+  readonly events: readonly AmbientEvent[];
+  readonly visitor: HubVisitor | null;
+}
+
 /** What the hub UI needs from the renderer. */
 export interface CabinArtApi {
   /** A HUB_NATIVE-sized canvas; the UI mounts it and styles it. */
@@ -177,12 +257,16 @@ export interface CabinArtApi {
   update(dt: number): void;
   /** Outlines the hovered hotspot; null clears it. */
   setHover(id: CabinHotspot | null): void;
-  /** Plays a short reaction on a hotspot. */
+  /** Plays a short reaction on a hotspot. Lamps toggle and gulls take off on this call too. */
   react(id: CabinHotspot): void;
   /** Marks a hotspot as having something new to say (a "!" bobs above it). */
   setAlert(id: CabinHotspot, on: boolean): void;
   /** Repaints the static layers for a new mood (stage, beacons, relics, hull). Cheap when nothing changed. */
   setMood(mood: HubMood): void;
+  /** A click on open water at native (x, y): rings spread there, and sometimes a fish leaps. */
+  poke(x: number, y: number): void;
+  /** The story visitor now waiting at the stair, or null for none. */
+  setVisitor(visitor: HubVisitor | null): void;
 }
 
 /** Maps a pointer position to native pixels, honouring `object-fit: cover` scaling and cropping. */

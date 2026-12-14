@@ -26,7 +26,7 @@ export const DEPTH_STEPS = 4;
 export const MOON = { rows: 75, half: 12, chance: 0.45, flicker: 6, seed: 21, minLen: 2 } as const;
 
 /** Lamp streaks under the warm quay lights: scanned from the row above the waterline. */
-export const LAMP = { scanOffset: 12, maxCount: 10, reach: 34, flicker: 5, gap: 0.35, width: 2, seed: 31 } as const;
+export const LAMP = { scanOffset: 12, maxCount: 10, reach: 34, flicker: 5, gap: 0.35, width: 2, seed: 31, darkReach: 4 } as const;
 /** Warm-pixel test for the lamp scan. */
 export const WARM = { minRed: 190, minGreen: 110, minWarmth: 70 } as const;
 
