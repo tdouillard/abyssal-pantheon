@@ -290,7 +290,8 @@ export class UnitView {
 
   destroy(): void {
     this.emissive.destroy();
-    this.dissolve?.filter.destroy();
+    // Detach only: destroying the filter would free its cached GL program shared with other dissolves.
+    this.body.filters = [];
     this.container.destroy({ children: true });
   }
 }

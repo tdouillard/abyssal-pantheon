@@ -32,7 +32,8 @@ export class TextureStore {
   evict(prefix: string): void {
     for (const [key, texture] of this.cache) {
       if (!key.startsWith(prefix) || PAINTED_FILES.includes(key)) continue;
-      texture.destroy(true);
+      // Unload only: a sprite may still hold it until repainted, and destroying would null its source mid-render.
+      texture.source.unload();
       this.cache.delete(key);
     }
   }

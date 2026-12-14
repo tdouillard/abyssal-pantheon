@@ -59,6 +59,7 @@ export class PlannerBoard {
       h('b', { text: t('planner.board') }),
       this.count,
       this.msg,
+      button(t('planner.loadTeam'), () => this.loadTeam(), { small: true, title: t('planner.loadTeamHint') }),
       button(t('planner.clear'), () => this.clear(), { small: true }),
     );
     this.el = h('div', {}, head, h('div', { cls: Cls.PlannerFront, text: t('planner.front') }), this.hex);
@@ -166,6 +167,11 @@ export class PlannerBoard {
     this.drag = null;
     this.target(null);
     this.render();
+  }
+
+  private loadTeam(): void {
+    this.run.planLoadBoard();
+    this.handlers.changed();
   }
 
   private clear(): void {
