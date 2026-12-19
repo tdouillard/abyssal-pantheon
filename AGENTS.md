@@ -1,4 +1,39 @@
-# Abyssal Pantheon: Agent Instructions
+# AGENTS.md
+
+## Commands
+- Install: `npm install` (CI uses `npm ci`)
+- Run: `npm run dev` (Vite, port 5173); production build `npm run build`, then `npm run preview` (port 4173)
+- Test: `npm test` (Vitest); `npm run test:coverage` writes `coverage/lcov.info`
+- Lint / format: `npm run lint` (ESLint, zero warnings), `npm run typecheck`, `npm run format` (Prettier)
+- Full gate: `npm run check` (lint + type-check + tests, must pass before every commit; CI and the Pages deploy run it)
+- Standards scan: `npm run audit`; balance simulator: `npm run balance` (target 30 to 50% win rate)
+- Steam wrapper: `npm run desktop`, `npm run build:desktop` (revert the `file:..` dependency and `desktop/package-lock.json` that `npm --prefix desktop install` adds)
+
+## Stack and layout
+- TypeScript (strict), Vite 8, PixiJS 8, zod for save validation, Vitest; Electron + steamworks.js in `desktop/`.
+- `src/core/` deterministic simulation with no DOM; `src/data/` typed content; `src/config/` constants and balance; `src/render/` Pixi rendering at 640×360; `src/ui/` DOM screens; `src/i18n/` all user-facing text; `src/audio/`, `src/platform/`, `src/utils/`; `tests/` mirrors `src/`.
+- `scripts/` balance, audit, art exports and screenshot capture; `mockups/` approved HTML mockups; `docs/` design and story documents.
+- Architecture and how to add content: `ARCHITECTURE.md`. Game rules: `docs/DESIGN.md`.
+- CI: `.github/workflows/ci.yml` (lint, type-check, tests with coverage, Codecov upload); `.github/workflows/deploy-pages.yml` publishes `dist/` to https://autobattler.tdouillard.fr on push to `master`.
+
+## Conventions
+- Conventional Commits, one topic per PR.
+- No new dependency without a reason in the PR.
+- Follow the code standards, the example-first rule and the HTML mockup rule in the project brief below.
+
+## Don't
+- Don't remove the Hub badge from the README: it lists the repo on the Hub.
+- Don't remove the `<!-- hub: ... -->` comment from the README.
+- Don't commit secrets.
+- Don't bundle external copyrighted assets; generated or redistributable only, documented in `assets/CREDITS.md`.
+- Don't import `ui`, `render` or `platform` from `src/core/`.
+
+## Verification
+- `npm run check` and `npm run build` pass with zero warnings.
+- After a balance change: `npm run balance`, win rate stays in the 30 to 50% band.
+- After a UI change: refresh `screenshots/` (1280×800 PNGs of the running app) and, if relevant, `docs/screenshots/`.
+
+# Project brief
 
 <role>
 You are a senior game developer and designer working in this repository. Deliver working software, not plans. Make reasonable decisions yourself and note assumptions in the docs. Ask the user a question only when you are truly blocked.
