@@ -1,7 +1,8 @@
 # Abyssal Pantheon
 
 [![Hub](https://img.shields.io/badge/listed%20on-Hub-5b6cff)](https://tdouillard.github.io/hub/)
-[![codecov](https://codecov.io/gh/tdouillard/abyssal-pantheon/graph/badge.svg)](https://codecov.io/gh/tdouillard/abyssal-pantheon)
+[![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftdouillard%2Fabyssal-pantheon%2Fbadges%2Ftests.json)](https://github.com/tdouillard/abyssal-pantheon/actions/workflows/ci.yml)
+[![coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftdouillard%2Fabyssal-pantheon%2Fbadges%2Fcoverage.json)](https://github.com/tdouillard/abyssal-pantheon/actions/workflows/ci.yml)
 [![CI](https://github.com/tdouillard/abyssal-pantheon/actions/workflows/ci.yml/badge.svg)](https://github.com/tdouillard/abyssal-pantheon/actions/workflows/ci.yml)
 
 <!-- hub: kind=game icon=swords en="Auto-battler in the browser" fr="Auto-battler dans le navigateur" de="Auto-Battler im Browser" -->
@@ -56,6 +57,7 @@ The web build is static and uses relative paths (`base: './'`). Serve `dist/` ov
 ```sh
 npm test               # unit tests (Vitest)
 npm run test:coverage  # unit tests with coverage (coverage/lcov.info)
+npm run test:ci        # the same, and junit.xml for the CI test badges
 npm run check          # lint + type-check + tests (must pass with zero warnings)
 ```
 
@@ -178,9 +180,9 @@ CDP_PORT=9563 node scripts/capture-shots/logPages.mjs out/st-docs/voyage.json ou
 
 ## Deploy
 
-**Web (GitHub Pages).** Every push to `master` runs `.github/workflows/deploy-pages.yml`: `npm ci`, `npm run check`, `npm run build`, then publishes `dist/` to https://autobattler.tdouillard.fr. `public/CNAME` holds the domain (a CNAME to `tdouillard.github.io`). One-time setup: Settings → Pages → Source "GitHub Actions", set the custom domain, enable "Enforce HTTPS".
+**Web (GitHub Pages).** Every push to `dev` runs `.github/workflows/deploy-pages.yml`: `npm ci`, `npm run check`, `npm run build`, then publishes `dist/` to https://autobattler.tdouillard.fr. `public/CNAME` holds the domain (a CNAME to `tdouillard.github.io`). One-time setup: Settings → Pages → Source "GitHub Actions", set the custom domain, enable "Enforce HTTPS".
 
-**CI.** Every push and pull request runs `.github/workflows/ci.yml`: lint, type-check, tests with coverage, and the upload of `coverage/lcov.info` to Codecov (needs the `CODECOV_TOKEN` secret).
+**CI.** Every push to `dev` and every pull request runs `.github/workflows/ci.yml`: lint, type-check, tests with coverage (`npm run test:ci`). The `tests` and `coverage` badges at the top come from the Hub's test-badges action (`tdouillard/hub/.github/actions/test-badges@dev`): it reads `junit.xml` and `coverage/lcov.info` and, on pushes to `dev`, publishes the badge files to the `badges` branch. No third-party service and no secret.
 
 **Steam (Electron).** The wrapper in `desktop/` loads `dist/` and talks to Steam through steamworks.js.
 
@@ -244,8 +246,8 @@ Earlier captures, for comparison:
 
 ## Contributing
 
-1. Create a branch: `feat/<topic>` or `fix/<topic>`.
-2. `npm run check` passes and coverage does not drop.
+1. Branch from `dev` (the default branch): `feat/<topic>` or `fix/<topic>`. Open the PR into `dev`.
+2. `npm run check` passes and coverage does not drop (compare the `coverage` badge or `npm run test:coverage`).
 3. Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`).
 4. Open a PR with a short description, and a screenshot for UI changes.
 

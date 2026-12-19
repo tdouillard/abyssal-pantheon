@@ -3,7 +3,7 @@
 ## Commands
 - Install: `npm install` (CI uses `npm ci`)
 - Run: `npm run dev` (Vite, port 5173); production build `npm run build`, then `npm run preview` (port 4173)
-- Test: `npm test` (Vitest); `npm run test:coverage` writes `coverage/lcov.info`
+- Test: `npm test` (Vitest); `npm run test:coverage` writes `coverage/lcov.info`; `npm run test:ci` also writes `junit.xml`
 - Lint / format: `npm run lint` (ESLint, zero warnings), `npm run typecheck`, `npm run format` (Prettier)
 - Full gate: `npm run check` (lint + type-check + tests, must pass before every commit; CI and the Pages deploy run it)
 - Standards scan: `npm run audit`; balance simulator: `npm run balance` (target 30 to 50% win rate)
@@ -14,9 +14,10 @@
 - `src/core/` deterministic simulation with no DOM; `src/data/` typed content; `src/config/` constants and balance; `src/render/` Pixi rendering at 640×360; `src/ui/` DOM screens; `src/i18n/` all user-facing text; `src/audio/`, `src/platform/`, `src/utils/`; `tests/` mirrors `src/`.
 - `scripts/` balance, audit, art exports and screenshot capture; `mockups/` approved HTML mockups; `docs/` design and story documents.
 - Architecture and how to add content: `ARCHITECTURE.md`. Game rules: `docs/DESIGN.md`.
-- CI: `.github/workflows/ci.yml` (lint, type-check, tests with coverage, Codecov upload); `.github/workflows/deploy-pages.yml` publishes `dist/` to https://autobattler.tdouillard.fr on push to `master`.
+- CI: `.github/workflows/ci.yml` (lint, type-check, tests with coverage; test badges via the Hub's test-badges action); `.github/workflows/deploy-pages.yml` publishes `dist/` to https://autobattler.tdouillard.fr on push to `dev`.
 
 ## Conventions
+- Default branch is `dev`: branch from `dev`, open PRs into `dev` (there is no `master`).
 - Conventional Commits, one topic per PR.
 - No new dependency without a reason in the PR.
 - Follow the code standards, the example-first rule and the HTML mockup rule in the project brief below.

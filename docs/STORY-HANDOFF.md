@@ -1,6 +1,6 @@
 # Handoff: the story-driven adventure layer
 
-Context for the next agent improving storytelling, adventure and discovery. The later pass on story length, the living cabin, pixel art, backgrounds and music is summarised in `docs/IMPROVEMENT-PLAN.md`. Read `AGENTS.md` (rules), `ARCHITECTURE.md` (code map) and `docs/DESIGN.md` (rules of play) first. State as of commit `2f02c31` on `dev` (also on `master`, deployed at https://autobattler.tdouillard.fr).
+Context for the next agent improving storytelling, adventure and discovery. The later pass on story length, the living cabin, pixel art, backgrounds and music is summarised in `docs/IMPROVEMENT-PLAN.md`. Read `AGENTS.md` (rules), `ARCHITECTURE.md` (code map) and `docs/DESIGN.md` (rules of play) first. State as of commit `2f02c31` on `dev` (the default branch, deployed at https://autobattler.tdouillard.fr).
 
 ## 1. The goal the user set
 
@@ -63,4 +63,4 @@ From the brainstorm with the user. Each item needs the AGENTS.md example-first s
 - Rules: strict TS, no `any`, no magic numbers or raw strings in logic (config, `Cls`, i18n, ids), files under 300 lines, functions about 40 lines, one-line file header. `npm run check` (lint with 0 warnings, type-check, 305 tests), `npm run audit` (0 findings today), `npx vite build`.
 - Mockups go in `mockups/<topic>/index.html` (one file, no dependencies). The user likes short messages: the file path plus 3 to 5 things to check.
 - To check the real game end to end: start `npx vite --port 5199 --strictPort`, build a save with `npx tsx scripts/capture-shots/states.ts <dir>` (`battle.json` sits on round 1-3, which offers a heading), then `URL=http://localhost:5199/ node scripts/capture-shots/voyage.mjs <dir>/battle.json <outDir>`. It saves cabin, log, picked heading, pinned cabin, deck, landfall and fight PNGs and prints page errors. Stop only the processes you started (by PID).
-- Branches: work on `dev`; pushing `master` deploys GitHub Pages.
+- Branches: work on `dev` (the default branch); pushing `dev` deploys GitHub Pages.

@@ -13,10 +13,10 @@ npm run dev        # http://localhost:5173
 
 ## Workflow
 
-1. Branch from `master`: `feat/<topic>`, `fix/<topic>`, `docs/<topic>` or `chore/<topic>`.
+1. Branch from `dev` (the default branch): `feat/<topic>`, `fix/<topic>`, `docs/<topic>` or `chore/<topic>`. Open the PR into `dev`.
 2. Keep one topic per PR.
 3. Before every commit, `npm run check` passes (ESLint with zero warnings, `tsc --noEmit`, Vitest).
-4. Coverage does not drop: compare `npm run test:coverage` before and after. CI uploads it to Codecov.
+4. Coverage does not drop: compare `npm run test:coverage` before and after. The `coverage` badge in the README shows the last run on `dev`.
 5. Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `test:`, `refactor:`.
 6. Open a PR with a short description. For UI changes, add a screenshot and refresh `screenshots/` (1280×800 PNGs of the running app).
 
