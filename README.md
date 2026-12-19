@@ -1,5 +1,7 @@
 # Abyssal Pantheon
 
+[![Hub](https://img.shields.io/badge/listed%20on-Hub-5b6cff)](https://hub.tdouillard.fr/)
+
 A PvE-only deep-sea auto chess game in the style of Teamfight Tactics and Dota Auto Chess, with a voyage layer on top. You are a Tide Captain sailing down through three depth zones. Between fights you walk the harbour town of Tidehaven, write the captain's log and choose where to steer. Each landfall pits your crew against a sea wave, an elite or a mythical boss. It runs in the browser and can be packaged for Steam.
 
 Live build: https://autobattler.tdouillard.fr
