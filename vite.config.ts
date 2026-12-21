@@ -12,5 +12,9 @@ export default defineConfig({
     rolldownOptions: { output: { manualChunks: (id: string) => (id.includes('node_modules/pixi.js') ? 'pixi' : undefined) } },
   },
   server: { watch: { ignored: ['**/out/**', '**/dist/**'] } },
-  test: { include: ['tests/**/*.test.ts'], environment: 'node' },
+  test: {
+    include: ['tests/**/*.test.ts'],
+    environment: 'node',
+    coverage: { provider: 'v8', include: ['src/**/*.ts'], reporter: ['text-summary', 'lcov'] },
+  },
 });

@@ -1,0 +1,32 @@
+# Lint, type-check and test with coverage on pushes to dev and on pull requests.
+# The test badges (tests, coverage) come from the Hub's test-badges action; see README "Deploy".
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # publishes the badges branch, on pushes to dev only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:ci
+      - uses: tdouillard/hub/.github/actions/test-badges@dev
+        if: always()
+        with:
+          junit: junit.xml
+          lcov: coverage/lcov.info
