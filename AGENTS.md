@@ -19,6 +19,7 @@
 ## Conventions
 - Default branch is `dev`: branch from `dev`, open PRs into `dev` (there is no `master`).
 - Conventional Commits, one topic per PR.
+- Every change players can notice adds a version at the top of `CHANGELOG.md` in the same commit or PR (feature = minor, fix = patch; docs, CI and internal changes need none) and sets it in `package.json`, `package-lock.json` and `desktop/package.json`.
 - No new dependency without a reason in the PR.
 - Follow the code standards, the example-first rule and the HTML mockup rule in the project brief below.
 

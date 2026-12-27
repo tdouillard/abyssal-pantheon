@@ -91,7 +91,7 @@ docs/         design, story and art documents, screenshots
 tests/        mirrors src/
 ```
 
-Code architecture, the hub and boss module maps, and how to add a unit, trait, item, augment, boss or story: [ARCHITECTURE.md](ARCHITECTURE.md). Full rules: [docs/DESIGN.md](docs/DESIGN.md). Session report: [docs/SESSION-REPORT.md](docs/SESSION-REPORT.md). Story spine: [docs/STORY-SPINE.md](docs/STORY-SPINE.md). Continuing the story and adventure layer: [docs/STORY-HANDOFF.md](docs/STORY-HANDOFF.md). Art QA: [docs/ART-REPORT.md](docs/ART-REPORT.md).
+Code architecture, the hub and boss module maps, and how to add a unit, trait, item, augment, boss or story: [ARCHITECTURE.md](ARCHITECTURE.md). Full rules: [docs/DESIGN.md](docs/DESIGN.md). Session report: [docs/SESSION-REPORT.md](docs/SESSION-REPORT.md). Story spine: [docs/STORY-SPINE.md](docs/STORY-SPINE.md). Continuing the story and adventure layer: [docs/STORY-HANDOFF.md](docs/STORY-HANDOFF.md). Art QA: [docs/ART-REPORT.md](docs/ART-REPORT.md). Version history: [CHANGELOG.md](CHANGELOG.md).
 
 ## How a round plays
 
@@ -219,7 +219,6 @@ Earlier captures, for comparison:
 - **Sleeper and Scylla arenas are weaker** than the other boss arenas. The Kraken is the reference.
 - **Hub water cost.** The hub's per-frame water work costs about 2 to 4 ms. Not yet measured on a real GPU at each quality level.
 - **Title mount delay** on the dev server: the title takes a few seconds to mount after load. The production build was not timed.
-- **APP_VERSION** in `src/config/app.ts` is a hand-copied `0.1.0` and must match `package.json` by hand.
 - **Duplicated boss eye helpers.** Three `eyeGlow` variants (`boss/shapes.ts`, `boss/eyes.ts`, `boss/head.ts`) differ in pupil shape; merging them changes the look, so it is left for a deliberate pass.
 - **Similar headings in zone 1.** Single-world pools can offer two courses to the same world with the same wave kind; their labels then differ only by direction.
 - **Log date after a reload.** Without the last round's report (after reloading a save) the log's date line reads "Departure".
@@ -239,10 +238,9 @@ Earlier captures, for comparison:
 6. **Make headings matter.** Let the bot try other headings in the balance simulator, then tune elite and uncharted courses.
 7. **Balance after the story pass.** Re-check the win rate after any story or boss change; the band is 30 to 50%.
 8. **Rare side stories.** Add a rumour or heading that steers toward the Ice, the Coral Witch and Captain Hollow.
-9. **APP_VERSION from package.json**, with a Vite `define`, so the version has one source.
-10. **Gamepad.** A spatial navigator for the hex board.
-11. **Hand-drawn art through the manifest** for unit and boss sprite sheets (slicing loader in `render/pixel/spriteCache.ts`).
-12. **Localization.** All text is in `src/i18n/en/`; add locale files with the same keys.
+9. **Gamepad.** A spatial navigator for the hex board.
+10. **Hand-drawn art through the manifest** for unit and boss sprite sheets (slicing loader in `render/pixel/spriteCache.ts`).
+11. **Localization.** All text is in `src/i18n/en/`; add locale files with the same keys.
 
 ## Contributing
 

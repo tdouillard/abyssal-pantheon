@@ -19,6 +19,7 @@ npm run dev        # http://localhost:5173
 4. Coverage does not drop: compare `npm run test:coverage` before and after. The `coverage` badge in the README shows the last run on `dev`.
 5. Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `chore:`, `ci:`, `test:`, `refactor:`.
 6. Open a PR with a short description. For UI changes, add a screenshot and refresh `screenshots/` (1280×800 PNGs of the running app).
+7. A change players can notice adds a version at the top of [CHANGELOG.md](CHANGELOG.md) in the same PR (feature = minor, fix = patch; docs, CI and internal changes need none), and sets it in `package.json`, `package-lock.json` and `desktop/package.json`. CI checks both.
 
 ## Code standards
 

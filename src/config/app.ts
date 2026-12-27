@@ -1,2 +1,4 @@
-// App-wide constants shown to the player. Keep APP_VERSION in step with package.json.
-export const APP_VERSION = '0.1.0';
+// App-wide constants shown to the player. The version comes from package.json, the single source.
+import { version } from '../../package.json';
+
+export const APP_VERSION = version;

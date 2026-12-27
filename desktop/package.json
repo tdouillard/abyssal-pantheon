@@ -1,6 +1,6 @@
 {
   "name": "abyssal-pantheon-desktop",
-  "version": "0.1.0",
+  "version": "0.12.0",
   "private": true,
   "description": "Electron wrapper for Abyssal Pantheon with steamworks.js achievements and cloud saves",
   "main": "main.cjs",
