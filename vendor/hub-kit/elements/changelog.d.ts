@@ -1,4 +1,4 @@
-// Types for the vendored elements/changelog.js (Hub kit kit-v0.4.1). Keep them in step with that file.
+// Types for the vendored elements/changelog.js (Hub kit kit-v0.4.2). Keep them in step with that file.
 
 export interface ChangelogEntry {
   heading: string;
