@@ -76,6 +76,16 @@
   --wood-bg: linear-gradient(rgba(5, 7, 10, 0.55), rgba(5, 7, 10, 0.85)), var(--img-tex-wood) 0 0 / calc(var(--px) * 32px) calc(var(--px) * 8px) repeat;
   --glow-rune: 0 0 10px rgba(95, 242, 224, 0.55);
 
+  /* "What's new" panel (vendor/hub-kit): the game's ink, parchment and brass; square corners like the frames. */
+  --hcl-bg: var(--ui-ink-2);
+  --hcl-text: var(--ui-parchment);
+  --hcl-mute: var(--ui-parchment-shade);
+  --hcl-accent: var(--ui-brass-hi);
+  --hcl-on-accent: var(--ui-ink);
+  --hcl-line: var(--ui-brass);
+  --hcl-radius: 0;
+  --hcl-font: var(--font-ui);
+
   --dock-h: 17vh;
   --dock-min-h: 136px;
   --slot: clamp(40px, min(5.6vw, 6.4vh), 76px);

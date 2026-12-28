@@ -11,6 +11,7 @@ import './styles/log.css';
 import './styles/reward.css';
 import './styles/epilogue.css';
 import './styles/bossIntro.css';
+import '../vendor/hub-kit/elements/changelog.css';
 import { createContent } from './data/content';
 import { App } from './ui/app';
 import { installFrames } from './ui/frameStyles';

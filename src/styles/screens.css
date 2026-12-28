@@ -20,6 +20,9 @@
 .menu .btn { width: 100%; min-height: 36px; font-size: var(--fs-m); }
 .title-foot { position: absolute; left: 0; right: 0; bottom: 2%; display: flex; justify-content: space-between; padding: 0 var(--sp-5);
   font-size: var(--fs-s); color: var(--ui-parchment); text-shadow: 0 var(--pxu) 0 #000; }
+/* The version line keeps the footer's look over the art: parchment with the same shadow. */
+.title-foot .hub-changelog-line { color: var(--ui-parchment); text-shadow: 0 var(--pxu) 0 #000; }
+.title-foot .hub-changelog-line:hover { color: var(--ui-brass-hi); }
 @keyframes title-fade { from { filter: brightness(0); } to { filter: brightness(1); } }
 @keyframes title-slide { from { opacity: 0; transform: translateX(calc(var(--pxu) * -12)); } to { opacity: 1; transform: none; } }
 

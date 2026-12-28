@@ -14,6 +14,7 @@
 - `src/core/` deterministic simulation with no DOM; `src/data/` typed content; `src/config/` constants and balance; `src/render/` Pixi rendering at 640×360; `src/ui/` DOM screens; `src/i18n/` all user-facing text; `src/audio/`, `src/platform/`, `src/utils/`; `tests/` mirrors `src/`.
 - `scripts/` balance, audit, art exports and screenshot capture; `mockups/` approved HTML mockups; `docs/` design and story documents.
 - Architecture and how to add content: `ARCHITECTURE.md`. Game rules: `docs/DESIGN.md`.
+- `vendor/hub-kit/`: `changelog.js`, `elements/changelog.js` and `elements/changelog.css` are copies of the Hub kit's "What's new" panel (kit-v0.4.1), byte for byte; don't edit them by hand. `elements/changelog.d.ts` is ours. The copies are not linted. The title screen's version line is `src/ui/changelog.ts`.
 - CI: `.github/workflows/ci.yml` (lint, type-check, tests with coverage; test badges via the Hub's test-badges action); `.github/workflows/deploy-pages.yml` publishes `dist/` to https://autobattler.tdouillard.fr on push to `dev`.
 
 ## Conventions

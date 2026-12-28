@@ -7,6 +7,12 @@ one in `package.json`, `package-lock.json` and `desktop/package.json`; the app s
 Versions before 0.12.0 were numbered afterwards from the commit history. `package.json` said 0.1.0 from the first commit
 until then, and the title screen's version was a hand-copied constant that had to be kept in step by hand.
 
+## 0.13.0 - 2026-12-28
+
+### Minor Changes
+
+- The version opens a What's new panel with the changes of each version.
+
 ## 0.12.0 - 2026-12-27
 
 ### Minor Changes

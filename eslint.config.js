@@ -8,7 +8,8 @@ const MAX_LINES = 300;
 const MAGIC_IGNORE = [-1, 0, 1, 2, 100];
 
 export default tseslint.config(
-  { ignores: ['dist', 'out', 'node_modules', 'desktop', 'mockups', 'coverage', 'scripts/capture-shots/*.mjs'] },
+  // vendor/hub-kit is a copy of the Hub kit, not edited here: its browser code is not linted (its .d.ts is).
+  { ignores: ['dist', 'out', 'node_modules', 'desktop', 'mockups', 'coverage', 'scripts/capture-shots/*.mjs', 'vendor/hub-kit/**/*.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

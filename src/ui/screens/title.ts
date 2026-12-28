@@ -1,5 +1,4 @@
 // Title screen over the Tidehaven panorama.
-import { APP_VERSION } from '../../config/app';
 import { Sfx } from '../../audio/sounds';
 import { MusicCueKind } from '../../data/music';
 import { WorldId } from '../../data/ids';
@@ -7,6 +6,7 @@ import { t } from '../../i18n';
 import { Cls } from '../classes';
 import { button } from '../components/basic';
 import { applyZoneTokens, ScreenId, type AppContext, type NavArgs, type Screen } from '../context';
+import { createVersionLine } from '../changelog';
 import { h } from '../dom';
 import { TitleBackdrop } from './titleBackdrop';
 import { titleMoodOf } from './titleMood';
@@ -43,7 +43,7 @@ export function titleScreen(ctx: AppContext): Screen {
   const foot = h(
     'footer',
     { cls: Cls.TitleFoot },
-    h('span', { text: t('title.version', { version: APP_VERSION }) }),
+    createVersionLine(),
     h('span', { cls: Cls.Gold, text: t('title.pearlCount', { n: ctx.meta.pearls }) }),
   );
   const el = h('div', { cls: [Cls.Screen, Cls.Title] }, backdrop.canvas, h('div', { cls: Cls.TitleShade }), head, menu, foot);

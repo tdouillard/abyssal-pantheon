@@ -15,7 +15,6 @@ export const UI = {
   'title.unlocks': 'Pearl Shrine',
   'title.pearls': '{n} pearls',
   'title.pearlCount': 'Pearls: {n}',
-  'title.version': 'v{version}',
   'title.menu': 'Main menu',
   'title.seed': 'Seed',
   'unlocks.title': 'Pearl Shrine',
